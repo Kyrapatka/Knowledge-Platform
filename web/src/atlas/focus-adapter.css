@@ -1,0 +1,151 @@
+/* Production DTO content and pending/error states around source Focus geometry. */
+.atlas-focus-fidelity .focus-next-review {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+.atlas-focus-fidelity .focus-next-review svg {
+  flex: none;
+}
+.atlas-focus-fidelity .focus-early-review {
+  margin-block: 24px;
+}
+.atlas-focus-fidelity .training-return {
+  text-decoration: none;
+  color: var(--text);
+}
+.atlas-focus-fidelity .learning-face .markdown {
+  white-space: normal;
+  line-height: inherit;
+  color: inherit;
+  font-weight: inherit;
+  font-size: inherit;
+}
+.atlas-focus-fidelity .learning-face .markdown p {
+  margin: 0;
+  font-size: inherit;
+  line-height: inherit;
+  color: inherit;
+  font-weight: inherit;
+}
+.atlas-focus-fidelity .supplement-slide .word-example {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.atlas-focus-fidelity .supplement-slide .example-content {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  background: none;
+}
+.atlas-focus-fidelity .training-section-copy .markdown {
+  white-space: normal;
+  font-size: inherit;
+  line-height: inherit;
+  color: inherit;
+}
+.atlas-focus-fidelity .training-section-copy .markdown p {
+  margin: 0;
+  font-size: inherit;
+  line-height: inherit;
+  color: inherit;
+}
+.atlas-focus-fidelity .training-section-copy .markdown p + p {
+  margin-top: 1.75em;
+}
+.atlas-focus-fidelity .learning-face .markdown p + p {
+  margin-top: 1em;
+}
+.atlas-focus-fidelity .learning-face h2 {
+  margin: 0;
+}
+.atlas-focus-fidelity .focus-pronunciation .pronounce-button {
+  background: var(--elevated);
+  border-color: var(--line);
+  color: var(--text);
+  border-radius: 10px;
+}
+.atlas-focus-fidelity .focus-pronunciation .pronounce-button:hover {
+  border-color: var(--accent);
+}
+.atlas-focus-fidelity .atlas-material-difficulty {
+  position: relative;
+  font-size: inherit;
+}
+.atlas-focus-fidelity .audio-error {
+  position: absolute;
+  right: 0;
+  top: 54px;
+  width: min(280px, calc(100vw - 36px));
+  color: var(--error);
+  z-index: 6;
+}
+.atlas-focus-fidelity .atlas-material-difficulty > small {
+  font-size: 11px;
+}
+.atlas-focus-fidelity .focus-content {
+  min-width: 0;
+}
+.atlas-focus-fidelity .learning-stage[aria-disabled="true"] {
+  cursor: default;
+}
+.atlas-editor-fidelity .fidelity-training-controls {
+  display: contents;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.atlas-editor-fidelity .fidelity-training-source {
+  position: relative;
+  min-width: 0;
+  margin-bottom: 18px;
+}
+.atlas-editor-fidelity .fidelity-training-source .training-source {
+  padding-right: 44px;
+  height: auto;
+  margin-bottom: 0;
+}
+.atlas-editor-fidelity .fidelity-source-configure {
+  z-index: 2;
+  position: absolute;
+  right: 8px;
+  top: 0;
+  bottom: 0;
+  margin-block: auto;
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  min-height: 28px;
+}
+.atlas-editor-fidelity .fidelity-training-options .source-options {
+  display: block;
+  border: 0;
+  padding: 16px 0;
+  margin: 0;
+}
+.atlas-editor-fidelity .fidelity-training-options .topic-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.atlas-editor-fidelity .fidelity-training-options .topic-choices button {
+  background: var(--elevated);
+  color: var(--text);
+  border: 1px solid var(--line);
+  padding: 6px 10px;
+  border-radius: var(--control-radius);
+  font-size: 12px;
+}
+.atlas-editor-fidelity
+  .fidelity-training-options
+  .topic-choices
+  button.selected {
+  background: var(--selected);
+  border-color: var(--accent);
+}

@@ -1,4 +1,5 @@
 import type { ImportCommand, ImportResult } from "../model/types";
+import type { ReactNode } from "react";
 export type PreparedImport = {
   body: ImportCommand;
   preview: ImportResult;
@@ -19,6 +20,7 @@ export function ImportFooter({
   onPreview,
   onCommit,
   onCancel,
+  leading,
 }: {
   ready: number;
   total: number;
@@ -32,13 +34,16 @@ export function ImportFooter({
   onPreview: () => void;
   onCommit: () => void;
   onCancel: () => void;
+  leading?: ReactNode;
 }) {
   return (
-    <footer
+    <div
       className="qi-footer"
       data-testid="import-footer"
       aria-label="Import actions"
+      role="group"
     >
+      {leading}
       {pending ? (
         <>
           <div role="status">
@@ -82,9 +87,9 @@ export function ImportFooter({
         <>
           <div aria-live="polite">
             <strong>
-              {ready
-                ? `${ready} ready${total - ready - excluded > 0 ? ` · ${total - ready - excluded} need attention` : ""}`
-                : "No cards are ready yet"}
+              Готово: {ready} · Проблемы:{" "}
+              {Math.max(0, total - ready - excluded) + fragments} · Исключено:{" "}
+              {excluded}
             </strong>
             {fragments > 0 && (
               <p>
@@ -100,15 +105,18 @@ export function ImportFooter({
           </div>
           <button
             className="button primary"
+            aria-label={
+              busy
+                ? "Checking…"
+                : `Import ${ready}${ready + excluded < total || fragments ? " ready" : ""} ${ready === 1 ? "card" : "cards"}`
+            }
             disabled={busy || fatal || !ready}
             onClick={onPreview}
           >
-            {busy
-              ? "Checking…"
-              : `Import ${ready}${ready + excluded < total || fragments ? " ready" : ""} ${ready === 1 ? "card" : "cards"}`}
+            {busy ? "Проверка…" : `Импортировать ${ready} готовых`}
           </button>
         </>
       )}
-    </footer>
+    </div>
   );
 }

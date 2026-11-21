@@ -1,0 +1,13 @@
+
+> knowledge-platform-web@0.1.0 test:e2e
+> playwright test atlas-production.spec.ts --output test-results/atlas-served-final --reporter line
+
+
+Running 1 test using 1 worker
+
+
+
+(node:21648) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[1/1] tests\atlas-production.spec.ts:6:1 › Atlas real account, folder persistence, appearance and served assets
+  1 passed (10.2s)

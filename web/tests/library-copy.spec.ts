@@ -112,7 +112,15 @@ test("real Interview copy persists content/profile without progress; default, du
       requests.push(r.postDataJSON());
   });
   async function openCopy() {
-    await page.getByRole("button", { name: /What is atomicity/ }).click();
+    await page
+      .locator(".material-row")
+      .filter({ hasText: "What is atomicity" })
+      .locator(".material-row-open")
+      .click();
+    await page
+      .locator('[data-testid="material-preview"]')
+      .getByRole("button", { name: "Открыть", exact: true })
+      .click();
     await dialog
       .getByRole("button", { name: "Copy question", exact: true })
       .click();

@@ -1,0 +1,51 @@
+
+> knowledge-platform-web@0.1.0 test:e2e
+> playwright test atlas-migration.spec.ts --grep dropdown morph --timeout 15000
+
+
+Running 1 test using 1 worker
+
+(node:18508) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  1 tests\atlas-migration.spec.ts:123:1 › donor dropdown morph preserves keyboard choice and focus (12.5s)
+
+
+  1) tests\atlas-migration.spec.ts:123:1 › donor dropdown morph preserves keyboard choice and focus 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('listbox', { name: 'Варианты' })
+    Expected: visible
+    Timeout: 10000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('listbox', { name: 'Варианты' }) with timeout 10000ms
+      - waiting for getByRole('listbox', { name: 'Варианты' })
+
+
+      127 |   await accent.focus();
+      128 |   await page.keyboard.press("ArrowDown");
+    > 129 |   await expect(page.getByRole("listbox", { name: "Варианты" })).toBeVisible();
+          |                                                                 ^
+      130 |   await page.keyboard.press("End");
+      131 |   await page.keyboard.press("Enter");
+      132 |   await expect(page.locator("html")).toHaveAttribute("data-accent", "pink");
+        at E:\go_pr\knowledge-platform\web\tests\atlas-migration.spec.ts:129:65
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\atlas-migration-donor-drop-cdc9a-s-keyboard-choice-and-focus\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\atlas-migration-donor-drop-cdc9a-s-keyboard-choice-and-focus\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\atlas-migration-donor-drop-cdc9a-s-keyboard-choice-and-focus\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\atlas-migration-donor-drop-cdc9a-s-keyboard-choice-and-focus\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    tests\atlas-migration.spec.ts:123:1 › donor dropdown morph preserves keyboard choice and focus ─

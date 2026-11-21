@@ -1,0 +1,57 @@
+
+> knowledge-platform-web@0.1.0 test:e2e
+> playwright test atlas-production.spec.ts atlas-migration.spec.ts mvp.spec.ts library-ui.spec.ts quick-import-start-again.spec.ts refinement.spec.ts --output test-results/atlas-final-run --reporter line
+
+
+Running 45 tests using 1 worker
+
+
+
+(node:18148) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[1/45] tests\atlas-migration.spec.ts:54:1 › Atlas shell preserves production routes and has no demo operations
+[2/45] tests\atlas-migration.spec.ts:77:1 › palettes survive reload, isolate accounts and reset on logout
+[3/45] tests\atlas-migration.spec.ts:103:1 › mobile navigation closes with Escape and restores trigger focus
+[4/45] tests\atlas-migration.spec.ts:123:1 › appearance handles unavailable storage and reduced motion
+[5/45] tests\atlas-migration.spec.ts:144:1 › donor dropdown morph preserves keyboard choice and focus
+[6/45] tests\atlas-migration.spec.ts:163:1 › library grid/list preserves card identity, selection and server state
+[7/45] tests\atlas-migration.spec.ts:209:3 › Atlas settings fit 320px viewport
+[8/45] tests\atlas-migration.spec.ts:209:3 › Atlas settings fit 375px viewport
+[9/45] tests\atlas-migration.spec.ts:209:3 › Atlas settings fit 420px viewport
+[10/45] tests\atlas-migration.spec.ts:209:3 › Atlas settings fit 768px viewport
+[11/45] tests\atlas-migration.spec.ts:209:3 › Atlas settings fit 1024px viewport
+[12/45] tests\atlas-migration.spec.ts:209:3 › Atlas settings fit 1440px viewport
+[13/45] tests\atlas-production.spec.ts:6:1 › Atlas real account, folder persistence, appearance and served assets
+[14/45] tests\library-ui.spec.ts:108:3 › Library organization and dialogs at 360px
+[15/45] tests\library-ui.spec.ts:108:3 › Library organization and dialogs at 390px
+[16/45] tests\library-ui.spec.ts:108:3 › Library organization and dialogs at 430px
+[17/45] tests\library-ui.spec.ts:108:3 › Library organization and dialogs at 1280px
+[18/45] tests\library-ui.spec.ts:232:1 › Library recently used, folder navigation, Back scroll and auth refresh retry
+[19/45] tests\library-ui.spec.ts:264:1 › Copy dialog default, one-off target, conflict, explicit duplicate and mutation guard
+[20/45] tests\library-ui.spec.ts:333:1 › Corrupt preferences recover; copy error re-enables submit
+[21/45] tests\library-ui.spec.ts:362:1 › Deleted default target is pruned before opening Copy
+[22/45] tests\library-ui.spec.ts:394:3 › Mobile long category header and 100 folders (360px)
+[23/45] tests\library-ui.spec.ts:394:3 › Mobile long category header and 100 folders (390px)
+[24/45] tests\library-ui.spec.ts:394:3 › Mobile long category header and 100 folders (430px)
+[25/45] tests\library-ui.spec.ts:455:3 › Folder bulk visible selection, section, appearance and delete confirmation 390
+[26/45] tests\library-ui.spec.ts:455:3 › Folder bulk visible selection, section, appearance and delete confirmation 1440
+[27/45] tests\mvp.spec.ts:69:1 › desktop: real auth, CRUD, topic filtering, recall, persistence and statistics
+[28/45] tests\mvp.spec.ts:202:1 › mobile: formula exercise, no layout overflow, login survives reload
+[29/45] tests\mvp.spec.ts:263:1 › settings: change tracks, reuse plans and keep the displayed progress context
+[30/45] tests\quick-import-start-again.spec.ts:62:1 › ordinary recovery asks confirmation, cancel preserves data, and deletion survives reload
+[31/45] tests\quick-import-start-again.spec.ts:90:1 › pending recovery can be abandoned with warning, and new import uses a new ID without deleting server cards
+[32/45] tests\quick-import-start-again.spec.ts:136:1 › delete failure is visible and retry preserves other user and folder drafts
+[33/45] tests\quick-import-start-again.spec.ts:196:3 › late commit success cannot overwrite a new import or clear its busy state
+[34/45] tests\quick-import-start-again.spec.ts:196:3 › late commit error cannot overwrite a new import or clear its busy state
+[35/45] tests\quick-import-start-again.spec.ts:250:1 › discard during validation ignores old response, clears history/filter/errors, and old autosave stays deleted
+[36/45] tests\quick-import-start-again.spec.ts:316:3 › pending discard confirmation fits 320px
+[37/45] tests\quick-import-start-again.spec.ts:316:3 › pending discard confirmation fits 360px
+[38/45] tests\quick-import-start-again.spec.ts:316:3 › pending discard confirmation fits 390px
+[39/45] tests\quick-import-start-again.spec.ts:316:3 › pending discard confirmation fits 430px
+[40/45] tests\quick-import-start-again.spec.ts:353:1 › discard waits for an already started autosave, double click does not duplicate cleanup
+[41/45] tests\quick-import-start-again.spec.ts:400:1 › new preview stays busy when a discarded request finally settles
+[42/45] tests\quick-import-start-again.spec.ts:459:1 › restart serializes with confirmed-operation cleanup already in progress
+[43/45] tests\quick-import-start-again.spec.ts:536:1 › discard resets JSON mode and a prepared preview before new input
+[44/45] tests\refinement.spec.ts:4:1 › refined training: direct answers, masked examples, tooltip and Moscow time
+[45/45] tests\refinement.spec.ts:205:1 › folder fields control the material editor
+  45 passed (3.3m)

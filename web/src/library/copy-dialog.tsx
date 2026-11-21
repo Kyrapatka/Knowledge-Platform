@@ -103,8 +103,31 @@ export function CopyDialog({
     </button>
   );
   return (
-    <Modal title="Copy question" subtitle={folder.title} onClose={close}>
-      <div className="form-body" aria-busy={busy}>
+    <Modal
+      fidelity
+      title="Copy question"
+      subtitle={folder.title}
+      onClose={close}
+      footer={
+        <>
+          <button className="btn" disabled={busy} onClick={close}>
+            Cancel
+          </button>
+          <button
+            className="btn primary"
+            disabled={busy || !selected}
+            onClick={() => void copy(!!duplicate)}
+          >
+            {busy
+              ? "Copying..."
+              : duplicate
+                ? "Create another copy"
+                : "Copy question"}
+          </button>
+        </>
+      }
+    >
+      <div className="fidelity-secondary-form" aria-busy={busy}>
         {error && <ErrorBox error={error} />}
         <label>
           Search folders
@@ -152,7 +175,7 @@ export function CopyDialog({
         {preferences.defaultCopyFolderId && (
           <button
             type="button"
-            className="text-button"
+            className="btn"
             disabled={busy}
             onClick={() => dispatch({ type: "clear-default" })}
           >
@@ -169,7 +192,7 @@ export function CopyDialog({
               independent copy.
             </p>
             <button
-              className="button"
+              className="btn"
               disabled={busy}
               onClick={() => {
                 navigate(
@@ -182,22 +205,6 @@ export function CopyDialog({
             </button>
           </section>
         )}
-        <div className="dialog-actions">
-          <button className="button" disabled={busy} onClick={close}>
-            Cancel
-          </button>
-          <button
-            className="button primary"
-            disabled={busy || !selected}
-            onClick={() => void copy(!!duplicate)}
-          >
-            {busy
-              ? "Copying..."
-              : duplicate
-                ? "Create another copy"
-                : "Copy question"}
-          </button>
-        </div>
       </div>
     </Modal>
   );

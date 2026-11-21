@@ -4,11 +4,13 @@ import { Eye, EyeOff } from "lucide-react";
 export function WordExample({
   example,
   word,
+  embedded = false,
 }: {
   example: string;
   word: string;
+  embedded?: boolean;
 }) {
-  const [shown, setShown] = useState(false);
+  const [shown, setShown] = useState(embedded);
   const [revealed, setRevealed] = useState<Set<number>>(new Set());
   const escaped = word.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const parts = escaped
@@ -21,14 +23,16 @@ export function WordExample({
     : [example];
   return (
     <div className="word-example">
-      <button
-        className="text-button example-toggle"
-        onClick={() => setShown(!shown)}
-        aria-expanded={shown}
-      >
-        {shown ? <EyeOff size={17} /> : <Eye size={17} />}
-        {shown ? "Hide example" : "Show example"}
-      </button>
+      {!embedded && (
+        <button
+          className="text-button example-toggle"
+          onClick={() => setShown(!shown)}
+          aria-expanded={shown}
+        >
+          {shown ? <EyeOff size={17} /> : <Eye size={17} />}
+          {shown ? "Hide example" : "Show example"}
+        </button>
+      )}
       {shown && (
         <div className="example-content">
           {parts.map((part, i) =>

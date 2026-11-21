@@ -1,0 +1,4 @@
+interface:
+  display_name: "UI/UX Auditor"
+  short_description: "Evidence-based UI audits, prioritized fixes, and acceptance criteria"
+  default_prompt: "Audit this interface and its directly related user flows. Distinguish verified findings from hypotheses, prioritize issues, and suggest practical improvements without writing code."

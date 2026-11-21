@@ -1,0 +1,106 @@
+.theme-popover {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: 260px;
+  max-width: calc(100vw - 24px);
+  max-height: min(640px, calc(100dvh - 24px));
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 10px 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 12px 36px #0004;
+  z-index: 100;
+}
+.theme-popover:not(:popover-open) {
+  display: none;
+}
+.theme-popover:popover-open {
+  animation: atlas-menu-in var(--motion-select) var(--motion-ease);
+}
+.palette-menu-title {
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 1.5px;
+  padding: 3px 8px 6px;
+  font-weight: 600;
+}
+.palette-group h3 {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 1.6px;
+  color: var(--muted);
+  margin: 13px 8px 6px;
+  font-weight: 500;
+}
+.palette-group button {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  width: 100%;
+  gap: 10px;
+  padding: 6px 8px;
+  min-height: 37px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: left;
+  transition:
+    background-color var(--motion-micro),
+    border-color var(--motion-micro);
+}
+.palette-group button > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.4;
+}
+.palette-group button.chosen {
+  border-color: var(--accent);
+  background: var(--selected);
+  color: var(--text);
+  font-weight: 600;
+}
+.palette-group button:hover,
+.palette-group button:focus-visible {
+  background: var(--hover);
+  color: var(--text);
+}
+.palette-group button.chosen svg {
+  color: var(--accent);
+}
+.palette-thumbnail {
+  display: inline-block;
+  width: 31px;
+  height: 25px;
+  flex-shrink: 0;
+  padding: 5px 4px;
+  border: 1px solid;
+  border-radius: 4px;
+  position: relative;
+}
+.palette-thumbnail i {
+  display: block;
+  width: 75%;
+  height: 3px;
+  border-radius: 1px;
+  background: var(--thumb-surface);
+  margin-bottom: 3px;
+}
+.palette-thumbnail i:nth-child(2) {
+  width: 50%;
+  background: var(--thumb-accent);
+}
+.palette-thumbnail b {
+  display: block;
+  position: absolute;
+  bottom: 3px;
+  right: 3px;
+  background: var(--thumb-accent);
+  width: 7px;
+  height: 3px;
+  border-radius: 1px;
+}

@@ -45,9 +45,34 @@ func TestOpenAPICoversRegisteredRoutes(t *testing.T) {
 	}
 	for path, item := range spec.Paths {
 		for method := range item {
+			// Path-item metadata (notably shared parameters) is not an operation.
+			if !isOpenAPIOperation(method) {
+				continue
+			}
 			if !actual[method+" "+path] {
 				t.Errorf("documented route does not exist: %s %s", method, path)
 			}
+		}
+	}
+}
+
+func isOpenAPIOperation(method string) bool {
+	switch method {
+	case "get", "post", "put", "patch", "delete", "head", "options", "trace":
+		return true
+	}
+	return false
+}
+
+func TestOpenAPIPathMetadataIsNotAnOperation(t *testing.T) {
+	for _, key := range []string{"parameters", "summary", "description", "$ref", "servers", "x-owner"} {
+		if isOpenAPIOperation(key) {
+			t.Fatalf("path metadata %s treated as method", key)
+		}
+	}
+	for _, key := range []string{"get", "post", "put", "patch", "delete", "head", "options", "trace"} {
+		if !isOpenAPIOperation(key) {
+			t.Fatalf("operation %s omitted", key)
 		}
 	}
 }

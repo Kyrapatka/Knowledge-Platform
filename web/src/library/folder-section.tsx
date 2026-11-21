@@ -72,6 +72,7 @@ export function FolderSection({
           {folders.map((folder) => (
             <FolderCard
               key={folder.id}
+              layoutKey={`${title}:${folder.id}`}
               folder={folder}
               selected={selected.includes(folder.id)}
               toggle={() => toggle(folder.id)}

@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { initialConfig } from "../src/fields";
+import { initialConfig } from "../src/fields-config";
 
 test("refined training: direct answers, masked examples, tooltip and Moscow time", async ({
   page,
@@ -88,15 +88,22 @@ test("refined training: direct answers, masked examples, tooltip and Moscow time
         materials_reviewed: 5,
         stage_promotions: 2,
         active_days: 1,
+        sessions: 1,
       };
+      const days = Number(
+        new URL(route.request().url()).searchParams.get("days"),
+      );
       body = {
+        days,
         totals: activity,
-        daily: Array.from({ length: 7 }, (_, i) => ({
-          date: `2026-09-${String(i + 4).padStart(2, "0")}`,
+        daily: Array.from({ length: days }, (_, i) => ({
+          date: new Date(Date.UTC(2026, 8, 10 - days + 1 + i))
+            .toISOString()
+            .slice(0, 10),
           ...activity,
-          answers: i === 6 ? 12 : 0,
-          correct: i === 6 ? 9 : 0,
-          wrong: i === 6 ? 3 : 0,
+          answers: i === days - 1 ? 12 : 0,
+          correct: i === days - 1 ? 9 : 0,
+          wrong: i === days - 1 ? 3 : 0,
         })),
         timezone: "Europe/Moscow",
       };
@@ -111,31 +118,34 @@ test("refined training: direct answers, masked examples, tooltip and Moscow time
   await expect(
     page.getByRole("button", { name: "Correct", exact: true }),
   ).toBeEnabled();
-  await expect(page.locator(".answer-fields")).toHaveAttribute(
+  await expect(page.locator(".learning-back")).toHaveAttribute(
     "aria-hidden",
     "true",
   );
-  await expect(page.locator(".answer-fields")).toBeEmpty();
+  await expect(page.locator(".learning-back")).toHaveAttribute("inert", "");
   // Compare stable layout, not the fallback font while local fonts load.
   await page.evaluate(() => document.fonts.ready);
-  const frontHeight = await page
-    .locator(".recall-card")
-    .evaluate((el) => (el as HTMLElement).offsetHeight);
   await page.getByRole("button", { name: "Flip to answer" }).click();
   await expect(
     page.getByRole("button", { name: "Flip to question" }),
   ).toBeVisible();
-  expect(
-    await page
-      .locator(".recall-card")
-      .evaluate((el) => (el as HTMLElement).offsetHeight),
-  ).toBe(frontHeight);
+  const viewport = (await page
+    .locator(".training-carousel-viewport")
+    .boundingBox())!;
+  const grade = (await page
+    .getByRole("button", { name: "Correct", exact: true })
+    .boundingBox())!;
+  // Source cards resize to their content; grading must remain reachable below them.
+  expect(viewport.y + viewport.height).toBeLessThanOrEqual(grade.y);
+  await expect(
+    page.getByRole("button", { name: "Correct", exact: true }),
+  ).toBeInViewport();
   await page.screenshot({
     path: "test-results/flipped-answer.png",
     fullPage: true,
   });
   await page.getByRole("button", { name: "Flip to question" }).click();
-  await page.getByRole("button", { name: "Show example", exact: true }).click();
+  await page.getByRole("button", { name: "Примеры", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "Reveal hidden word" }),
   ).toHaveCount(2);
@@ -154,14 +164,19 @@ test("refined training: direct answers, masked examples, tooltip and Moscow time
   // Answer from the reverse side; the next card must never inherit its flip.
   await page.getByRole("button", { name: "Flip to answer" }).click();
   await page.getByRole("button", { name: "Correct", exact: true }).click();
-  await expect(page.locator(".lead-question")).toContainText("случайная удача");
-  await expect(page.locator(".flip-scene")).not.toHaveClass(/is-flipped/);
-  await expect(page.locator(".answer-fields")).toBeEmpty();
+  await expect(page.locator(".learning-front h2")).toHaveAccessibleName(
+    "случайная удача",
+  );
+  await expect(page.locator(".learning-card")).toHaveAttribute(
+    "data-side",
+    "question",
+  );
+  await expect(page.locator(".learning-back")).toHaveAttribute("inert", "");
   await expect(
     page.getByRole("button", { name: "Listen to pronunciation" }),
   ).toHaveCount(0);
   await expect(
-    page.getByRole("button", { name: "Show example", exact: true }),
+    page.getByRole("button", { name: "Примеры", exact: true }),
   ).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({
@@ -175,25 +190,33 @@ test("refined training: direct answers, masked examples, tooltip and Moscow time
   ).toBe(true);
   await page.getByRole("button", { name: "Correct", exact: true }).click();
   await expect(
-    page.getByRole("button", { name: "Review early" }),
+    page.getByRole("button", { name: "Повторить досрочно", exact: true }),
   ).toBeVisible();
-  await expect(page.locator(".next-review-note")).toContainText("MSK");
+  await expect(page.locator(".focus-next-review")).toContainText("MSK");
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/statistics");
-  await page.locator(".bar-column").last().hover();
+  await page.locator(".chart-column button").last().hover();
   expect(
-    (await page.locator(".chart-bar").last().boundingBox())!.width,
+    (await page.locator(".chart-column button").last().boundingBox())!.width,
   ).toBeLessThanOrEqual(28);
   const panel = (await page.locator(".chart-panel").boundingBox())!;
-  const details = (await page.getByRole("tooltip").boundingBox())!;
+  const details = (await page
+    .locator(".fidelity-statistics-inspector")
+    .boundingBox())!;
   expect(details.y).toBeGreaterThan(panel.y);
-  await expect(page.getByRole("tooltip")).toContainText("Wrong");
-  await expect(page.getByRole("tooltip")).toContainText("12");
+  await expect(page.locator(".fidelity-statistics-inspector")).toContainText(
+    "Неправильно: 3",
+  );
+  await expect(page.locator(".fidelity-statistics-inspector")).toContainText(
+    "Ответов: 12",
+  );
   await page.screenshot({
     path: "test-results/refined-statistics.png",
     fullPage: true,
   });
-  await page.getByRole("combobox", { name: "Statistics period" }).click();
+  await page
+    .getByRole("combobox", { name: "Данные графика", exact: true })
+    .click();
   await page.screenshot({
     path: "test-results/refined-select.png",
     fullPage: true,
@@ -265,6 +288,7 @@ test("folder fields control the material editor", async ({ page }) => {
     .getByRole("button", { name: "Create folder", exact: true })
     .click();
   await page.getByLabel("Folder name", { exact: true }).fill(folder.title);
+  await page.locator(".folder-editor-additional summary").click();
   await page
     .getByRole("checkbox", { name: "Enable Transcription", exact: true })
     .uncheck();
@@ -287,6 +311,7 @@ test("folder fields control the material editor", async ({ page }) => {
   await page.getByRole("link", { name: folder.title, exact: true }).click();
   await expect(page).toHaveURL(/\/folders\/folder$/);
   await page.getByRole("button", { name: "Add material", exact: true }).click();
+  await page.locator(".editor-additional summary").click();
   await expect(page.getByLabel("Memory cue", { exact: false })).toBeVisible();
   await expect(page.getByLabel("Transcription", { exact: false })).toHaveCount(
     0,

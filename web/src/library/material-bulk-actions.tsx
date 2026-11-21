@@ -6,6 +6,7 @@ import { createClientUUID } from "../uuid";
 import { ErrorBox, Modal } from "../ui";
 import { useLibrary } from "./context";
 import { useLibraryPreferences } from "./preferences-context";
+import { Select } from "../atlas/Select";
 type Action = "copy" | "delete" | "metadata";
 type Request = {
   command_id: string;
@@ -89,7 +90,7 @@ export function MaterialBulkActions({
               Delete
             </button>
           </div>
-          <select
+          <Select
             className="bulk-mobile-more"
             value=""
             aria-label="More material actions"
@@ -112,7 +113,7 @@ export function MaterialBulkActions({
             >
               Start Mock
             </option>
-          </select>
+          </Select>
         </div>
       )}
       {action && (
@@ -279,6 +280,7 @@ function MaterialBulkDialog({
   const locked = busy || !!command.current;
   return (
     <Modal
+      fidelity
       title={
         action === "copy"
           ? "Copy selected materials"
@@ -289,9 +291,43 @@ function MaterialBulkDialog({
       onClose={() => {
         if (!busy) onClose();
       }}
+      footer={
+        <>
+          <button
+            type="button"
+            className="btn"
+            disabled={busy}
+            onClick={onClose}
+          >
+            Cancel
+          </button>
+          <button
+            form="material-bulk-form"
+            className={`btn ${action === "delete" ? "danger" : "primary"}`}
+            disabled={
+              busy ||
+              !ids.length ||
+              !!duplicate ||
+              (action === "copy" && !target) ||
+              (action === "metadata" && !Object.values(enabled).some(Boolean))
+            }
+          >
+            {busy
+              ? "Saving..."
+              : command.current
+                ? "Retry"
+                : action === "copy"
+                  ? "Copy materials"
+                  : action === "delete"
+                    ? "Confirm delete materials"
+                    : "Apply metadata"}
+          </button>
+        </>
+      }
     >
       <form
-        className="form-body"
+        id="material-bulk-form"
+        className="fidelity-secondary-form"
         onSubmit={(e) => {
           e.preventDefault();
           void apply();
@@ -322,7 +358,7 @@ function MaterialBulkDialog({
               </label>
               <label>
                 Target folder
-                <select
+                <Select
                   required
                   aria-label="Bulk copy target"
                   value={target}
@@ -345,7 +381,7 @@ function MaterialBulkDialog({
                         {f.title}
                       </option>
                     ))}
-                </select>
+                </Select>
               </label>
               {folder.template_key === "interview_questions" && (
                 <label className="check-label">
@@ -383,7 +419,7 @@ function MaterialBulkDialog({
                       Change {f.label}
                     </label>
                     {f.kind === "difficulty" ? (
-                      <select
+                      <Select
                         aria-label={`Bulk ${f.label}`}
                         disabled={!enabled[k]}
                         required={!!enabled[k]}
@@ -396,7 +432,7 @@ function MaterialBulkDialog({
                         {["easy", "medium", "hard"].map((v) => (
                           <option key={v}>{v}</option>
                         ))}
-                      </select>
+                      </Select>
                     ) : (
                       <input
                         aria-label={`Bulk ${f.label}`}
@@ -427,7 +463,7 @@ function MaterialBulkDialog({
             </p>
             <button
               type="button"
-              className="button"
+              className="btn"
               disabled={busy}
               onClick={() =>
                 navigate(
@@ -439,7 +475,7 @@ function MaterialBulkDialog({
             </button>
             <button
               type="button"
-              className="button"
+              className="btn"
               disabled={busy}
               onClick={() => void apply(true)}
             >
@@ -447,36 +483,6 @@ function MaterialBulkDialog({
             </button>
           </div>
         )}
-        <div className="dialog-actions">
-          <button
-            type="button"
-            className="button"
-            disabled={busy}
-            onClick={onClose}
-          >
-            Cancel
-          </button>
-          <button
-            className="button primary"
-            disabled={
-              busy ||
-              !ids.length ||
-              !!duplicate ||
-              (action === "copy" && !target) ||
-              (action === "metadata" && !Object.values(enabled).some(Boolean))
-            }
-          >
-            {busy
-              ? "Saving..."
-              : command.current
-                ? "Retry"
-                : action === "copy"
-                  ? "Copy materials"
-                  : action === "delete"
-                    ? "Confirm delete materials"
-                    : "Apply metadata"}
-          </button>
-        </div>
       </form>
     </Modal>
   );

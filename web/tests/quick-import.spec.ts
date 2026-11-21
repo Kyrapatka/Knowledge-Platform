@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
-import { fixture } from "./quick-import-fixture";
+import { fixture, chooseInputFormat } from "./quick-import-fixture";
+import { chooseOption } from "./atlas-select";
 async function parse(page: Page, text: string) {
   await page.getByLabel("Import source").fill(text);
   await page
@@ -97,7 +98,7 @@ test("JSON aliases use same editor and reject duplicate keys and invalid encodin
   page,
 }) => {
   const f = await fixture(page);
-  await page.getByRole("button", { name: "Upload JSON", exact: true }).click();
+  await chooseInputFormat(page, "Upload JSON");
   await page.locator("input[type=file]").setInputFiles({
     name: "bad.json",
     mimeType: "application/json",
@@ -185,7 +186,7 @@ test("move, copy, merge and split preserve edits and explicit example order", as
     "apple - яблоко\nExample: Apple one.\nExample: Apple two.\nbook - книга",
   );
   await page.getByText("Advanced", { exact: true }).click();
-  await page.getByLabel("Target card").selectOption({ label: "book" });
+  await chooseOption(page.getByLabel("Target card"), { label: "book" });
   await page.getByRole("button", { name: "Copy to target" }).first().click();
   await page.getByRole("button", { name: "Move to target" }).last().click();
   await page.getByRole("button", { name: "Merge into target" }).click();
@@ -217,7 +218,7 @@ test("existing duplicates are shown and explicit allow overrides skip", async ({
     "0 will be created · 1 duplicates skipped",
   );
   await page.getByText("Advanced", { exact: true }).click();
-  await page.getByLabel("Duplicate decision").selectOption("allow");
+  await chooseOption(page.getByLabel("Duplicate decision"), "allow");
   await save(page);
   expect(f.commands[0].items[0].duplicate_policy).toBe("allow");
   expect(f.materials).toHaveLength(2);

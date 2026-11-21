@@ -444,3 +444,25 @@
     padding-top: 8px;
   }
 }
+
+.qi-restart-confirm {
+  padding: 20px;
+  overflow-wrap: anywhere;
+}
+.qi-restart-confirm p {
+  line-height: 1.5;
+}
+.qi-restart-confirm .button-row {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.qi-restart-confirm .button {
+  min-height: 44px;
+  white-space: normal;
+}
+@media (max-width: 430px) {
+  .qi-restart-confirm .button-row {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+}

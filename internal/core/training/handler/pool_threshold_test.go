@@ -22,9 +22,15 @@ func TestTrainingPoolThresholdAndEligibility(t *testing.T) {
 		for _, extra := range []int{1, 6} {
 			t.Run(fmt.Sprintf("%s-extra%d", tc.key, extra), func(t *testing.T) {
 				f := newFixture(t)
+				departure := algorithm.Advance
+				if tc.key == "interview_cram" {
+					departure = algorithm.Correct
+				}
 				admitted := map[uuid.UUID]bool{}
 				for i := 0; i < tc.target+extra; i++ {
 					id := f.material(t, fmt.Sprintf("eligible-%d", i))
+					// Pool departure is isolated from the separate medium/hard streak tests.
+					f.exec(t, `UPDATE materials SET difficulty='easy' WHERE id=?`, id)
 					admitted[id] = true
 				}
 				completed, notDue := f.material(t, "completed"), f.material(t, "future")
@@ -75,6 +81,18 @@ func TestTrainingPoolThresholdAndEligibility(t *testing.T) {
 				if len(active()) != tc.target {
 					t.Fatal("initial pool", len(active()))
 				}
+				if tc.key == "interview_cram" {
+					// CRAM intentionally forbids manual stage advance (Interview.Apply).
+					// Assert that guard instead of weakening the scheduler to satisfy this pool test.
+					rejected := f.request(f.user, "POST", path+"/actions", actionFor(view.Current, algorithm.Advance))
+					if rejected.Code != 400 {
+						t.Fatalf("CRAM advance: got %d, want 400", rejected.Code)
+					}
+					unchanged := decode[model.SessionView](t, f.request(f.user, "GET", path, nil), 200)
+					if unchanged.Current.ID != view.Current.ID || unchanged.Current.ProgressVersion != view.Current.ProgressVersion || len(active()) != tc.target {
+						t.Fatal("rejected CRAM advance mutated current/pool")
+					}
+				}
 				// Wrong recycles the current stage without admitting queue items.
 				before := active()
 				view = decode[model.ActionResult](t, f.request(f.user, "POST", path+"/actions", actionFor(view.Current, algorithm.Wrong)), 200).Session
@@ -91,7 +109,7 @@ func TestTrainingPoolThresholdAndEligibility(t *testing.T) {
 				for step := 1; step <= tc.target-tc.threshold; step++ {
 					id := view.Current.MaterialID
 					removed[id] = true
-					view = decode[model.ActionResult](t, f.request(f.user, "POST", path+"/actions", actionFor(view.Current, algorithm.Advance)), 200).Session
+					view = decode[model.ActionResult](t, f.request(f.user, "POST", path+"/actions", actionFor(view.Current, departure)), 200).Session
 					want := tc.target - step
 					if want == tc.threshold {
 						want += min(extra, tc.target-tc.threshold)
@@ -112,7 +130,7 @@ func TestTrainingPoolThresholdAndEligibility(t *testing.T) {
 				}
 				for n := 0; n < 100 && view.Current != nil; n++ {
 					removed[view.Current.MaterialID] = true
-					view = decode[model.ActionResult](t, f.request(f.user, "POST", path+"/actions", actionFor(view.Current, algorithm.Advance)), 200).Session
+					view = decode[model.ActionResult](t, f.request(f.user, "POST", path+"/actions", actionFor(view.Current, departure)), 200).Session
 					_ = active()
 				}
 				if view.Current != nil || len(removed) != len(admitted) {

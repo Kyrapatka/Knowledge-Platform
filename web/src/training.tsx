@@ -3,6 +3,7 @@ import { createClientUUID } from "./uuid";
 import { useQuestionScroll } from "./question-scroll";
 import {
   useCallback,
+  useId,
   useEffect,
   useRef,
   useState,
@@ -10,40 +11,37 @@ import {
 } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
-  ArrowLeft,
   ArrowRight,
   Check,
-  CheckCheck,
-  ChevronDown,
-  Clock3,
-  Edit3,
   Layers3,
   RotateCcw,
-  Settings2,
+  Settings,
   X,
   Zap,
 } from "lucide-react";
 import { api, ApiError, errorText, post, readStored, saveStored } from "./api";
 import { useAuth } from "./auth";
 import { useLibrary } from "./library/context";
-import { TypeIcon } from "./library/presentation";
 import type { CombinedView, Folder, Material, Source } from "./types";
 import { algorithmNames } from "./types";
+import { Empty, ErrorBox, Markdown, Modal, Spinner } from "./ui";
+import { FolderEditor, MaterialEditor } from "./editors";
+import { defaultThreshold, validPool } from "./settings";
+import { FocusExperience } from "./atlas/focus-experience";
+import { FocusSummary } from "./atlas/focus-summary";
+import { MaterialDifficulty } from "./atlas/material-difficulty";
+import { useAppearance } from "./atlas/provider";
+import { SoftWindText } from "./atlas/SoftWindText";
+import { TrainingAudio } from "./atlas/TrainingAudio";
+import { FocusContextMenu } from "./atlas/FocusContextMenu";
 import {
-  DateValue,
-  Empty,
-  ErrorBox,
-  Logo,
-  Markdown,
-  Modal,
-  Spinner,
-} from "./ui";
-import { MaterialEditor } from "./editors";
-import { algorithmsFor, defaultThreshold, validPool } from "./settings";
-import { WordExample } from "./example";
-import { RecallCard } from "./recall-card";
+  TrainingConfigFields,
+  revealTrainingInvalid,
+} from "./atlas/training-config-fields";
+import { TrainingPresets } from "./atlas/training-presets";
 
-export type SavedTraining = { sources: Source[]; session_ids: string[] };
+import { readSavedTraining } from "./training-state";
+export type { SavedTraining } from "./training-state";
 type PendingAnswer = {
   sessionId: string;
   body: {
@@ -69,6 +67,11 @@ export function TrainingSetup({
 }) {
   if (initial.materialIDs)
     folders = folders.filter((f) => initial.ids.includes(f.id));
+  const {
+    preferences: display,
+    update: updateDisplay,
+    storageFailed,
+  } = useAppearance();
   const { markUsed } = useLibraryPreferences();
   const starting = useRef(false);
   const { user } = useAuth();
@@ -116,11 +119,9 @@ export function TrainingSetup({
       ]),
     ),
   );
+  const sourceDefaults = useRef(sources);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [expanded, setExpanded] = useState<string | null>(
-    initial.ids.length === 1 ? initial.ids[0] : null,
-  );
   function update(id: string, patch: Partial<Source>) {
     setSources((s) => ({ ...s, [id]: { ...s[id], ...patch } }));
   }
@@ -163,242 +164,135 @@ export function TrainingSetup({
       setBusy(false);
     }
   }
+  const formId = useId();
+  const original = useRef(JSON.stringify({ selected, sources }));
+  const dirty = original.current !== JSON.stringify({ selected, sources });
+  function close() {
+    if (
+      !busy &&
+      (!dirty ||
+        window.confirm(
+          "Закрыть настройки без запуска тренировки? Несохранённые изменения будут потеряны.",
+        ))
+    )
+      onClose();
+  }
   return (
     <Modal
-      title="Find your focus"
-      subtitle="Choose your sources. Each material keeps its own learning plan."
-      onClose={() => {
-        if (!busy) onClose();
-      }}
-      wide
-    >
-      <form className="form-body" onSubmit={start}>
-        {initial.materialIDs && (
-          <p>
-            Training is restricted to {initial.materialIDs.length} selected
-            materials.
-          </p>
-        )}
-        <div className="source-selection-top">
-          <span>
-            {selected.length} {selected.length === 1 ? "folder" : "folders"}{" "}
-            selected
-          </span>
-          <button
-            type="button"
-            className="text-button"
-            onClick={() =>
-              setSelected(
-                selected.length === folders.length
-                  ? []
-                  : folders.map((f) => f.id),
-              )
-            }
-          >
-            {selected.length === folders.length
-              ? "Clear selection"
-              : "Select all"}
+      fidelity
+      windTitle
+      drawer
+      title="Настройки тренировки"
+      onClose={close}
+      footer={
+        <>
+          <button type="button" className="btn" disabled={busy} onClick={close}>
+            Отмена
           </button>
-        </div>
-        <div className="source-list">
-          {folders.map((f) => {
-            const src = sources[f.id];
-            const active = selected.includes(f.id);
-            return (
-              <div
-                key={f.id}
-                className={`source-card ${active ? "selected" : ""}`}
-              >
-                <div className="source-main">
-                  <input
-                    type="checkbox"
-                    checked={active}
-                    aria-label={`Train with ${f.title}`}
-                    onChange={() =>
-                      setSelected((ids) =>
-                        active
-                          ? ids.filter((id) => id !== f.id)
-                          : [...ids, f.id],
-                      )
-                    }
-                  />
-                  <span className={`folder-icon small ${f.template_key}`}>
-                    <TypeIcon kind={f.template_key} size={18} />
-                  </span>
-                  <div>
-                    <strong>{f.title}</strong>
-                    <span>
-                      {
-                        algorithmNames[
-                          f.selected_plan?.algorithm_key ||
-                            src.algorithm_key ||
-                            f.training_config.default_algorithm_key
-                        ]
-                      }{" "}
-                      · {f.material_count} materials
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    className="icon-button"
-                    aria-label={`Configure ${f.title}`}
-                    onClick={() => setExpanded(expanded === f.id ? null : f.id)}
-                  >
-                    <ChevronDown size={17} />
-                  </button>
-                </div>
-                {expanded === f.id && (
-                  <div className="source-options">
-                    {!src.plan_id && (
-                      <>
-                        <label>
-                          Algorithm
-                          <select
-                            value={src.algorithm_key}
-                            onChange={(e) =>
-                              update(f.id, {
-                                algorithm_key: e.target.value,
-                                horizon_days:
-                                  e.target.value === "interview_cram"
-                                    ? 5
-                                    : e.target.value === "interview_long_term"
-                                      ? 150
-                                      : undefined,
-                              })
-                            }
-                          >
-                            {algorithmsFor(f).map((k) => (
-                              <option key={k} value={k}>
-                                {algorithmNames[k]}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                        <div className="form-columns">
-                          <label>
-                            Pool size
-                            <input
-                              type="number"
-                              min={1}
-                              max={100}
-                              value={src.pool_size}
-                              onChange={(e) =>
-                                update(f.id, {
-                                  pool_size: Number(e.target.value),
-                                })
-                              }
-                            />
-                          </label>
-                          <label>
-                            Refill threshold
-                            <input
-                              type="number"
-                              min={0}
-                              max={(src.pool_size ?? 1) - 1}
-                              required
-                              value={src.refill_threshold}
-                              onChange={(e) =>
-                                update(f.id, {
-                                  refill_threshold: Number(e.target.value),
-                                })
-                              }
-                            />
-                          </label>
-                          {src.algorithm_key?.startsWith("interview") && (
-                            <label>
-                              Learning horizon · days
-                              <input
-                                type="number"
-                                min={
-                                  src.algorithm_key === "interview_cram" ? 1 : 7
-                                }
-                                max={
-                                  src.algorithm_key === "interview_cram"
-                                    ? 7
-                                    : 365
-                                }
-                                value={src.horizon_days}
-                                onChange={(e) =>
-                                  update(f.id, {
-                                    horizon_days: Number(e.target.value),
-                                  })
-                                }
-                              />
-                            </label>
-                          )}
-                        </div>
-                      </>
-                    )}
-                    {!!f.topics?.length && (
-                      <div>
-                        <span className="field-label">Focus on topics</span>
-                        <div className="topic-choices">
-                          <button
-                            type="button"
-                            className={!src.topics?.length ? "selected" : ""}
-                            onClick={() => update(f.id, { topics: [] })}
-                          >
-                            All topics
-                          </button>
-                          {f.topics.map((t) => {
-                            const name = t.name || "__none__";
-                            const chosen = src.topics?.includes(name);
-                            return (
-                              <button
-                                type="button"
-                                key={name}
-                                className={chosen ? "selected" : ""}
-                                onClick={() =>
-                                  update(f.id, {
-                                    topics: chosen
-                                      ? src.topics!.filter((x) => x !== name)
-                                      : [...(src.topics || []), name],
-                                  })
-                                }
-                              >
-                                {t.name || "No topic"}
-                                <span>{t.count}</span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    )}
-                    {src.plan_id && (
-                      <p className="muted small-text">
-                        Uses your existing plan. Algorithm and schedule changes
-                        are available in the folder’s settings.
-                      </p>
-                    )}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-        {error && <ErrorBox error={error} />}
-        <div className="dialog-actions">
-          <span className="save-hint">
-            <CheckCheck size={15} />
-            Your selection is remembered
-          </span>
           <button
-            className="button primary"
+            type="submit"
+            form={formId}
+            className="btn primary"
+            aria-label="Start training"
             disabled={busy || !selected.length}
           >
-            {busy ? "Preparing your cards…" : "Start training"}
-            <ArrowRight size={17} />
+            {busy ? "Подготовка…" : "Начать тренировку"}
           </button>
-        </div>
-      </form>
+        </>
+      }
+    >
+      <div className="training-settings-v52">
+        <TrainingPresets
+          folders={folders}
+          selected={selected}
+          sources={sources}
+          defaultSources={sourceDefaults.current}
+          onApply={(next) => {
+            setSelected(next.map((source) => source.folder_id));
+            setSources((previous) => ({
+              ...previous,
+              ...Object.fromEntries(
+                next.map((source) => [source.folder_id, source]),
+              ),
+            }));
+          }}
+        />
+        <form
+          id={formId}
+          onSubmit={start}
+          onInvalidCapture={revealTrainingInvalid}
+        >
+          {initial.materialIDs && (
+            <p className="hint">
+              Тренировка ограничена выбранными материалами:{" "}
+              {initial.materialIDs.length}.
+            </p>
+          )}
+          <fieldset disabled={busy} className="fidelity-training-controls">
+            <TrainingConfigFields
+              folders={folders}
+              selected={selected}
+              sources={sources}
+              onSelected={setSelected}
+              onSource={update}
+            />
+            <section>
+              <h2>Отображение</h2>
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={display.trainingCarouselEnabled}
+                  onChange={(e) =>
+                    updateDisplay({
+                      ...display,
+                      trainingCarouselEnabled: e.target.checked,
+                    })
+                  }
+                />
+                Карусель карточек
+              </label>
+              <p className="hint">
+                Настройка отображения сохраняется сразу для этого аккаунта в
+                браузере.
+              </p>
+              {storageFailed && (
+                <ErrorBox error="Не удалось сохранить настройки отображения в этом браузере." />
+              )}
+            </section>
+          </fieldset>
+          {error && <ErrorBox error={error} />}
+          <p className="hint" role="status">
+            Выбрано папок: {selected.length}. Всего материалов в них:{" "}
+            {folders
+              .filter((folder) => selected.includes(folder.id))
+              .reduce((count, folder) => count + folder.material_count, 0)}
+            . Доступную карточку и расписание определяет сервер.
+          </p>
+        </form>
+      </div>
     </Modal>
   );
 }
 export function TrainingPage() {
+  const [context, setContext] = useState<{ x: number; y: number } | null>(null);
+  const [folderSettings, setFolderSettings] = useState(false);
+  const { preferences: visual } = useAppearance();
+  const { preferences: libraryPreferences } = useLibraryPreferences();
+  const [browsing, setBrowsing] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [showSummary, setShowSummary] = useState(false);
+  const [difficultyBusy, setDifficultyBusy] = useState(false);
   const { markUsed } = useLibraryPreferences();
   const visitRecorded = useRef(false);
   const { user } = useAuth();
-  const { data, reload, notify } = useLibrary();
+  const {
+    data,
+    loading: libraryLoading,
+    error: libraryError,
+    reload,
+    notify,
+    launch,
+  } = useLibrary();
   const storageKey = `knowledge:training:${user.id}`;
   const pendingKey = `knowledge:pending:${user.id}`;
   const undoKey = `knowledge:undo:${user.id}`;
@@ -407,7 +301,7 @@ export function TrainingPage() {
       undoKey,
     ),
   );
-  const savedRef = useRef(readStored<SavedTraining>(storageKey));
+  const savedRef = useRef(readSavedTraining(storageKey));
   const [view, setView] = useState<CombinedView | null>(null);
   const [busy, setBusy] = useState(true);
   const busyRef = useRef(true);
@@ -453,6 +347,7 @@ export function TrainingPage() {
         saveStored(undoKey, null);
         setUncertain(false);
         setShownCardId(null);
+        setShowSummary(false);
         return;
       }
       if (early && !earlyCommand.current)
@@ -513,14 +408,29 @@ export function TrainingPage() {
   // A new presentation starts on its question in the very first render.
   const shown = !!card && shownCardId === card.id;
   function flip() {
-    if (card) setShownCardId((id) => (id === card.id ? null : card.id));
+    if (card && !showSummary)
+      setShownCardId((id) => (id === card.id ? null : card.id));
   }
   useEffect(() => {
     const timer = window.setInterval(() => setClock(Date.now()), 30000);
     return () => window.clearInterval(timer);
   }, []);
-  async function answer(action: string) {
-    if (!current || !card || busyRef.current || editor || uncertain || error)
+  async function answer(action: string, automatic = false) {
+    if (
+      !current ||
+      !card ||
+      busyRef.current ||
+      difficultyBusy ||
+      browsing ||
+      editBusy ||
+      context ||
+      folderSettings ||
+      editor ||
+      paused ||
+      showSummary ||
+      uncertain ||
+      error
+    )
       return;
     busyRef.current = true;
     setBusy(true);
@@ -544,6 +454,7 @@ export function TrainingPage() {
       pending.current = null;
       saveStored(pendingKey, null);
       setUncertain(false);
+      if (automatic) notify("Помню · засчитано автоматически");
       const next = await post<CombinedView>("/training/combined/current", {
         session_ids: savedRef.current!.session_ids,
       });
@@ -601,6 +512,14 @@ export function TrainingPage() {
   useEffect(() => {
     function keydown(e: KeyboardEvent) {
       if (
+        !visual.hotkeys ||
+        paused ||
+        showSummary ||
+        difficultyBusy ||
+        browsing ||
+        editBusy ||
+        context ||
+        folderSettings ||
         e.repeat ||
         busyRef.current ||
         editor ||
@@ -630,7 +549,23 @@ export function TrainingPage() {
     }
     window.addEventListener("keydown", keydown);
     return () => window.removeEventListener("keydown", keydown);
-  }, [shown, card, current, editor, uncertain, error]);
+  }, [
+    shown,
+    card,
+    current,
+    editor,
+    uncertain,
+    error,
+    paused,
+    showSummary,
+    difficultyBusy,
+    browsing,
+    editBusy,
+    context,
+
+    folderSettings,
+    visual.hotkeys,
+  ]);
   useEffect(() => {
     let last = Date.now();
     function focus() {
@@ -677,196 +612,326 @@ export function TrainingPage() {
     }
   }
   const folder = data?.folders.find((f) => f.id === card?.folder_id);
-  const hideContext = ["independent", "mixed", "maintenance"].includes(
+  const hiddenContext = ["independent", "mixed", "maintenance"].includes(
     card?.practice_mode || "",
   );
+  const folderLabel = hiddenContext
+    ? "Практика формул"
+    : folder?.title || "Папка";
+  const carouselMode = card
+    ? libraryPreferences.folders[card.folder_id]?.trainingCarousel
+    : undefined;
+  const carousel =
+    carouselMode === "on" ||
+    (carouselMode !== "off" && visual.trainingCarouselEnabled);
+  function openSettings() {
+    launch(
+      savedRef.current?.sources.map((source) => source.folder_id) ||
+        data?.folders.map((folder) => folder.id) ||
+        [],
+    );
+  }
+  function finishView() {
+    if (!view || busyRef.current || uncertain || difficultyBusy || editBusy)
+      return;
+    setShownCardId(null);
+    setContext(null);
+    setPaused(false);
+    setBrowsing(false);
+    setShowSummary(true);
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  }
+  function resumeView() {
+    if (busyRef.current || uncertain) return;
+    setShowSummary(false);
+    setShownCardId(null);
+    void refresh();
+  }
   return (
-    <div className="training-screen">
-      <header className="training-header">
-        <Link className="training-back" to="/" aria-label="Back to library">
-          <ArrowLeft size={19} />
-          <span>Library</span>
-        </Link>
-        <Link to="/" className="training-logo">
-          <Logo />
-        </Link>
-        <div className="training-header-right">
-          <span className="saved-status">
-            <span className="status-dot" />
-            {busy
-              ? "Syncing"
-              : uncertain
-                ? "Awaiting confirmation"
-                : "Progress saved"}
-          </span>
+    <div className="atlas-library-fidelity atlas-focus-fidelity">
+      {libraryError && <ErrorBox error={libraryError} retry={reload} />}
+      <header className="page-header">
+        <div>
+          <div className="breadcrumbs">
+            Тренировка / {card ? folderLabel : "Focus"}
+          </div>
+          <div className="training-heading-controls">
+            <h1 className="training-focus-title">
+              <Link
+                className="training-return"
+                to="/"
+                aria-label="Back to library"
+              >
+                <span aria-hidden="true">←</span>
+                <SoftWindText>Библиотека</SoftWindText>
+              </Link>
+            </h1>
+            {card && !showSummary && (
+              <MaterialDifficulty
+                key={card.id}
+                segmented
+                folderId={card.folder_id}
+                materialId={card.material_id}
+                initial={card.difficulty}
+                disabled={busy || uncertain || browsing || paused}
+                onPending={setDifficultyBusy}
+              />
+            )}
+          </div>
+          {!savedRef.current && <h2>Немного практики каждый день</h2>}
+        </div>
+        <div className="inline-actions">
+          {card && !showSummary && (
+            <>
+              <button
+                className="btn"
+                aria-label="Edit current material"
+                onClick={edit}
+                disabled={editBusy || busy || uncertain || browsing}
+              >
+                {editBusy ? "Открытие…" : "Редактировать"}
+              </button>
+              <button
+                className="btn"
+                disabled={busy || uncertain}
+                aria-label="Действия текущего материала"
+                onClick={(e) => {
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  setContext({ x: rect.left, y: rect.bottom + 6 });
+                }}
+              >
+                •••
+              </button>
+            </>
+          )}
+          {card && !showSummary && (
+            <TrainingAudio
+              question={card.question.map((f) => f.value).join(". ")}
+              lang={
+                current?.algorithm_key.startsWith("english_") &&
+                card.direction !== "native"
+                  ? "en-US"
+                  : "ru-RU"
+              }
+            />
+          )}
+          <button className="btn" onClick={openSettings}>
+            <Settings size={17} />
+            Настройки тренировки
+          </button>
+          {savedRef.current && card && !showSummary && (
+            <button
+              className="btn"
+              onClick={finishView}
+              disabled={busy || uncertain || difficultyBusy || editBusy}
+            >
+              Завершить
+            </button>
+          )}
         </div>
       </header>
-      <main className="training-main" ref={questionContainer}>
-        {view && (
-          <div className="training-history">
+      <div className="focus-content" ref={questionContainer}>
+        {!savedRef.current && libraryLoading ? (
+          <Spinner />
+        ) : !savedRef.current ? (
+          <div className="panel practice-welcome">
+            <span className="large-icon">
+              <Layers3 size={30} />
+            </span>
+            <h2>Понимать. Вспоминать. Применять.</h2>
+            <p>
+              Выберите папки и начните Focus-тренировку.
+              <br />
+              Один вопрос, спокойный ритм, ваш честный ответ.
+            </p>
             <button
-              className="undo-button"
-              aria-label="Undo last answer"
-              title="Restore up to your last three answers"
-              disabled={
-                busy || uncertain || !!error || !view.undo_actions?.length
-              }
-              onClick={undo}
+              className="btn primary"
+              disabled={!data?.folders.length}
+              onClick={openSettings}
             >
-              <RotateCcw size={16} /> Undo · {view.undo_actions?.length || 0}
+              <Zap size={18} />
+              Начать тренировку
             </button>
-          </div>
-        )}
-        {!savedRef.current ? (
-          <Empty
-            icon={<Layers3 size={28} />}
-            title="What will you learn today?"
-            action={
-              <Link className="button primary" to="/training">
-                Choose your sources
-                <ArrowRight size={17} />
+            <p className="hint">
+              Ответы и прогресс сохраняются в вашем аккаунте.
+            </p>
+            {!data?.folders.length && (
+              <Link className="btn" to="/">
+                Создать первую папку
               </Link>
-            }
-          >
-            Open a folder or choose a few collections to begin.
-          </Empty>
+            )}
+          </div>
         ) : !view && busy ? (
           <Spinner label="Bringing your knowledge into focus…" />
         ) : (
           <>
             {error && <ErrorBox error={error} retry={() => refresh()} />}
-            {card && current ? (
-              <>
-                <div className="training-context">
-                  <span className="subtle-tag">
-                    {hideContext
-                      ? "Formula practice"
-                      : folder?.title || "Your collection"}
-                  </span>
-                  <span>
-                    {card.final_review
-                      ? "Final review"
-                      : card.kind === "rehab"
-                        ? "Rehab"
-                        : card.kind === "extra"
-                          ? "Extra review"
-                          : `Stage ${card.stage}`}
-                  </span>
-                  <span className="flex-spacer" />
-                  <span className="answer-counter">
-                    {(view?.summary.correct || 0) + (view?.summary.wrong || 0)}{" "}
-                    answers
-                  </span>
-                  <button
-                    className="button edit-word-button"
-                    aria-label="Edit current material"
-                    onClick={edit}
-                    disabled={editBusy || busy || uncertain}
-                  >
-                    <Edit3 size={18} />
-                    {editBusy
-                      ? "Opening…"
-                      : current.algorithm_key.startsWith("english_")
-                        ? "Edit word"
-                        : "Edit card"}
-                  </button>
-                </div>
-                <RecallCard
-                  key={card.id}
+            {card && current && !showSummary ? (
+              <div
+                className="focus-page"
+                data-testid="focus"
+                data-difficulty={card.difficulty}
+                data-swipe={swipe}
+                onContextMenu={(e) => {
+                  if ((e.target as Element).closest(".slot-current")) {
+                    e.preventDefault();
+                    setContext({ x: e.clientX, y: e.clientY });
+                  }
+                }}
+              >
+                <FocusExperience
                   card={card}
                   algorithm={current.algorithm_key}
+                  folder={folderLabel}
                   shown={shown}
                   flip={flip}
-                  answer={answer}
-                  busy={busy || uncertain || !!error}
-                  swipe={swipe}
-                  skipRehab={skipRehab}
+                  next={() => {
+                    if (shown) void answer("correct", true);
+                  }}
+                  busy={
+                    busy ||
+                    difficultyBusy ||
+                    paused ||
+                    uncertain ||
+                    !!error ||
+                    !!editor
+                  }
+                  carousel={carousel}
+                  onBrowsing={setBrowsing}
+                  answered={view.summary.correct + view.summary.wrong}
                 />
-              </>
-            ) : (
-              view && (
-                <div className="all-done">
-                  <div className="done-orbit">
-                    <CheckCheck size={38} />
-                  </div>
-                  <span className="eyebrow">A LITTLE MORE FAMILIAR</span>
-                  <h1>
-                    All done for now<span className="heading-dot">.</span>
-                  </h1>
-                  <p>
-                    {view.empty_reason === "no_matching_materials"
-                      ? "No materials are ready in this selection. Formulas need at least one practice exercise."
-                      : "You’ve made room for a little more knowledge. Come back when your next review is ready."}
-                  </p>
-                  {view.next_review_at && (
-                    <div className="next-review-note">
-                      <Clock3 size={17} />
-                      <span>
-                        Next review: <DateValue value={view.next_review_at} />
-                      </span>
-                    </div>
-                  )}
-                  {view.next_review_at &&
-                    new Date(view.next_review_at).getTime() > clock &&
-                    new Date(view.next_review_at).getTime() - clock <
-                      3 * 3600000 && (
-                      <div className="early-review-panel">
-                        <Zap size={22} />
-                        <div>
-                          <strong>A little ahead of schedule</strong>
-                          <p>
-                            Your next card is ready for an early review. This
-                            counts as a regular review.
-                          </p>
-                        </div>
-                        <button
-                          className="button primary"
-                          disabled={busy}
-                          onClick={() => refresh(true)}
-                        >
-                          Review early <ArrowRight size={18} />
-                        </button>
-                      </div>
-                    )}
-                  <div className="done-stats">
-                    <div>
-                      <strong>
-                        {view.summary.correct + view.summary.wrong}
-                      </strong>
-                      <span>answers</span>
-                    </div>
-                    <div>
-                      <strong>{view.summary.materials_reviewed}</strong>
-                      <span>materials reviewed</span>
-                    </div>
-                    <div>
-                      <strong>{view.summary.correct}</strong>
-                      <span>correct</span>
-                    </div>
-                  </div>
-                  <div className="button-row">
-                    <Link to="/" className="button primary">
-                      Back to library
-                      <ArrowRight size={17} />
-                    </Link>
+                <div className="focus-toolbar focus-toolbar-bottom">
+                  <div className="inline-actions">
                     <button
-                      className="button"
-                      onClick={() => refresh()}
-                      disabled={busy}
+                      className="btn"
+                      aria-label="Undo last answer"
+                      title="Отменить последний ответ"
+                      disabled={
+                        busy ||
+                        uncertain ||
+                        !!error ||
+                        !view.undo_actions?.length
+                      }
+                      onClick={undo}
                     >
-                      Check again
+                      <RotateCcw size={17} />
                     </button>
+                    {(card.kind === "rehab" || card.kind === "extra") && (
+                      <button
+                        className="btn"
+                        disabled={busy || uncertain || browsing || !!error}
+                        onClick={skipRehab}
+                      >
+                        Skip rehab
+                      </button>
+                    )}
                   </div>
                 </div>
+                <div className="rating-row">
+                  <button
+                    className="btn"
+                    aria-label="Wrong"
+                    disabled={
+                      busy ||
+                      difficultyBusy ||
+                      paused ||
+                      uncertain ||
+                      !!error ||
+                      browsing
+                    }
+                    onClick={() => void answer("wrong")}
+                  >
+                    <X size={20} />
+                    Не помню
+                  </button>
+                  <button
+                    className="btn primary"
+                    aria-label="Correct"
+                    disabled={
+                      busy ||
+                      difficultyBusy ||
+                      paused ||
+                      uncertain ||
+                      !!error ||
+                      browsing
+                    }
+                    onClick={() => void answer("correct")}
+                  >
+                    <Check size={20} />
+                    Помню
+                  </button>
+                </div>
+                <p className="hint text-center" role="status">
+                  {busy
+                    ? "Сохранение…"
+                    : uncertain
+                      ? "Ожидается подтверждение ответа"
+                      : browsing
+                        ? "История просмотра. Для изменения последней оценки используйте отмену ответа."
+                        : "Раскройте ответ и нажмите «Вперёд», чтобы засчитать «Помню»."}
+                </p>
+              </div>
+            ) : (
+              view && (
+                <FocusSummary
+                  view={view}
+                  viewFinished={showSummary}
+                  clock={clock}
+                  busy={busy}
+                  undoDisabled={
+                    busy || uncertain || !!error || !view.undo_actions?.length
+                  }
+                  onUndo={undo}
+                  onRefresh={(early) => void refresh(early)}
+                  onNew={openSettings}
+                  onResume={showSummary && current ? resumeView : undefined}
+                />
               )
             )}
           </>
         )}
-      </main>
-      <footer className="training-footer">
-        <span>Your pace. Your progress.</span>
-        <span>No rush. Let it sink in.</span>
-      </footer>
+      </div>
+      {context && (
+        <FocusContextMenu
+          anchor={context}
+          onClose={() => setContext(null)}
+          onEdit={() => void edit()}
+          onSettings={openSettings}
+          onFolder={() => setFolderSettings(true)}
+          onPause={() => setPaused(true)}
+          writable={!busy && !uncertain && !browsing}
+        />
+      )}
+      {folderSettings && folder && (
+        <FolderEditor
+          folder={folder}
+          onClose={() => setFolderSettings(false)}
+          onSaved={() => {
+            setFolderSettings(false);
+            void reload();
+          }}
+        />
+      )}
+      {paused && (
+        <Modal
+          fidelity
+          title="Просмотр приостановлен"
+          onClose={() => setPaused(false)}
+        >
+          <div className="fidelity-secondary-form">
+            <p>
+              Пауза скрывает карточку в этой вкладке. Серверное расписание
+              продолжает действовать.
+            </p>
+            <button className="btn primary" onClick={() => setPaused(false)}>
+              Продолжить просмотр
+            </button>
+            <Link className="button" to="/training">
+              Выбрать источники
+            </Link>
+          </div>
+        </Modal>
+      )}
       {editor && folder && (
         <MaterialEditor
           folder={folder}

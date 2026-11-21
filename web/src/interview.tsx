@@ -1,30 +1,15 @@
+import { InterviewRunView } from "./atlas/interview-run-view";
 import { createClientUUID } from "./uuid";
-import { useQuestionScroll } from "./question-scroll";
 import { useEffect, useRef, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
-import {
-  ArrowLeft,
-  ArrowRight,
-  BookOpen,
-  Check,
-  ChevronDown,
-  GitBranch,
-  RotateCcw,
-  Settings2,
-  Sparkles,
-  X,
-} from "lucide-react";
+import { useLocation } from "react-router-dom";
+import { GitBranch } from "lucide-react";
 import { api, ApiError, errorText, post, readStored, saveStored } from "./api";
 import { useAuth } from "./auth";
 import { useLibrary } from "./library/context";
 import type { Source } from "./types";
 import { MockSetup } from "./mock-setup";
-import { ErrorBox, Markdown, Spinner } from "./ui";
-import {
-  interviewProfiles,
-  interviewLevels,
-  type InterviewSession,
-} from "./interview-types";
+import { ErrorBox, Spinner } from "./ui";
+import type { InterviewSession } from "./interview-types";
 import "./interview.css";
 
 type GraphCommand = {
@@ -66,13 +51,18 @@ export function InterviewPage() {
     setLoading(true);
     setError("");
     try {
+      const remembered = sessionID || readStored<string>(storageKey);
       const restored = await api<InterviewSession>(
-        sessionID
-          ? `/training/sessions/${sessionID}`
+        remembered
+          ? `/training/sessions/${remembered}`
           : "/training/mock-interviews/active",
       );
-      if (restored.graph?.state.practice_only) setView(restored);
-      else {
+      if (restored.graph?.state.practice_only) {
+        // An active run may be recovered on a new browser with no local ID.
+        // Keep its identity so completion + reload still allows server Undo.
+        saveStored(storageKey, restored.session.id);
+        setView(restored);
+      } else {
         // Old plan-backed graph sessions retain their API/SRS semantics,
         // but must never be presented as practice-only Mock Interview.
         saveStored(storageKey, null);
@@ -104,7 +94,7 @@ export function InterviewPage() {
   }
   if (loading) return <Spinner label="Opening your interview…" />;
   return (
-    <div className="interview-page">
+    <div className="atlas-library-fidelity atlas-focus-fidelity atlas-interview-fidelity">
       {error && <ErrorBox error={error} retry={() => void restore()} />}
       {view ? (
         <InterviewRun
@@ -141,23 +131,19 @@ function InterviewRun({
   const { user } = useAuth();
   const pendingKey = `knowledge:interview:pending:${user.id}`;
   const [view, setView] = useState(initial);
-  const [bankWarningDismissed, setBankWarningDismissed] = useState(false);
   const [revealedID, setRevealedID] = useState("");
   const [debug, setDebug] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [difficultyBusy, setDifficultyBusy] = useState(false);
   const [error, setError] = useState("");
   const pending = useRef<GraphCommand | null>(
     readStored<GraphCommand>(pendingKey),
   );
   const lock = useRef(false);
   const card = view.current;
-  const questionContainer = useQuestionScroll(card?.id);
-  const graph = view.graph?.state;
-  const statistics = view.graph?.statistics;
-  const selection = card?.interview_graph;
   const undoActions = view.undo_actions || [];
   async function send(command: GraphCommand) {
-    if (lock.current) return;
+    if (lock.current || difficultyBusy) return;
     lock.current = true;
     setBusy(true);
     setError("");
@@ -239,309 +225,39 @@ function InterviewRun({
   }, []);
   return (
     <>
-      <div className="interview-run-top">
-        <Link to="/" className="training-back">
-          <ArrowLeft size={17} /> Library
-        </Link>
-        <span>
-          <GitBranch size={16} /> Mock interview
-        </span>
-        {view.session.status === "active" && (
-          <button
-            className="button"
-            disabled={busy || !!pending.current}
-            onClick={() => void finish()}
-          >
-            End interview
-          </button>
-        )}
-        <button
-          className={`interview-debug-toggle ${debug ? "active" : ""}`}
-          onClick={() => setDebug(!debug)}
-          aria-pressed={debug}
-        >
-          Graph debug
-        </button>
-      </div>
-      <div className="interview-run-layout">
-        <main className="interview-conversation" ref={questionContainer}>
-          {card ? (
-            <>
-              <div className="interview-question-heading">
-                <span className="eyebrow">
-                  Question{" "}
-                  {graph?.questions_asked ||
-                    view.summary.correct + view.summary.wrong + 1}
-                </span>
-                <span
-                  className={`interview-credit ${selection?.review_credit === false ? "probe" : ""}`}
-                >
-                  {selection?.review_credit === false
-                    ? "Practice question"
-                    : "Scheduled review"}
-                </span>
-              </div>
-              <article className="interview-question" key={card.id}>
-                {card.question.map((field) => (
-                  <Markdown
-                    key={field.key}
-                    value={field.value}
-                    field={field.key}
-                  />
-                ))}
-              </article>
-              {graph?.config.include_draft && !bankWarningDismissed && (
-                <div className="interview-bank-warning" role="status">
-                  <strong>Bank testing mode</strong>
-                  <span>
-                    Reference answers may be unfilled. All actions are practice
-                    only; your SRS schedule stays unchanged.
-                  </span>
-                  <button
-                    type="button"
-                    aria-label="Dismiss bank testing warning"
-                    onClick={() => setBankWarningDismissed(true)}
-                  >
-                    <X size={18} />
-                  </button>
-                </div>
-              )}
-              {!graph?.config.include_draft && selection?.answer_incomplete && (
-                <p className="interview-bank-warning">
-                  Reference answer has not been filled in yet.
-                </p>
-              )}
-              <button
-                type="button"
-                className="interview-reveal"
-                onClick={() =>
-                  setRevealedID(revealedID === card.id ? "" : card.id)
-                }
-                aria-expanded={revealedID === card.id}
-              >
-                <BookOpen size={17} />
-                {revealedID === card.id ? "Hide Answer" : "Reveal Answer"}
-                <ChevronDown size={16} />
-              </button>
-              {revealedID === card.id && (
-                <section className="interview-reference">
-                  {card.answer
-                    .filter((field) =>
-                      ["short_answer", "answer", "sources"].includes(field.key),
-                    )
-                    .map((field) => (
-                      <div key={field.key} data-field={field.key}>
-                        <h3>
-                          {
-                            {
-                              short_answer: "Short Answer",
-                              answer: "Detailed Answer",
-                              sources: "Source",
-                            }[field.key]
-                          }
-                        </h3>
-                        <Markdown value={field.value} field={field.key} />
-                      </div>
-                    ))}
-                </section>
-              )}
-              <div className="interview-grade">
-                <button
-                  className="button answer-wrong"
-                  disabled={busy || !!pending.current}
-                  onClick={() => answer("wrong")}
-                >
-                  <RotateCcw size={20} />
-                  Wrong
-                </button>
-                <button
-                  className="button answer-correct"
-                  disabled={busy || !!pending.current}
-                  onClick={() => answer("correct")}
-                >
-                  <Check size={21} />
-                  Correct
-                </button>
-              </div>
-              <button
-                className="interview-next-route button"
-                disabled={busy || !!pending.current}
-                onClick={() => answer("next_route")}
-              >
-                <GitBranch size={18} /> Next Root <ArrowRight size={17} />
-              </button>
-            </>
-          ) : (
-            <div className="interview-finished">
-              <span className="interview-finished-icon">
-                <Sparkles size={35} />
-              </span>
-              <span className="eyebrow">Interview complete</span>
-              <h1>A little more prepared.</h1>
-              <p>
-                {view.summary.correct + view.summary.wrong
-                  ? "Your answers have been saved. Take a moment to review your path."
-                  : "There are no ready questions in these sources yet. Add answers and mark questions ready to begin."}
-              </p>
-              <button
-                className="button primary"
-                disabled={busy || !!pending.current}
-                onClick={onSetup}
-              >
-                Choose another interview
-                <ArrowRight size={17} />
-              </button>
-            </div>
-          )}
-          {error && (
-            <ErrorBox
-              error={error}
-              retry={
-                pending.current ? () => void send(pending.current!) : undefined
-              }
-            />
-          )}
-          {!!undoActions.length && (
-            <button
-              className="interview-undo"
-              disabled={busy || !!pending.current}
-              onClick={() =>
-                void send({
-                  session_id: view.session.id,
-                  kind: "undo",
-                  body: {
-                    command_id: createClientUUID(),
-                    event_id: undoActions[0],
-                  },
-                })
-              }
-            >
-              <RotateCcw size={16} /> Undo last action{" "}
-              <span>{Math.min(3, undoActions.length)} available</span>
-            </button>
-          )}
-        </main>
-        <aside className="interview-progress">
-          <span className="eyebrow">Your conversation</span>
-          <h2>
-            {view.summary.correct + view.summary.wrong}
-            <small>questions answered</small>
-          </h2>
-          <div className="interview-progress-scores">
-            <span>
-              Correct <b>{view.summary.correct}</b>
-            </span>
-            <span>
-              Wrong <b>{view.summary.wrong}</b>
-            </span>
-          </div>
-          {graph && (
-            <div className="interview-progress-detail">
-              <span>
-                Shown <b>{graph.questions_asked}</b>
-              </span>
-              <span>
-                Answered{" "}
-                <b>
-                  {graph.answered_questions ??
-                    view.summary.correct + view.summary.wrong}{" "}
-                  / {graph.config.question_limit}
-                </b>
-              </span>
-              <span>
-                Root{" "}
-                <b>
-                  {graph.current_root}{" "}
-                  <small>
-                    (
-                    {graph.interview_plan?.strategy.target_roots ??
-                      graph.config.max_roots}{" "}
-                    planned)
-                  </small>
-                </b>
-              </span>
-              <span>
-                Completed roots{" "}
-                <b data-testid="completed-roots">
-                  {graph.completed_root_ids?.length ?? 0}
-                </b>
-              </span>
-              <span>
-                Skipped roots <b>{graph.skipped_root_ids?.length ?? 0}</b>
-              </span>
-              <span>
-                Mode{" "}
-                <b>
-                  {graph.interview_plan?.mode ?? "Graph"}
-                  {graph.interview_plan?.mode === "deep"
-                    ? ` · Depth ${graph.interview_plan.depth_level}`
-                    : ""}
-                </b>
-              </span>
-              <span>
-                Branch <b>{graph.current_branch}</b>
-              </span>
-              <span>
-                Depth{" "}
-                <b>
-                  {graph.current_depth} / {graph.config.max_depth_per_branch}
-                </b>
-              </span>
-              <span>
-                Profile{" "}
-                <b>
-                  {interviewProfiles.find(
-                    ([slug]) => slug === graph.config.profile,
-                  )?.[1] || graph.config.profile}
-                </b>
-              </span>
-              <span>
-                Level <b>{interviewLevels[graph.config.level - 1]}</b>
-              </span>
-              <span>
-                Topics explored <b>{graph.roots_used}</b>
-              </span>
-              <span>
-                Depth reached{" "}
-                <b>{statistics?.max_depth ?? graph.current_depth}</b>
-              </span>
-              {statistics && (
-                <>
-                  <span>
-                    Concepts covered{" "}
-                    <b>{statistics.concept_coverage?.length || 0}</b>
-                  </span>
-                  <span>
-                    Practice questions <b>{statistics.interview_probes}</b>
-                  </span>
-                </>
-              )}
-            </div>
-          )}
-          <p>
-            Follow the connections. Clear reasoning matters more than a perfect
-            answer.
-          </p>
-          {!card && !!statistics?.concept_coverage?.length && (
-            <div className="interview-coverage">
-              <h3>Concept coverage</h3>
-              {statistics.concept_coverage.map((concept) => (
-                <div key={concept.slug}>
-                  <span>{concept.slug.replaceAll("_", " ")}</span>
-                  <b>
-                    {concept.correct} / {concept.asked}
-                  </b>
-                  <meter
-                    min={0}
-                    max={Math.max(1, concept.asked)}
-                    value={concept.correct}
-                  />
-                </div>
-              ))}
-            </div>
-          )}
-        </aside>
-      </div>
+      <InterviewRunView
+        view={view}
+        busy={busy || !!pending.current}
+        difficultyBusy={difficultyBusy}
+        onDifficulty={setDifficultyBusy}
+        revealed={!!card && revealedID === card.id}
+        onFlip={() =>
+          card && setRevealedID(revealedID === card.id ? "" : card.id)
+        }
+        onAnswer={answer}
+        onFinish={finish}
+        onSetup={onSetup}
+        onDebug={() => setDebug(!debug)}
+        onUndo={() => {
+          if (!undoActions.length) return;
+          void send({
+            session_id: view.session.id,
+            kind: "undo",
+            body: {
+              command_id: createClientUUID(),
+              event_id: undoActions[0],
+            },
+          });
+        }}
+      />
+      {error && (
+        <ErrorBox
+          error={error}
+          retry={
+            pending.current ? () => void send(pending.current!) : undefined
+          }
+        />
+      )}
       {debug && <GraphDebug view={view} />}
     </>
   );

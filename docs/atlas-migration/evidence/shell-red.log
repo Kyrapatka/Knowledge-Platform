@@ -1,0 +1,53 @@
+
+> knowledge-platform-web@0.1.0 test:e2e
+> playwright test atlas-migration.spec.ts --grep shell preserves --timeout 15000
+
+
+Running 1 test using 1 worker
+
+(node:10556) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  1 tests\atlas-migration.spec.ts:17:1 › Atlas shell preserves production routes and has no demo operations (15.3s)
+
+
+  1) tests\atlas-migration.spec.ts:17:1 › Atlas shell preserves production routes and has no demo operations 
+
+    Test timeout of 15000ms exceeded.
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('link', { name: 'Atlas — библиотека' })
+    Expected: visible
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('link', { name: 'Atlas — библиотека' }) with timeout 10000ms
+      - waiting for getByRole('link', { name: 'Atlas — библиотека' })
+      - Test timeout of 15000ms exceeded.
+
+
+      18 |   await workspace(page);
+      19 |   await page.goto("/");
+    > 20 |   await expect(page.getByRole("link", { name: "Atlas — библиотека" })).toBeVisible();
+         |                                                                        ^
+      21 |   await expect(page.getByRole("heading", { name: "My library." })).toBeVisible();
+      22 |   await page.getByRole("link", { name: "Training", exact: true }).click();
+      23 |   await expect(page).toHaveURL(/\/training$/);
+        at E:\go_pr\knowledge-platform\web\tests\atlas-migration.spec.ts:20:72
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\atlas-migration-Atlas-shel-16b59--and-has-no-demo-operations\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\atlas-migration-Atlas-shel-16b59--and-has-no-demo-operations\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\atlas-migration-Atlas-shel-16b59--and-has-no-demo-operations\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\atlas-migration-Atlas-shel-16b59--and-has-no-demo-operations\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    tests\atlas-migration.spec.ts:17:1 › Atlas shell preserves production routes and has no demo operations 

@@ -1,0 +1,69 @@
+/* Donor root cascade: experience.css, motion-v3.css, motion-v5.css,
+   experience-gooey-v1.css. Verified in motion-tokens-red-1 for every mode. */
+:root {
+  --motion-content: 200ms;
+  --motion-cut: 240ms;
+  --motion-details: 280ms;
+  --motion-drawer: 280ms;
+  --motion-ease: cubic-bezier(0.2, 0, 0.38, 0.9);
+  --motion-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --motion-editorial: 460ms;
+  --motion-exit: 180ms;
+  --motion-flip: 460ms;
+  --motion-hover: 140ms;
+  --motion-layout: 280ms;
+  --motion-menu: 180ms;
+  --motion-menu-exit: 120ms;
+  --motion-micro: 100ms;
+  --motion-modal: 240ms;
+  --motion-navigation: 330ms;
+  --motion-panel: 280ms;
+  --motion-reveal: 200ms;
+  --motion-rolling: 240ms;
+  --motion-select: 160ms;
+  --motion-success: 280ms;
+}
+:root[data-motion="minimal"] {
+  --motion-drawer: 60ms;
+  --motion-exit: 50ms;
+  --motion-hover: 50ms;
+  --motion-layout: 0ms;
+  --motion-menu: 50ms;
+  --motion-menu-exit: 40ms;
+  --motion-micro: 40ms;
+  --motion-modal: 60ms;
+  --motion-navigation: 0ms;
+  --motion-panel: 60ms;
+  --motion-reveal: 50ms;
+  --motion-select: 50ms;
+  --motion-success: 80ms;
+}
+:root[data-motion="expressive"] {
+  --motion-drawer: 310ms;
+  --motion-exit: 210ms;
+  --motion-layout: 310ms;
+  --motion-modal: 270ms;
+  --motion-navigation: 360ms;
+  --motion-panel: 310ms;
+  --motion-reveal: 220ms;
+  --motion-success: 320ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root,
+  :root[data-motion] {
+    --motion-drawer: 0ms;
+    --motion-exit: 0ms;
+    --motion-flip: 0ms;
+    --motion-hover: 0ms;
+    --motion-layout: 0ms;
+    --motion-menu: 0ms;
+    --motion-menu-exit: 0ms;
+    --motion-micro: 0ms;
+    --motion-modal: 0ms;
+    --motion-navigation: 0ms;
+    --motion-panel: 0ms;
+    --motion-reveal: 0ms;
+    --motion-select: 0ms;
+    --motion-success: 0ms;
+  }
+}

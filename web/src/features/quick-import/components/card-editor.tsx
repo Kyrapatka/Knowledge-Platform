@@ -1,4 +1,6 @@
 import { createClientUUID } from "../../../uuid";
+import { Select } from "../../../atlas/Select";
+import { Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import type {
   DraftCard,
@@ -31,8 +33,8 @@ type Props = {
 const title = (card?: DraftCard) =>
   card?.values.foreign || card?.values.question || "Untitled card";
 const fieldTitle = (field: SchemaField) => {
-  if (field.key === "foreign") return "Word or phrase";
-  if (field.key === "native") return "Translation";
+  if (field.key === "foreign") return "Слово или фраза";
+  if (field.key === "native") return "Перевод";
   return field.label ?? field.key.replaceAll("_", " ");
 };
 
@@ -154,7 +156,7 @@ export function Fragment({
           <div className="qi-assignment">
             <label>
               Card
-              <select
+              <Select
                 aria-label={`Assign ${issue.id} to card`}
                 value={target}
                 onChange={(e) => setTarget(e.target.value)}
@@ -164,11 +166,11 @@ export function Fragment({
                     {title(card)}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label>
               Field
-              <select
+              <Select
                 aria-label={`Field for ${issue.id}`}
                 value={field}
                 onChange={(e) => setField(e.target.value)}
@@ -179,7 +181,7 @@ export function Fragment({
                     {fieldTitle(f)}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <button
               className="button small"
@@ -351,10 +353,11 @@ export function CardEditor({
         <DiagnosticMessages diagnostics={atField(path)} id={errorId(path)} />
         {card.ranges[field.key] && (
           <button
-            className="qi-source-link"
+            className="qi-source-link qi-field-source"
+            aria-label={`Source line ${card.ranges[field.key].line}`}
             onClick={() => source(card.ranges[field.key])}
           >
-            Source line {card.ranges[field.key].line}
+            Строка {card.ranges[field.key].line}
           </button>
         )}
       </div>
@@ -371,28 +374,14 @@ export function CardEditor({
         !candidate.excluded &&
         candidate.id !== card.id,
     );
+  const addExample = () =>
+    mutate((c) => {
+      c.examples.push({ id: createClientUUID(), text: "", range: card.range });
+    }, "Add example");
   return (
-    <section className="qi-editor" aria-label="Card editor">
+    <section className="qi-editor import-edit" aria-label="Card editor">
       <div className="qi-editor-heading">
         <h3>{title(card)}</h3>
-        <div className="button-row">
-          <button className="button small" onClick={() => source(card.range)}>
-            Go to source
-          </button>
-          <button
-            className="button small"
-            onClick={() =>
-              mutate(
-                (c) => {
-                  c.excluded = !c.excluded;
-                },
-                card.excluded ? "Include card" : "Exclude card",
-              )
-            }
-          >
-            {card.excluded ? "Include card" : "Exclude card"}
-          </button>
-        </div>
       </div>
       {card.excluded && (
         <p className="muted">This card is excluded from the import.</p>
@@ -402,12 +391,28 @@ export function CardEditor({
           (diagnostic) => !diagnostic.field && !diagnostic.issueIds.length,
         )}
       />
-      {basic.map(renderField)}
+      <div className="qi-basic-grid form-grid">{basic.map(renderField)}</div>
       {examplesEnabled && (
         <section className="qi-examples" aria-label="Examples">
-          {!!card.examples.length && <h4>Examples</h4>}
-          {card.examples.map((example, index) => (
-            <div className="qi-example" key={example.id}>
+          <h4 className="qi-examples-title">
+            <span>Пример</span>
+            <button
+              className="icon-btn"
+              aria-label="Add example"
+              title="Добавить пример"
+              onClick={addExample}
+            >
+              <Plus size={16} />
+            </button>
+          </h4>
+          {(card.examples.length
+            ? card.examples
+            : [{ id: "empty-example", text: "", range: card.range }]
+          ).map((example, index) => (
+            <div
+              className="qi-example"
+              key={index === 0 ? `${card.id}-primary-example` : example.id}
+            >
               <label className="sr-only" htmlFor={`qi-example-${example.id}`}>
                 Example {index + 1}
               </label>
@@ -420,19 +425,27 @@ export function CardEditor({
                 onChange={(e) =>
                   mutate(
                     (c) => {
-                      c.examples.find(
+                      const current = c.examples.find(
                         (candidate) => candidate.id === example.id,
-                      )!.text = e.target.value;
+                      );
+                      if (current) current.text = e.target.value;
+                      else
+                        c.examples.push({
+                          id: createClientUUID(),
+                          text: e.target.value,
+                          range: card.range,
+                        });
                     },
                     `Edit example ${index + 1}`,
-                    `example:${example.id}`,
+                    `example:${index === 0 ? "primary" : example.id}`,
                   )
                 }
                 onBlur={endGroup}
               />
-              <div className="button-row">
+              <div className="button-row" hidden={!card.examples.length}>
                 <button
                   className="qi-source-link"
+                  disabled={!card.examples.length}
                   onClick={() => source(example.range)}
                 >
                   Source line {example.range.line}
@@ -456,22 +469,35 @@ export function CardEditor({
             diagnostics={atField("values.example")}
             id={errorId("values.example")}
           />
-          <button
-            className="button small"
-            onClick={() =>
-              mutate((c) => {
-                c.examples.push({
-                  id: createClientUUID(),
-                  text: "",
-                  range: card.range,
-                });
-              }, "Add example")
-            }
-          >
-            Add example
-          </button>
         </section>
       )}
+      <div className="qi-card-actions">
+        <div className="inline-actions">
+          <button
+            className="btn"
+            aria-label="Go to source"
+            onClick={() => source(card.range)}
+          >
+            Строка {card.range.line} → К исходному тексту
+          </button>
+        </div>
+        <div className="inline-actions">
+          <button
+            className="btn"
+            aria-label={card.excluded ? "Include card" : "Exclude card"}
+            onClick={() =>
+              mutate(
+                (c) => {
+                  c.excluded = !c.excluded;
+                },
+                card.excluded ? "Include card" : "Exclude card",
+              )
+            }
+          >
+            {card.excluded ? "Включить" : "Исключить"}
+          </button>
+        </div>
+      </div>
       {issues.map((issue) => (
         <Fragment
           key={issue.id}
@@ -521,7 +547,7 @@ export function CardEditor({
           })}
         <label className="qi-field">
           Difficulty
-          <select
+          <Select
             aria-label="Card difficulty"
             {...accessibility("difficulty")}
             value={card.difficulty}
@@ -534,7 +560,7 @@ export function CardEditor({
             <option value="easy">Easy</option>
             <option value="medium">Medium</option>
             <option value="hard">Hard</option>
-          </select>
+          </Select>
         </label>
         <DiagnosticMessages
           diagnostics={atField("difficulty")}
@@ -624,7 +650,7 @@ export function CardEditor({
         )}
         <label className="qi-field">
           Duplicate decision
-          <select
+          <Select
             aria-label="Duplicate decision"
             value={card.duplicatePolicy ?? "skip"}
             onChange={(e) =>
@@ -637,7 +663,7 @@ export function CardEditor({
             <option value="skip">Skip exact duplicate (default)</option>
             <option value="conflict">Stop if duplicate exists</option>
             <option value="allow">Create even if duplicate exists</option>
-          </select>
+          </Select>
         </label>
         {card.duplicateOf && (
           <p className="muted">
@@ -652,7 +678,7 @@ export function CardEditor({
         )}
         <label className="qi-field">
           Target card for merge or example reassignment
-          <select
+          <Select
             aria-label="Target card"
             value={hasTarget ? target : ""}
             onChange={(e) => setTarget(e.target.value)}
@@ -667,7 +693,7 @@ export function CardEditor({
                   {title(candidate)}
                 </option>
               ))}
-          </select>
+          </Select>
         </label>
         {!!card.examples.length && (
           <section aria-label="Organize examples">

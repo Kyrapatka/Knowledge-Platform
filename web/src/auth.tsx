@@ -3,6 +3,7 @@ import {
   useContext,
   useEffect,
   useState,
+  useRef,
   type ReactNode,
   type FormEvent,
 } from "react";
@@ -19,6 +20,7 @@ import {
   authenticate,
   errorText,
   logout,
+  logoutAll,
   onAuthLost,
   refreshAuth,
   type User,
@@ -29,6 +31,7 @@ import { ErrorBox, Logo, Spinner } from "./ui";
 const AuthContext = createContext<{
   user: User;
   signOut: () => Promise<void>;
+  signOutAll: () => Promise<void>;
 } | null>(null);
 export const useAuth = () => useContext(AuthContext)!;
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -47,8 +50,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }
   useEffect(() => {
-    onAuthLost(() => setUser(null));
+    const unsubscribe = onAuthLost(() => setUser(null));
     void restore();
+    return unsubscribe;
   }, []);
   if (loading)
     return (
@@ -73,6 +77,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           await logout();
           setUser(null);
         },
+        signOutAll: async () => {
+          await logoutAll();
+          setUser(null);
+        },
       }}
     >
       {children}
@@ -80,12 +88,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 }
 function AuthPage({ onLogin }: { onLogin: (u: User) => void }) {
+  const guard = useRef(false);
   const [mode, setMode] = useState<"login" | "register">("login");
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (guard.current) return;
+    guard.current = true;
     const data = new FormData(e.currentTarget);
     setBusy(true);
     setError("");
@@ -99,68 +110,17 @@ function AuthPage({ onLogin }: { onLogin: (u: User) => void }) {
     } catch (err) {
       setError(errorText(err));
     } finally {
+      guard.current = false;
       setBusy(false);
     }
   }
   return (
-    <div className="auth-page">
-      <section className="auth-story">
+    <main className="atlas-auth-page">
+      <section className="atlas-auth-panel atlas-panel">
         <Logo />
-        <div className="auth-story-main">
-          <span className="eyebrow">
-            <span className="status-dot" /> A LITTLE EVERY DAY. A LOT OVER TIME.
-          </span>
-          <h1>
-            Make room for
-            <br />
-            what <em>stays.</em>
-          </h1>
-          <p>
-            Your ideas, your questions, your next big thing.
-            <br />A quiet space to turn knowledge into second nature.
-          </p>
-          <div className="memory-art" aria-hidden="true">
-            <div className="orbit orbit-one" />
-            <div className="orbit orbit-two" />
-            <div className="art-card art-back">
-              <Layers3 size={22} />
-              <span>Build your knowledge</span>
-            </div>
-            <div className="art-card art-front">
-              <div className="art-label">
-                <Sparkles size={15} /> A SMALL MOMENT OF PROGRESS
-              </div>
-              <strong>
-                Learn it. Recall it.
-                <br />
-                Make it yours.
-              </strong>
-              <div className="art-progress">
-                <span />
-                <span />
-                <span />
-                <span />
-                <span />
-              </div>
-              <div className="art-bottom">
-                <span>One step at a time</span>
-                <span className="art-check">
-                  <Check size={14} />
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div className="auth-foot">
-          Built for curious minds.
-          <ArrowUpRight size={16} />
-        </div>
-      </section>
-      <section className="auth-form-wrap">
-        <div className="auth-mobile-logo">
-          <Logo />
-        </div>
-        <form className="auth-form" onSubmit={submit}>
+        <h1>Ваше пространство знаний</h1>
+        <p>Сохраняйте важное. Возвращайтесь к знаниям в своём ритме.</p>{" "}
+        <form className="auth-form" lang="en" onSubmit={submit}>
           <span className="eyebrow">YOUR LEARNING SPACE</span>
           <h2>
             {mode === "login" ? "Good to see you." : "Start something lasting."}
@@ -233,10 +193,7 @@ function AuthPage({ onLogin }: { onLogin: (u: User) => void }) {
             </button>
           </p>
         </form>
-        <span className="auth-note">
-          <span className="status-dot" /> Your progress, always saved.
-        </span>
       </section>
-    </div>
+    </main>
   );
 }

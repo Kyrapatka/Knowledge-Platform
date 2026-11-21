@@ -1,261 +1,329 @@
-import { useEffect, useState } from "react";
-import {
-  ArrowUpRight,
-  BookOpen,
-  Check,
-  Clock3,
-  TrendingUp,
-} from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { api, errorText } from "./api";
-import { Metric } from "./library/presentation";
+import { useLibrary } from "./library/context";
+import { useLibraryPreferences } from "./library/preferences-context";
 import { ErrorBox, Spinner } from "./ui";
 import type { Statistics } from "./types";
+import { SoftWindText } from "./atlas/SoftWindText";
+import { Segmented } from "./atlas/Segmented";
+import { Select } from "./atlas/Select";
+import { DataValue } from "./atlas/DataValue";
+import { useContentMotion } from "./atlas/motion";
+import { StatisticsPeriods } from "./atlas/statistics-periods";
+import { StatisticsChart } from "./atlas/statistics-chart";
 
 export function StatisticsPage() {
-  const [days, setDays] = useState(30);
-  const [data, setData] = useState<Statistics | null>(null);
-  const [error, setError] = useState("");
-  const [revision, setRevision] = useState(0);
-  const [hovered, setHovered] = useState<string | null>(null);
+  const [days, setDays] = useState(30),
+    [tab, setTab] = useState("Обзор");
+  const [data, setData] = useState<Statistics | null>(null),
+    [periods, setPeriods] = useState<Statistics | null>(null);
+  const [error, setError] = useState(""),
+    [periodError, setPeriodError] = useState("");
+  const [revision, setRevision] = useState(0),
+    [direction, setDirection] = useState("all"),
+    [historyFilter, setHistoryFilter] = useState("Дни с ответами");
+  const { data: library, error: libraryError, reload } = useLibrary(),
+    { preferences } = useLibraryPreferences();
+  const content = useRef<HTMLDivElement>(null);
+  useContentMotion(
+    content,
+    `${tab}:${days}:${data?.totals.answers ?? "loading"}`,
+  );
   useEffect(() => {
-    const controller = new AbortController();
+    const request = new AbortController();
     setError("");
     setData(null);
-    const zone = "Europe/Moscow";
-    void api<Statistics>(
-      `/statistics?days=${days}&timezone=${encodeURIComponent(zone)}`,
-      { signal: controller.signal },
-    )
-      .then(setData)
+    void api<Statistics>(`/statistics?days=${days}&timezone=Europe%2FMoscow`, {
+      signal: request.signal,
+    })
+      .then((value) => {
+        if (!request.signal.aborted) setData(value);
+      })
       .catch((e) => {
-        if (e.name !== "AbortError") setError(errorText(e));
+        if (!request.signal.aborted) setError(errorText(e));
       });
-    return () => controller.abort();
+    return () => request.abort();
   }, [days, revision]);
+  useEffect(() => {
+    const request = new AbortController();
+    setPeriodError("");
+    void api<Statistics>("/statistics?days=365&timezone=Europe%2FMoscow", {
+      signal: request.signal,
+    })
+      .then((value) => {
+        if (!request.signal.aborted) setPeriods(value);
+      })
+      .catch((e) => {
+        if (!request.signal.aborted) setPeriodError(errorText(e));
+      });
+    return () => request.abort();
+  }, [revision]);
+  const folders = (library?.folders || []).filter(
+    (folder) =>
+      direction === "all" ||
+      preferences.folders[folder.id]?.categoryId === direction,
+  );
   return (
-    <>
-      <div className="page-heading">
+    <div className="atlas-library-fidelity atlas-statistics-fidelity">
+      <header className="page-header">
         <div>
-          <span className="eyebrow">SMALL STEPS ADD UP</span>
           <h1>
-            Your progress<span className="heading-dot">.</span>
+            <SoftWindText>Статистика</SoftWindText>
           </h1>
-          <p>A closer look at the knowledge you’re building.</p>
+          <p>Замечайте изменения. Каждый ответ имеет значение.</p>
         </div>
-        <select
-          className="period-select"
-          aria-label="Statistics period"
-          value={days}
-          onChange={(e) => setDays(Number(e.target.value))}
-        >
-          <option value={7}>Last 7 days</option>
-          <option value={30}>Last 30 days</option>
-          <option value={90}>Last 90 days</option>
-        </select>
-      </div>
-      {error ? (
-        <ErrorBox error={error} retry={() => setRevision((n) => n + 1)} />
-      ) : !data ? (
-        <Spinner label="Gathering your progress…" />
+      </header>
+      {periodError ? (
+        <ErrorBox
+          error={periodError}
+          retry={() => setRevision((value) => value + 1)}
+        />
+      ) : periods ? (
+        <StatisticsPeriods statistics={periods} />
       ) : (
-        <>
-          <div className="library-metrics stats-metrics">
-            <Metric
-              label="Total reviews"
-              value={data.totals.answers}
-              icon={<Check size={17} />}
-            />
-            <Metric
-              label="Materials reviewed"
-              value={data.totals.materials_reviewed}
-              icon={<BookOpen size={17} />}
-              accent
-            />
-            <Metric
-              label="Correct"
-              value={data.totals.correct}
-              icon={<Clock3 size={17} />}
-            />
-            <Metric
-              label="Wrong"
-              value={data.totals.wrong}
-              icon={<BookOpen size={17} />}
-            />
-            <Metric
-              label="Next stage reached"
-              value={data.totals.stage_promotions}
-              icon={<TrendingUp size={17} />}
-            />
-          </div>
-          <section className="chart-panel">
-            <div className="section-top">
-              <div>
-                <span className="eyebrow">SHOWING UP IS PROGRESS</span>
-                <h2>Your learning rhythm</h2>
-              </div>
-              <span className="chart-legend">
-                <span className="status-dot" /> Answers per day
-              </span>
-            </div>
-            <div className="chart-inspector" aria-live="polite">
-              {data.daily
-                .filter((d) => d.date === hovered)
-                .map((d) => (
-                  <div
-                    key={d.date}
-                    role="tooltip"
-                    className="chart-day-details"
-                  >
-                    <strong>
-                      {d.date}
-                      <small>Moscow · MSK</small>
-                    </strong>
-                    <span>
-                      Total reviews<b>{d.answers}</b>
-                    </span>
-                    <span>
-                      Correct<b className="text-accent">{d.correct}</b>
-                    </span>
-                    <span>
-                      Wrong<b className="danger-text">{d.wrong}</b>
-                    </span>
-                    <span>
-                      Next stage<b>{d.stage_promotions}</b>
-                    </span>
-                  </div>
-                ))}
-              {!hovered && (
-                <span className="muted">
-                  Hover, focus or tap a day to see its reviews.
-                </span>
-              )}
-            </div>
-            <div
-              className="bar-chart"
-              role="img"
-              aria-label={`Daily activity: ${data.totals.answers} answers over ${days} days`}
-            >
-              {data.daily.map((d) => (
+        <section className="panel period-history">
+          <Spinner label="Загрузка истории обучения…" />
+        </section>
+      )}
+      <div className="statistics-toolbar">
+        <Segmented
+          label="Раздел статистики"
+          values={["Обзор", "Направления", "История"]}
+          value={tab}
+          onChange={setTab}
+        />
+        <Segmented
+          label="Период статистики"
+          values={["7 дней", "30 дней", "90 дней"]}
+          value={`${days} дней`}
+          onChange={(value) => setDays(Number(value.split(" ")[0]))}
+        />
+      </div>
+      <div ref={content} className="statistics-content">
+        {error ? (
+          <ErrorBox
+            error={error}
+            retry={() => setRevision((value) => value + 1)}
+          />
+        ) : !data ? (
+          <Spinner label="Загрузка статистики…" />
+        ) : tab === "Обзор" ? (
+          <>
+            <div className="metric-grid">
+              {[
+                [
+                  "Повторено материалов",
+                  data.totals.materials_reviewed,
+                  "Уникальные за выбранный период",
+                  "materials",
+                ],
+                [
+                  "Переходов по этапам",
+                  data.totals.stage_promotions,
+                  "По сохранённым правильным ответам",
+                  "promotions",
+                ],
+                [
+                  "Ответы",
+                  data.totals.answers,
+                  `${data.totals.correct} правильно · ${data.totals.wrong} неправильно`,
+                  "answers",
+                ],
+                [
+                  "Активные дни",
+                  data.totals.active_days,
+                  `из ${days} дней`,
+                  "active-days",
+                ],
+              ].map(([label, value, note, key], i) => (
                 <div
-                  className="bar-column"
-                  key={d.date}
-                  tabIndex={0}
-                  onMouseEnter={() => setHovered(d.date)}
-                  onMouseLeave={() => setHovered(null)}
-                  onFocus={() => setHovered(d.date)}
-                  onBlur={() => setHovered(null)}
-                  onClick={() => setHovered(hovered === d.date ? null : d.date)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Escape") setHovered(null);
-                  }}
-                  aria-label={`${d.date}: ${d.answers} reviews, ${d.correct} correct, ${d.wrong} wrong, ${d.stage_promotions} stage promotions`}
+                  className={`metric-panel panel tone-${i}`}
+                  key={String(key)}
+                  data-stat-metric={key}
                 >
-                  <div
-                    className={`chart-bar ${d.answers ? "has-value" : ""}`}
-                    style={{
-                      height: `${Math.max(2, (d.answers / Math.max(1, ...data.daily.map((x) => x.answers))) * 100)}%`,
-                    }}
-                  />
-                  <span className="sr-only">
-                    {d.date}: {d.answers} answers
-                  </span>
+                  <span>{label}</span>
+                  <DataValue value={value} />
+                  <small>{note}</small>
                 </div>
               ))}
             </div>
-            <div className="chart-axis">
-              <span>{data.daily[0]?.date}</span>
-              <span>{data.daily[Math.floor(data.daily.length / 2)]?.date}</span>
-              <span>{data.daily[data.daily.length - 1]?.date}</span>
+            <StatisticsChart statistics={data} />
+            <div className="two-columns">
+              <section className="panel">
+                <h2>
+                  <SoftWindText>Занятия и прогресс</SoftWindText>
+                </h2>
+                <dl className="summary-list">
+                  <div>
+                    <dt>Занятий с ответами</dt>
+                    <dd>{data.totals.sessions}</dd>
+                  </div>
+                  <div>
+                    <dt>Материалов повторено</dt>
+                    <dd>{data.totals.materials_reviewed}</dd>
+                  </div>
+                  <div>
+                    <dt>Переходов по этапам</dt>
+                    <dd>{data.totals.stage_promotions}</dd>
+                  </div>
+                  <div>
+                    <dt>Активных дней</dt>
+                    <dd>{data.totals.active_days}</dd>
+                  </div>
+                </dl>
+                <p className="hint">
+                  Отменённые оценки не входят в показатели.
+                </p>
+              </section>
+              <section className="panel">
+                <h2>
+                  <SoftWindText>Самооценка</SoftWindText>
+                </h2>
+                <dl className="summary-list">
+                  <div>
+                    <dt>Правильных ответов</dt>
+                    <dd>{data.totals.correct}</dd>
+                  </div>
+                  <div>
+                    <dt>Неправильных ответов</dt>
+                    <dd>{data.totals.wrong}</dd>
+                  </div>
+                  <div>
+                    <dt>Точность</dt>
+                    <dd>
+                      {data.totals.answers
+                        ? `${Math.round((data.totals.correct / data.totals.answers) * 100)}%`
+                        : "Нет данных"}
+                    </dd>
+                  </div>
+                </dl>
+                <p className="hint">
+                  Показатели относятся к выбранному периоду · {data.timezone}.
+                </p>
+              </section>
             </div>
-            {!data.totals.answers && (
-              <p className="chart-empty">
-                Your story starts with your first answer. A little practice will
-                bring this chart to life.
-              </p>
-            )}
-          </section>
-          <section className="activity-panel">
-            <h2>
-              Daily breakdown{" "}
-              <span className="muted small-text">Moscow time · MSK</span>
-            </h2>
-            <div className="activity-table-wrap">
-              <table className="activity-table">
-                <thead>
-                  <tr>
-                    <th>Date</th>
-                    <th>Total reviews</th>
-                    <th>Unique cards</th>
-                    <th>Correct</th>
-                    <th>Wrong</th>
-                    <th>Next stage</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.daily
-                    .filter((d) => d.answers > 0)
-                    .slice()
-                    .reverse()
-                    .map((d) => (
-                      <tr key={d.date}>
-                        <th>{d.date}</th>
-                        <td>{d.answers}</td>
-                        <td>{d.materials_reviewed}</td>
-                        <td className="text-accent">{d.correct}</td>
-                        <td className="danger-text">{d.wrong}</td>
-                        <td>{d.stage_promotions}</td>
-                      </tr>
-                    ))}
-                </tbody>
-              </table>
+          </>
+        ) : tab === "Направления" ? (
+          <>
+            <div className="section-chips">
+              <button
+                type="button"
+                className={direction === "all" ? "active" : ""}
+                onClick={() => setDirection("all")}
+              >
+                Все
+              </button>
+              {preferences.categories.map((section) => (
+                <button
+                  type="button"
+                  key={section.id}
+                  className={direction === section.id ? "active" : ""}
+                  onClick={() => setDirection(section.id)}
+                >
+                  {section.name}
+                </button>
+              ))}
             </div>
-            {!data.totals.answers && (
-              <p className="muted">Your reviews will appear here.</p>
-            )}
-          </section>
-          <div className="stats-bottom">
-            <section className="stat-detail-panel">
-              <span className="eyebrow">RECALL AT A GLANCE</span>
+            <section className="panel">
               <h2>
-                {data.totals.answers
-                  ? `${Math.round((data.totals.correct / data.totals.answers) * 100)}%`
-                  : "—"}
-                <span> correct answers</span>
+                <SoftWindText>Ваши направления</SoftWindText>
               </h2>
-              <div className="recall-track">
-                <span
-                  style={{
-                    width: `${data.totals.answers ? (data.totals.correct / data.totals.answers) * 100 : 0}%`,
-                  }}
-                />
-              </div>
-              <div className="recall-legend">
-                <span>
-                  <span className="status-dot" />
-                  {data.totals.correct} correct
-                </span>
-                <span>
-                  <span className="status-dot wrong" />
-                  {data.totals.wrong} to revisit
-                </span>
-              </div>
-              <p>Mistakes are part of remembering. Every return helps.</p>
-            </section>
-            <section className="stat-detail-panel reflection">
-              <ArrowUpRight size={26} />
-              <h2>Consistency over perfection.</h2>
-              <p>
-                {data.totals.active_days
-                  ? `You made time for your knowledge on ${data.totals.active_days} ${data.totals.active_days === 1 ? "day" : "days"} this period. Keep finding those small moments.`
-                  : "You don’t need a perfect streak. Just a moment of curiosity, whenever you can."}
+              <p className="hint">
+                Состав папок и расписание на текущий момент. Ответы за период
+                доступны в Обзоре.
               </p>
-              <span className="muted">
-                Dates shown in {data.timezone.replaceAll("_", " ")}.
-              </span>
+              {libraryError && <ErrorBox error={libraryError} retry={reload} />}
+              {folders.map((folder) => (
+                <div className="direction-row" key={folder.id}>
+                  <div>
+                    <Link to={`/folders/${folder.id}`}>
+                      <strong>{folder.title}</strong>
+                    </Link>
+                    <small>
+                      {
+                        (
+                          {
+                            english_words: "Слова",
+                            interview_questions: "Вопросы",
+                            formulas: "Формулы",
+                          } as Record<string, string>
+                        )[folder.template_key]
+                      }{" "}
+                      ·{" "}
+                      {preferences.categories.find(
+                        (section) =>
+                          section.id ===
+                          preferences.folders[folder.id]?.categoryId,
+                      )?.name || "Без секции"}
+                    </small>
+                  </div>
+                  <span>{folder.material_count} материалов</span>
+                  <span>{folder.due_count} к повторению</span>
+                </div>
+              ))}
+              {!folders.length && (
+                <div className="empty">
+                  <h2>Нет направлений</h2>
+                  <p>Папки выбранной секции появятся здесь.</p>
+                </div>
+              )}
             </section>
-          </div>
-        </>
-      )}
-    </>
+          </>
+        ) : (
+          <section className="panel">
+            <div className="section-title">
+              <h2>
+                <SoftWindText>История повторений</SoftWindText>
+              </h2>
+              <Select
+                aria-label="Фильтр истории"
+                value={historyFilter}
+                onChange={(e) => setHistoryFilter(e.target.value)}
+              >
+                <option>Дни с ответами</option>
+                <option>Все дни</option>
+              </Select>
+            </div>
+            {data.daily
+              .filter((day) => historyFilter === "Все дни" || day.answers > 0)
+              .slice()
+              .reverse()
+              .map((day) => (
+                <details className="history-event" key={day.date}>
+                  <summary>
+                    <span>
+                      {day.answers} ответов · {day.correct} правильно ·{" "}
+                      {day.wrong} неправильно
+                    </span>
+                    <time dateTime={day.date}>{day.date}</time>
+                  </summary>
+                  <dl className="summary-list">
+                    <div>
+                      <dt>Материалов повторено</dt>
+                      <dd>{day.materials_reviewed}</dd>
+                    </div>
+                    <div>
+                      <dt>Занятий с ответами</dt>
+                      <dd>{day.sessions}</dd>
+                    </div>
+                    <div>
+                      <dt>Переходов по этапам</dt>
+                      <dd>{day.stage_promotions}</dd>
+                    </div>
+                  </dl>
+                </details>
+              ))}
+            {historyFilter === "Дни с ответами" && !data.totals.answers && (
+              <div className="empty">
+                <h2>История пуста</h2>
+                <p>За выбранный период ответов нет.</p>
+              </div>
+            )}
+            <p className="hint">По дням · {data.timezone}.</p>
+          </section>
+        )}
+      </div>
+    </div>
   );
 }

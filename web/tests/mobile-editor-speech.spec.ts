@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { initialConfig } from "../src/fields";
+import { initialConfig } from "../src/fields-config";
 
 async function mockLibrary(page: Page) {
   const folder = {
@@ -72,7 +72,11 @@ async function mockLibrary(page: Page) {
 
 async function openDetails(page: Page) {
   await page.goto("/folders/folder");
-  await page.locator(".material-row").click();
+  await page.locator(".material-row-open").click();
+  await page
+    .getByTestId("material-preview")
+    .getByRole("button", { name: "Открыть", exact: true })
+    .click();
   await expect(
     page.getByRole("dialog", { name: "Material details" }),
   ).toBeVisible();
@@ -181,7 +185,7 @@ test("mobile editor keeps a focused field and Save visible above a shrinking vis
     .toBeGreaterThanOrEqual(44);
   await edit.click();
   const field = page.getByRole("textbox", {
-    name: "Example optional",
+    name: "Example",
     exact: true,
   });
   await field.fill("The word stays visible while I type.");
@@ -195,7 +199,9 @@ test("mobile editor keeps a focused field and Save visible above a shrinking vis
         ).resizeKeyboardViewport(height, 32),
       height,
     );
-    await expect(page.locator("dialog")).toHaveClass(/keyboard-open/);
+    await expect(
+      page.getByRole("dialog", { name: "Редактировать слово", exact: true }),
+    ).toHaveClass(/keyboard-open/);
     await expect
       .poll(async () => {
         const input = (await field.boundingBox())!;
@@ -203,8 +209,11 @@ test("mobile editor keeps a focused field and Save visible above a shrinking vis
           .getByRole("button", { name: "Save material", exact: true })
           .boundingBox())!;
         return (
-          input.y >= save.y + save.height &&
-          input.y + input.height <= height + 32
+          input.y >= 32 &&
+          input.y + input.height <= height + 32 &&
+          save.y >= 32 &&
+          save.y + save.height <= height + 32 &&
+          (input.y >= save.y + save.height || save.y >= input.y + input.height)
         );
       })
       .toBe(true);
@@ -228,7 +237,9 @@ test("mobile editor keeps a focused field and Save visible above a shrinking vis
       }
     ).resizeKeyboardViewport(844, 0),
   );
-  await expect(page.locator("dialog")).not.toHaveClass(/keyboard-open/);
+  await expect(
+    page.getByRole("dialog", { name: "Редактировать слово", exact: true }),
+  ).not.toHaveClass(/keyboard-open/);
   await expect(field).toHaveValue("The word stays visible while I type. More.");
 });
 
@@ -289,7 +300,13 @@ test("training pronunciation does not reveal a native-side answer or flip with S
   await expect(
     page.getByRole("button", { name: "Listen to pronunciation" }),
   ).toHaveCount(0);
-  await expect(page.locator(".answer-fields")).not.toContainText("serendipity");
+  expect(await page.locator(".learning-front").innerText()).not.toContain(
+    "serendipity",
+  );
+  await expect(page.locator(".learning-back")).toHaveAttribute(
+    "aria-hidden",
+    "true",
+  );
   await page.getByRole("button", { name: "Flip to answer" }).click();
   const listen = page.getByRole("button", { name: "Listen to pronunciation" });
   await listen.focus();
@@ -297,7 +314,10 @@ test("training pronunciation does not reveal a native-side answer or flip with S
   await expect(
     page.getByRole("button", { name: "Stop pronunciation" }),
   ).toBeVisible();
-  await expect(page.locator(".flip-scene")).toHaveClass(/is-flipped/);
+  await expect(page.locator(".learning-card")).toHaveAttribute(
+    "data-side",
+    "answer",
+  );
   expect(
     await page.evaluate(
       () =>

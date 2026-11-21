@@ -1,0 +1,46 @@
+
+> knowledge-platform-web@0.1.0 test:e2e
+> playwright test atlas-migration.spec.ts --grep grid/list --timeout 15000
+
+
+Running 1 test using 1 worker
+
+(node:8744) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  1 tests\atlas-migration.spec.ts:149:1 › library grid/list preserves card identity, selection and server state (15.7s)
+
+
+  1) tests\atlas-migration.spec.ts:149:1 › library grid/list preserves card identity, selection and server state 
+
+    Test timeout of 15000ms exceeded.
+
+    Error: locator.click: Test timeout of 15000ms exceeded.
+    Call log:
+      - waiting for getByRole('button', { name: 'Список', exact: true })
+
+
+      155 |   await card.evaluate(el => el.setAttribute('data-identity-proof','kept'));
+      156 |   await page.getByLabel("Select Atlas folder 0", { exact: true }).check();
+    > 157 |   await page.getByRole("button", { name: "Список", exact: true }).click();
+          |                                                                   ^
+      158 |   await expect(page.locator(".atlas-library")).toHaveAttribute("data-library-view", "list");
+      159 |   await expect(card).toHaveAttribute("data-identity-proof", "kept");
+      160 |   await expect(page.getByLabel("Select Atlas folder 0", { exact: true })).toBeChecked();
+        at E:\go_pr\knowledge-platform\web\tests\atlas-migration.spec.ts:157:67
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\atlas-migration-library-gr-c9ab0--selection-and-server-state\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\atlas-migration-library-gr-c9ab0--selection-and-server-state\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\atlas-migration-library-gr-c9ab0--selection-and-server-state\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\atlas-migration-library-gr-c9ab0--selection-and-server-state\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    tests\atlas-migration.spec.ts:149:1 › library grid/list preserves card identity, selection and server state 

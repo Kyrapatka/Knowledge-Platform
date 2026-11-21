@@ -91,23 +91,32 @@ for (const width of [320, 375, 390, 430, 768, 1440, 1920]) {
       return route.fulfill({ status: 404, json: { error: "not_found" } });
     });
     await page.goto("/interview");
-    const question = page.locator(".interview-question");
+    const question = page.locator(".learning-front h2");
     await expect(question).toContainText("Explain how context cancellation");
     await expect(question).toHaveCSS(
       "font-size",
-      width <= 540 ? "19px" : "24px",
+      `${Math.max(24, Math.min(36, width * 0.025))}px`,
     );
     await page
       .getByRole("button", { name: "Reveal Answer", exact: true })
       .click();
-    const short = page.locator(
-      '.interview-reference [data-field="short_answer"] .markdown',
+    const short = page.locator(".learning-back .answer-content .markdown");
+    await page
+      .getByRole("button", { name: "Полный ответ", exact: true })
+      .click();
+    const full = page.getByRole("region", {
+      name: "Полный ответ",
+      exact: true,
+    });
+    // Actual donor typography: motion-v5 + training-v5-1; measured in interview-fonts-final-1.
+    await expect(short).toHaveCSS(
+      "font-size",
+      width <= 700 ? "20px" : `${Math.max(18, Math.min(25, width * 0.021))}px`,
     );
-    const full = page.locator(
-      '.interview-reference [data-field="answer"] .markdown',
+    await expect(full.locator(".markdown").first()).toHaveCSS(
+      "font-size",
+      "15px",
     );
-    await expect(short).toHaveCSS("font-size", width <= 540 ? "16px" : "17px");
-    await expect(full).toHaveCSS("font-size", width <= 540 ? "15px" : "16px");
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -115,7 +124,7 @@ for (const width of [320, 375, 390, 430, 768, 1440, 1920]) {
     ).toBe(true);
     for (const el of await page
       .locator(
-        ".interview-question, .interview-reference, .interview-reference pre",
+        ".learning-stage, .training-answer-sections, .training-section-copy pre",
       )
       .all()) {
       // Desktop code blocks may scroll locally; prose must always fit the viewport.
@@ -133,13 +142,17 @@ for (const width of [320, 375, 390, 430, 768, 1440, 1920]) {
         exact: true,
       })
       .scrollIntoViewIfNeeded();
-    expect(await page.evaluate(() => scrollY)).toBeGreaterThan(1000);
+    expect(
+      await page
+        .locator(".training-card-scroll")
+        .evaluate((el) => el.scrollTop),
+    ).toBeGreaterThan(1000);
     await page.getByRole("button", { name: "Next Root", exact: false }).click();
-    await expect(question).toHaveText("What makes a retry safe?");
+    await expect(question).toHaveAccessibleName("What makes a retry safe?");
     await expect
       .poll(() =>
         page
-          .locator(".interview-conversation")
+          .locator(".interview-question")
           .evaluate((el) => el.getBoundingClientRect().top),
       )
       .toBeGreaterThanOrEqual(95);

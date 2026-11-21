@@ -30,7 +30,9 @@ test("local Swagger loads its contract under CSP and calls the real liveness end
   await operation.getByRole("button", { name: "Execute", exact: true }).click();
   expect((await response).status()).toBe(200);
   await expect(
-    operation.locator(".responses-inner .response-col_status").first(),
+    operation
+      .locator(".responses-inner td.response-col_status:not(.col_header)")
+      .first(),
   ).toContainText("200");
   expect(foreignRequests).toEqual([]);
   expect(cspErrors).toEqual([]);

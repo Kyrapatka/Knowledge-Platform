@@ -68,7 +68,9 @@ test("quick fix, grouped Undo/Redo, source and filters preserve reviewed edits",
     .first()
     .click();
   await expect(page.getByLabel("Import source")).toHaveValue(source);
-  await page.getByRole("button", { name: "Return to edited source" }).click();
+  await page
+    .getByRole("button", { name: "Вернуться к изменённому тексту" })
+    .click();
   await expect(page.getByLabel("Import source")).toHaveValue(
     "changed - изменённый",
   );
@@ -273,26 +275,29 @@ test("legacy Folder Import still validates and submits a file through its origin
   await page
     .getByRole("button", { name: "Import folder", exact: true })
     .click();
-  await page
-    .getByLabel("Choose JSON file")
-    .setInputFiles({
-      name: "words.json",
-      mimeType: "application/json",
-      buffer: Buffer.from(
-        JSON.stringify({
-          format_version: 1,
-          folder: { name: "Legacy words", template: "english_words" },
-          items: [{ word: "apple", translation: "яблоко" }],
-        }),
-      ),
-    });
+  await page.getByLabel("JSON file", { exact: true }).setInputFiles({
+    name: "words.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(
+      JSON.stringify({
+        format_version: 1,
+        folder: { name: "Legacy words", template: "english_words" },
+        items: [{ word: "apple", translation: "яблоко" }],
+      }),
+    ),
+  });
+  await page.getByRole("button", { name: "Check file", exact: true }).click();
   await expect(page.getByLabel("Import preview")).toContainText("Legacy words");
   await page
     .getByRole("button", { name: "Import folder", exact: true })
     .last()
     .click();
   await expect(
-    page.getByRole("dialog", { name: "Import folder", exact: true }),
+    page.getByRole("heading", { name: "Папка импортирована", exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+  await expect(
+    page.getByRole("dialog", { name: "Импорт папки", exact: true }),
   ).toHaveCount(0);
   expect(requests).toEqual([
     "/api/v1/folders/import/validate",

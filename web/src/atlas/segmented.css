@@ -1,0 +1,17 @@
+/* Source motion-v3 selection layer, protected from the legacy adapter layer. */
+.atlas-library-fidelity .atlas-source-segmented > .motion-selection-indicator {
+  z-index: 0;
+  background: var(--accent);
+  transition:
+    transform var(--motion-select) var(--motion-ease-out),
+    width var(--motion-select) var(--motion-ease-out),
+    height var(--motion-select) var(--motion-ease-out);
+}
+.atlas-library-fidelity .atlas-source-segmented > button {
+  position: relative;
+  z-index: 1;
+}
+.atlas-library-fidelity .atlas-source-segmented > button.selected,
+.atlas-library-fidelity .atlas-source-segmented > button[aria-pressed="true"] {
+  background: transparent;
+}

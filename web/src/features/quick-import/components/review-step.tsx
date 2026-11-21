@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Undo2, Redo2 } from "lucide-react";
+import { SelectionIndicator } from "../../../atlas/selection-indicator";
 import type { ImportDraft, ImportFolder, Range } from "../model/types";
 import {
   filteredCards,
@@ -39,6 +41,7 @@ export function ReviewStep({
     [mobile, setMobile] = useState(false),
     [focus, setFocus] = useState<Diagnostic | null>(null);
   const listScroll = useRef(0),
+    filterRef = useRef<HTMLDivElement>(null),
     root = useRef<HTMLDivElement>(null);
   const summary = useMemo(
     () => summarize(draft, diagnostics),
@@ -62,6 +65,7 @@ export function ReviewStep({
   }, [cards, selected]);
   useEffect(() => {
     if (!focus) return;
+    let focusFrame = 0;
     const frame = requestAnimationFrame(() => {
       const candidates = Array.from(
         root.current?.querySelectorAll<HTMLElement>(
@@ -78,11 +82,24 @@ export function ReviewStep({
           if (p instanceof HTMLDetailsElement) p.open = true;
           p = p.parentElement;
         }
-        target.focus({ preventScroll: true });
-        target.scrollIntoView({ block: "center", behavior: "smooth" });
+        // Native details must become focusable before moving the keyboard cursor.
+        focusFrame = requestAnimationFrame(() => {
+          if (!target.isConnected) return;
+          target.getBoundingClientRect();
+          target.focus({ preventScroll: true });
+          target.scrollIntoView({
+            block: "center",
+            behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+              ? "instant"
+              : "smooth",
+          });
+        });
       }
     });
-    return () => cancelAnimationFrame(frame);
+    return () => {
+      cancelAnimationFrame(frame);
+      cancelAnimationFrame(focusFrame);
+    };
   }, [focus, selected, mobile]);
   const select = (id: string) => {
     if (filter !== "all" && !cards.some((c) => c.id === id)) setFilter("all");
@@ -116,7 +133,7 @@ export function ReviewStep({
     endGroup();
   };
   return (
-    <div ref={root}>
+    <div ref={root} className="atlas-import-review-root">
       <div className="qi-summary" aria-live="polite">
         <strong>
           {draft.cards.length} {draft.cards.length === 1 ? "card" : "cards"} ·{" "}
@@ -136,40 +153,48 @@ export function ReviewStep({
           </button>
         )}
       </div>
-      <div className="qi-toolbar">
-        <div className="qi-tabs" role="group" aria-label="Review filter">
-          {["all", "issues", "ready"].map((f) => (
+      <div className="qi-toolbar import-toolbar">
+        <div
+          className="qi-tabs segmented motion-selection atlas-source-segmented"
+          ref={filterRef}
+          role="group"
+          aria-label="Review filter"
+        >
+          <SelectionIndicator host={filterRef} value={filter} />
+          {["all", "ready", "issues"].map((f) => (
             <button
               key={f}
-              className="button"
+              className={filter === f ? "selected" : ""}
+              aria-label={
+                f === "all"
+                  ? `All ${draft.cards.length}`
+                  : f === "issues"
+                    ? `Issues ${summary.issueCards.length + summary.globalIssues.length}`
+                    : `Ready ${summary.readyCards.length}`
+              }
               aria-pressed={filter === f}
               onClick={() => changeFilter(f)}
             >
-              {f === "all"
-                ? `All ${draft.cards.length}`
-                : f === "issues"
-                  ? `Issues ${summary.issueCards.length + summary.globalIssues.length}`
-                  : `Ready ${summary.readyCards.length}`}
+              {f === "all" ? "Все" : f === "ready" ? "Готово" : "Проблемы"}
             </button>
           ))}
         </div>
-        <div className="button-row">
+        <div className="inline-actions">
           <button
-            className="button"
+            className="btn"
+            aria-label="Undo"
             disabled={frozen || !canUndo}
             onClick={undo}
           >
-            Undo
+            <Undo2 size={16} />
           </button>
           <button
-            className="button"
+            className="btn"
+            aria-label="Redo"
             disabled={frozen || !canRedo}
             onClick={redo}
           >
-            Redo
-          </button>
-          <button className="button" disabled={frozen} onClick={onInput}>
-            Edit source
+            <Redo2 size={16} />
           </button>
         </div>
       </div>
@@ -193,32 +218,53 @@ export function ReviewStep({
         </div>
       )}
       <fieldset disabled={frozen} className="qi-form">
-        <div className={`qi-review ${mobile ? "qi-mobile-editor" : ""}`}>
-          <aside className="qi-list" aria-label="Materials">
+        <div
+          className={`qi-review import-review ${mobile ? "qi-mobile-editor" : ""}`}
+        >
+          <aside className="qi-list import-list" aria-label="Materials">
             <ol>
               {visible.map((c) => (
                 <li key={c.id}>
                   <button
+                    className={`import-item ${selected === c.id ? "chosen" : ""}`}
                     aria-current={selected === c.id ? true : undefined}
                     onClick={() => select(c.id)}
                   >
-                    <strong>
-                      {c.values.foreign ||
-                        c.values.question ||
-                        "Incomplete card"}
-                    </strong>
-                    <small>
+                    <span
+                      className={
+                        c.excluded
+                          ? "muted"
+                          : summary.issueCards.some((x) => x.id === c.id)
+                            ? "warning-text"
+                            : "success-text"
+                      }
+                      aria-hidden="true"
+                    >
                       {c.excluded
-                        ? "Excluded"
+                        ? "−"
                         : summary.issueCards.some((x) => x.id === c.id)
-                          ? "Needs attention"
-                          : diagnostics.some(
-                                (d) =>
-                                  d.cardId === c.id && d.code === "duplicate",
-                              )
-                            ? "Repeat"
-                            : "Ready"}
-                    </small>
+                          ? "△"
+                          : "✓"}
+                    </span>
+                    <span className="import-item-copy">
+                      <strong>
+                        {c.values.foreign ||
+                          c.values.question ||
+                          "Incomplete card"}
+                      </strong>
+                      <small>
+                        {c.excluded
+                          ? "Исключено"
+                          : summary.issueCards.some((x) => x.id === c.id)
+                            ? "Проблема"
+                            : diagnostics.some(
+                                  (d) =>
+                                    d.cardId === c.id && d.code === "duplicate",
+                                )
+                              ? "Повтор"
+                              : "Готово"}
+                      </small>
+                    </span>
                   </button>
                 </li>
               ))}
@@ -332,6 +378,10 @@ export function ReviewStep({
           </section>
         )}
       </fieldset>
+      <p className="hint qi-import-policy">
+        Будет добавлено только указанное число готовых карточек. Проблемные и
+        исключённые материалы не сохраняются без вашего решения.
+      </p>
     </div>
   );
 }

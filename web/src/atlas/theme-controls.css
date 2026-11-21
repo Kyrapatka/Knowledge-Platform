@@ -1,0 +1,116 @@
+.curated-themes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 14px 0;
+}
+.curated-themes button,
+.font-choices button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  border-radius: 9px;
+  padding: 12px;
+  color: var(--muted);
+  min-width: 0;
+  text-align: left;
+}
+.curated-themes button > span:nth-child(2),
+.font-choices button > span {
+  flex: 1;
+  min-width: 0;
+}
+.curated-themes button:hover,
+.font-choices button:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.curated-themes button.chosen,
+.font-choices button.chosen {
+  background: var(--selected);
+  border-color: var(--accent);
+  color: var(--text);
+}
+.curated-themes button.chosen svg,
+.font-choices button.chosen svg {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+.saturation-control {
+  margin: 20px 0;
+}
+.saturation-control > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.saturation-control label {
+  flex: 1;
+  margin: 0;
+  font-size: 13px;
+}
+.saturation-control output {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.range-labels {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.font-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.font-choices button {
+  flex: 1 1 120px;
+  font-size: 13px;
+}
+.font-sample {
+  padding: 16px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+  color: var(--text);
+}
+.appearance-preview .folder-card {
+  width: 100%;
+  min-width: 0;
+  margin: 12px 0;
+}
+.appearance-preview .segmented {
+  max-width: 100%;
+  margin: 16px 0;
+  flex-wrap: wrap;
+}
+.appearance-preview .preview-selected {
+  padding: 12px;
+  border: 1px solid var(--accent-border);
+  background: var(--selected);
+  border-radius: 8px;
+  color: var(--text);
+  margin: 12px 0;
+}
+@media (max-width: 450px) {
+  .curated-themes button {
+    padding: 10px 8px;
+    gap: 7px;
+    font-size: 12px;
+  }
+  .curated-themes .palette-thumbnail {
+    width: 27px;
+    flex-basis: 27px;
+  }
+  .saturation-control label {
+    font-size: 12px;
+  }
+  .font-choices button {
+    flex-basis: 100%;
+  }
+}

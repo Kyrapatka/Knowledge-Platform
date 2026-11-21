@@ -1,21 +1,26 @@
+import { MaterialWorkspace } from "../atlas/material-workspace";
+import { FolderDescription } from "./folder-description";
+import { SoftWindText } from "../atlas/SoftWindText";
+import { Select } from "../atlas/Select";
+import { folderNavigation } from "../atlas/spatial-motion";
+import { useAppearance, useSystemDark } from "../atlas/provider";
+import {
+  folderVisualStyle,
+  resolvedFolderAppearance,
+} from "../atlas/folder-style";
 import { QuickImport } from "../features/quick-import/components/quick-import";
 import {
-  ArrowDownUp,
+  ArrowLeft,
+  Play,
   Upload,
   BookOpen,
-  Check,
   ChevronRight,
-  Clock3,
-  ListFilter,
   MoreHorizontal,
   Plus,
   Search,
-  Settings2,
-  Trash2,
-  TrendingUp,
-  Zap,
+  X,
 } from "lucide-react";
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   Link,
   useLocation,
@@ -26,13 +31,8 @@ import { api, errorText } from "../api";
 import { FolderEditor, MaterialDetails, MaterialEditor } from "../editors";
 import { PlanSettings } from "../settings";
 import type { Material, MaterialPage } from "../types";
-import {
-  algorithmNames,
-  materialTitle,
-  templateNames,
-  topicOf,
-} from "../types";
-import { DateValue, Empty, ErrorBox, Spinner } from "../ui";
+import { algorithmNames } from "../types";
+import { Empty, ErrorBox, Spinner } from "../ui";
 
 import { useSearchParams } from "react-router-dom";
 import { FolderIcon } from "./appearance";
@@ -40,9 +40,11 @@ import { useLibrary } from "./context";
 import { MaterialBulkActions } from "./material-bulk-actions";
 import { CopyDialog } from "./copy-dialog";
 import { CustomizeDialog } from "./customize-dialog";
-import { FolderDescription } from "./folder-description";
 import { useLibraryPreferences } from "./preferences-context";
 export function FolderPage() {
+  const folderOptions = useRef<HTMLDetailsElement>(null);
+  const { preferences: visual } = useAppearance();
+  const dark = useSystemDark();
   const folderID = useLocation().pathname.split("/")[2];
   const navigationType = useNavigationType();
   useLayoutEffect(() => {
@@ -69,6 +71,7 @@ export function FolderPage() {
   const requestedMaterial = searchParams.get("material");
   const [page, setPage] = useState<MaterialPage | null>(null);
   const [error, setError] = useState("");
+  const [materialError, setMaterialError] = useState("");
   const [busy, setBusy] = useState(true);
   const [query, setQuery] = useState("");
   const [topic, setTopic] = useState("");
@@ -84,7 +87,9 @@ export function FolderPage() {
   const [editor, setEditor] = useState<Material | "new" | null>(null);
   const [details, setDetails] = useState<Material | null>(null);
   useEffect(() => {
+    setMaterialError("");
     if (!requestedMaterial) return;
+    setDetails(null);
     const controller = new AbortController();
     void api<Material>(`/folders/${folderID}/materials/${requestedMaterial}`, {
       signal: controller.signal,
@@ -93,12 +98,13 @@ export function FolderPage() {
         if (!controller.signal.aborted) setDetails(value);
       })
       .catch((err) => {
-        if (!controller.signal.aborted) setError(errorText(err));
+        if (!controller.signal.aborted) setMaterialError(errorText(err));
       });
     return () => controller.abort();
   }, [folderID, requestedMaterial]);
   function closeDetails() {
     setDetails(null);
+    setMaterialError("");
     if (requestedMaterial) {
       const next = new URLSearchParams(searchParams);
       next.delete("material");
@@ -164,59 +170,100 @@ export function FolderPage() {
       <Spinner />
     );
   return (
-    <>
-      <Link
-        className="back-link"
-        to={section ? `/sections/${encodeURIComponent(section.id)}` : "/"}
-      >
-        {section ? `← ${section.name}` : "← Back to library"}
-      </Link>
-      <div className="page-heading folder-page-heading">
-        <div className="folder-title-row">
-          <span
-            className={`folder-icon ${folder.template_key} folder-color-${preferences.folders[folder.id]?.color || "default"}`}
-          >
-            <FolderIcon
-              kind={folder.template_key}
-              appearance={preferences.folders[folder.id]}
-              size={27}
-            />
-          </span>
-          <div>
-            <span className="eyebrow">
-              {templateNames[folder.template_key]}
-            </span>
-            <h1>{folder.title}</h1>
-            <FolderDescription
-              value={folder.description || "Make this knowledge your own."}
-            />
+    <div className="atlas-library-fidelity library-navigation-root atlas-folder-workspace">
+      <div className="page-header library-folder-header">
+        <div>
+          <div className="folder-breadcrumb-region">
+            <nav className="folder-breadcrumb" aria-label="Навигация папки">
+              <ol>
+                <li>
+                  <Link
+                    className="library-return-link"
+                    aria-label="Back to library"
+                    to="/"
+                    onClick={(e) =>
+                      folderNavigation(
+                        e,
+                        folder.id,
+                        () =>
+                          navigate("/", {
+                            state: { restoreLibraryScroll: true },
+                          }),
+                        true,
+                      )
+                    }
+                  >
+                    <ArrowLeft size={22} />
+                    <SoftWindText>Библиотека</SoftWindText>
+                  </Link>
+                </li>
+                {section && (
+                  <li className="folder-parent-section">
+                    <ChevronRight size={18} />
+                    <Link to={`/sections/${encodeURIComponent(section.id)}`}>
+                      {section.name}
+                    </Link>
+                  </li>
+                )}
+                <li className="folder-current" aria-current="page">
+                  <ChevronRight size={18} />
+                  <div
+                    className="folder-shared-heading"
+                    data-folder-heading={folder.id}
+                    style={folderVisualStyle(
+                      visual,
+                      folder.template_key,
+                      preferences.folders[folder.id]?.categoryId,
+                      preferences.folders[folder.id]?.color,
+                      dark,
+                      preferences.folders[folder.id]?.atlasAppearance
+                        ? resolvedFolderAppearance(
+                            visual,
+                            folder.template_key,
+                            preferences.folders[folder.id]?.categoryId,
+                            preferences.folders[folder.id]?.color,
+                            preferences.folders[folder.id]?.icon,
+                            preferences.folders[folder.id]?.atlasAppearance,
+                          )
+                        : undefined,
+                    )}
+                  >
+                    <span
+                      className={`folder-symbol folder-icon shape-${preferences.folders[folder.id]?.atlasAppearance?.shape || visual.folderShape}`}
+                    >
+                      <FolderIcon
+                        kind={folder.template_key}
+                        appearance={preferences.folders[folder.id]}
+                        size={27}
+                      />
+                    </span>
+                    <h1
+                      data-folder-title
+                      data-long={folder.title.length > 80}
+                      tabIndex={-1}
+                      title={folder.title}
+                    >
+                      <SoftWindText disabled={folder.title.length > 80}>
+                        {folder.title}
+                      </SoftWindText>
+                    </h1>
+                  </div>
+                </li>
+              </ol>
+            </nav>
+            {folder.title.length > 80 && (
+              <details className="folder-full-title">
+                <summary>Полное название</summary>
+                <p>{folder.title}</p>
+              </details>
+            )}
           </div>
+          <FolderDescription value={folder.description} />
         </div>
-        <div className="button-row">
-          <button className="button" onClick={() => setCustomize(true)}>
-            Customize
-          </button>
+        <div className="inline-actions">
           <button
-            className="button"
-            aria-label="Edit folder"
-            onClick={() => setEditFolder(true)}
-          >
-            <MoreHorizontal size={20} />
-            Edit folder
-          </button>
-          <button
-            className="button danger-text"
-            onClick={() => setDeleteFolder(true)}
-          >
-            <Trash2 size={17} />
-            Delete folder
-          </button>
-          <button className="button" onClick={() => setSettings(true)}>
-            <Settings2 size={16} />
-            Settings
-          </button>
-          <button
-            className="button primary"
+            className="btn primary"
+            aria-label={topic ? "Train topic" : "Train folder"}
             onClick={() =>
               launch(
                 [folder.id],
@@ -225,69 +272,132 @@ export function FolderPage() {
               )
             }
           >
-            <Zap size={16} />
-            Train{topic ? " topic" : " folder"}
+            <Play size={16} />
+            Тренировка
           </button>
+          <span
+            className={`selection-clear-slot ${selected.length ? "visible" : ""}`}
+            aria-hidden={!selected.length}
+            inert={!selected.length}
+          >
+            <span>
+              <button
+                className="btn"
+                aria-label="Очистить выделение материалов"
+                onClick={() => setSelected([])}
+              >
+                <X size={17} />
+              </button>
+            </span>
+          </span>
+          <button
+            className="btn"
+            aria-label="Import"
+            disabled={
+              !["english_words", "interview_questions"].includes(
+                folder.template_key,
+              )
+            }
+            title={
+              folder.template_key === "formulas"
+                ? "Текстовый импорт формул пока не поддерживается сервером"
+                : undefined
+            }
+            onClick={() => setQuickImport(true)}
+          >
+            <Upload size={17} />
+            Импорт материалов
+          </button>
+          <details ref={folderOptions} className="fidelity-folder-options">
+            <summary className="btn" aria-label="Настройки папки">
+              <MoreHorizontal size={18} />
+            </summary>
+            <div
+              className="fidelity-options-panel"
+              role="group"
+              aria-label="Действия папки"
+            >
+              <span>
+                {folder.material_count} материалов · {folder.due_count} к
+                повторению · {folder.learning_count} в изучении
+              </span>
+              <button
+                className="btn"
+                aria-label="Edit folder"
+                onClick={() => {
+                  folderOptions.current?.removeAttribute("open");
+                  setEditFolder(true);
+                }}
+              >
+                Настройки папки и полей
+              </button>
+              <button
+                className="btn"
+                aria-label="Settings"
+                onClick={() => {
+                  folderOptions.current?.removeAttribute("open");
+                  setSettings(true);
+                }}
+              >
+                Учебные планы
+              </button>
+              <button
+                className="btn"
+                aria-label="Customize"
+                onClick={() => {
+                  folderOptions.current?.removeAttribute("open");
+                  setCustomize(true);
+                }}
+              >
+                Оформление
+              </button>
+              <button
+                className="btn danger"
+                aria-label="Delete folder"
+                onClick={() => {
+                  folderOptions.current?.removeAttribute("open");
+                  setDeleteFolder(true);
+                }}
+              >
+                Удалить папку
+              </button>
+            </div>
+          </details>
         </div>
       </div>
-      <div className="folder-summary">
-        <span>
-          <BookOpen size={16} />
-          {folder.material_count} materials
-        </span>
-        <span className="text-accent">
-          <Clock3 size={16} />
-          {folder.due_count} ready to review
-        </span>
-        <span>
-          <TrendingUp size={16} />
-          {folder.learning_count} in progress
-        </span>
-      </div>
-      <div className="materials-panel">
-        <div className="section-top">
-          <div className="section-title">
-            <h2>Materials</h2>
-            <span className="count-pill">
-              {page?.total ?? folder.material_count}
+      <div className="library-content" aria-busy={busy}>
+        <div className="toolbar folder-material-toolbar">
+          <div className="folder-toolbar-start">
+            <span className="muted">
+              {page?.items.length || 0} из{" "}
+              {page?.total ?? folder.material_count} материалов
             </span>
-          </div>
-          <div className="button-row">
-            {["english_words", "interview_questions"].includes(
-              folder.template_key,
-            ) && (
-              <button
-                className="button import-materials-button"
-                onClick={() => setQuickImport(true)}
-              >
-                <Upload size={16} /> Import
-              </button>
-            )}
             <button
-              className="button primary small"
+              className="btn"
+              aria-label="Add material"
               onClick={() => setEditor("new")}
             >
-              <Plus size={16} />
-              Add material
+              <Plus size={17} />
+              Создать материал
             </button>
           </div>
-        </div>
-        <div className="table-toolbar">
-          <div className="search-input">
-            <Search size={16} />
-            <input
-              aria-label="Search materials"
-              placeholder="Search questions and answers…"
-              value={query}
-              onChange={(e) => {
-                setQuery(e.target.value);
-                setOffset(0);
-              }}
-            />
-          </div>
-          <label className="filter-select">
-            <ListFilter size={15} />
-            <select
+          <div className="folder-toolbar-end">
+            <div className="search-control">
+              <label className="search-field">
+                <Search size={18} />
+                <input
+                  type="search"
+                  aria-label="Search materials"
+                  placeholder="Поиск по материалам…"
+                  value={query}
+                  onChange={(e) => {
+                    setQuery(e.target.value);
+                    setOffset(0);
+                  }}
+                />
+              </label>
+            </div>
+            <Select
               aria-label="Filter by topic"
               value={topic}
               onChange={(e) => {
@@ -295,180 +405,146 @@ export function FolderPage() {
                 setOffset(0);
               }}
             >
-              <option value="">All topics</option>
+              <option value="">Все темы</option>
               {page?.topics.map((t) => (
                 <option key={t.name || "__none__"} value={t.name || "__none__"}>
-                  {t.name || "No topic"} ({t.count})
+                  {t.name || "Без темы"}
                 </option>
               ))}
-            </select>
-          </label>
-          <label className="filter-select">
-            <ArrowDownUp size={15} />
-            <select
-              aria-label="Sort materials"
-              value={sort}
-              onChange={(e) => {
-                setSort(e.target.value);
-                setOffset(0);
-              }}
-            >
-              <option value="created_at">Newest first</option>
-              <option value="question">Question</option>
-              <option value="topic">Topic</option>
-              <option value="next_review_at">Next review</option>
-              <option value="stage">Stage</option>
-            </select>
-          </label>
+            </Select>
+          </div>
         </div>
-        {!!page?.plans.length && (
-          <div className="plan-context">
-            <span>Showing progress for</span>
-            <select
-              aria-label="Progress plan"
-              value={plan || page.selected_plan?.id || ""}
-              onChange={(e) => {
-                setPlan(e.target.value);
-                setOffset(0);
-              }}
-            >
-              {page.plans.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {algorithmNames[p.algorithm_key]}
-                  {p.horizon_days ? ` · ${p.horizon_days} days` : ""}
-                  {p.status !== "active" ? ` · ${p.status}` : ""} ·{" "}
-                  {new Date(p.created_at).toLocaleDateString("en", {
-                    timeZone: "Europe/Moscow",
-                    month: "short",
-                    day: "numeric",
-                  })}
-                </option>
-              ))}
-            </select>
+        {materialError && (
+          <div className="material-link-error">
+            <ErrorBox error={materialError} />
+            <button className="btn" onClick={closeDetails}>
+              Закрыть уведомление
+            </button>
           </div>
         )}
         {error ? (
           <ErrorBox error={error} retry={refresh} />
         ) : busy ? (
           <Spinner label="Loading materials…" />
-        ) : !page?.items.length ? (
-          <Empty
-            icon={<BookOpen size={26} />}
-            title={
-              query || topic
-                ? "Nothing matches yet"
-                : "A blank page, full of possibility"
-            }
-            action={
-              !query && !topic ? (
-                <button className="button" onClick={() => setEditor("new")}>
-                  <Plus size={16} />
-                  Add your first material
-                </button>
-              ) : undefined
-            }
-          >
-            {query || topic
-              ? "Try another search or topic."
-              : "Add a question, a word or an idea you’d like to remember."}
-          </Empty>
-        ) : (
+        ) : !page ? null : (
           <>
-            <MaterialBulkActions
+            <MaterialWorkspace
               folder={folder}
-              shown={page.items}
+              items={page.items}
+              emptyState={
+                <Empty
+                  icon={<BookOpen size={26} />}
+                  title={
+                    query || topic
+                      ? "Материалы не найдены"
+                      : "Здесь пока нет материалов"
+                  }
+                  action={
+                    !query && !topic ? (
+                      <button className="btn" onClick={() => setEditor("new")}>
+                        <Plus size={17} />
+                        Создать материал
+                      </button>
+                    ) : undefined
+                  }
+                >
+                  Измените фильтры или добавьте материал.
+                </Empty>
+              }
               selected={selected}
-              setSelected={setSelected}
-              onSaved={refresh}
-            />
-            <div className="material-table">
-              <div className="material-table-head">
-                <span>MATERIAL / QUESTION</span>
-                <span>TOPIC</span>
-                <span>NEXT REVIEW</span>
-                <span>STAGE</span>
-                <span />
-              </div>
-              {page.items.map((m) => (
-                <div className="material-row-shell" key={m.id}>
-                  <input
-                    type="checkbox"
-                    aria-label={`Select ${materialTitle(m, folder)}`}
-                    checked={selected.includes(m.id)}
-                    onChange={() =>
-                      setSelected((ids) =>
-                        ids.includes(m.id)
-                          ? ids.filter((id) => id !== m.id)
-                          : [...ids, m.id],
-                      )
-                    }
-                  />
-                  <button
-                    className="material-row"
-                    key={m.id}
-                    onClick={() => setDetails(m)}
+              toggle={(id) =>
+                setSelected((ids) =>
+                  ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id],
+                )
+              }
+              onSelectVisible={setSelected}
+              onOpen={setDetails}
+              onEdit={setEditor}
+              sortControl={
+                <label>
+                  Сортировка материалов
+                  <Select
+                    aria-label="Sort materials"
+                    value={sort}
+                    onChange={(e) => {
+                      setSort(e.target.value);
+                      setOffset(0);
+                    }}
                   >
-                    <span className="material-question">
-                      <span className={`difficulty-dot ${m.difficulty}`} />
-                      <span>
-                        {materialTitle(m, folder)}
-                        <small>{m.difficulty} difficulty</small>
-                      </span>
-                    </span>
-                    <span className="material-topic">
-                      <span className="subtle-tag">
-                        {topicOf(m) || "No topic"}
-                      </span>
-                    </span>
-                    <span className="material-date">
-                      {m.progress?.completed_at ? (
-                        "Completed"
-                      ) : m.progress ? (
-                        <DateValue value={m.progress.next_review_at} />
-                      ) : (
-                        "Not started"
-                      )}
-                    </span>
-                    <span className="material-stage">
-                      {m.progress ? (
-                        <span className="stage-pill">
-                          {m.progress.completed_at ? (
-                            <Check size={13} />
-                          ) : (
-                            `S${m.progress.stage}`
-                          )}
-                        </span>
-                      ) : (
-                        <span className="muted">—</span>
-                      )}
-                    </span>
-                    <ChevronRight size={16} />
+                    <option value="created_at">По дате создания</option>
+                    <option value="question">По названию</option>
+                    <option value="topic">По теме</option>
+                    <option value="next_review_at">
+                      По следующему повторению
+                    </option>
+                    <option value="stage">По стадии</option>
+                  </Select>
+                </label>
+              }
+              progressControl={
+                <label>
+                  Профиль прогресса
+                  <Select
+                    aria-label="Progress plan"
+                    value={plan || page.selected_plan?.id || ""}
+                    disabled={!page.plans.length}
+                    onChange={(e) => {
+                      setPlan(e.target.value);
+                      setOffset(0);
+                    }}
+                  >
+                    {!page.plans.length && (
+                      <option value="">Текущее состояние</option>
+                    )}
+                    {page.plans.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {algorithmNames[p.algorithm_key]}
+                        {p.horizon_days ? ` · ${p.horizon_days} дней` : ""}
+                        {p.status !== "active" ? ` · ${p.status}` : ""} ·{" "}
+                        {new Date(p.created_at).toLocaleDateString("ru", {
+                          timeZone: "Europe/Moscow",
+                          month: "short",
+                          day: "numeric",
+                        })}
+                      </option>
+                    ))}
+                  </Select>
+                </label>
+              }
+            />
+            {(page.total > page.limit || offset > 0) && (
+              <div className="pagination">
+                <span>
+                  {offset + 1}–{Math.min(offset + page.limit, page.total)} из{" "}
+                  {page.total}
+                </span>
+                <div className="inline-actions">
+                  <button
+                    className="btn"
+                    disabled={offset === 0}
+                    onClick={() => setOffset(Math.max(0, offset - 30))}
+                  >
+                    Назад
+                  </button>
+                  <button
+                    className="btn"
+                    disabled={offset + page.limit >= page.total}
+                    onClick={() => setOffset(offset + 30)}
+                  >
+                    Далее
                   </button>
                 </div>
-              ))}
-            </div>
-            <div className="pagination">
-              <span>
-                {offset + 1}–{Math.min(offset + page.limit, page.total)} of{" "}
-                {page.total} materials
-              </span>
-              <div className="button-row">
-                <button
-                  className="button small"
-                  disabled={offset === 0}
-                  onClick={() => setOffset(Math.max(0, offset - 30))}
-                >
-                  Previous
-                </button>
-                <button
-                  className="button small"
-                  disabled={offset + page.limit >= page.total}
-                  onClick={() => setOffset(offset + 30)}
-                >
-                  Next
-                </button>
               </div>
-            </div>
+            )}
+            {!!selected.length && (
+              <MaterialBulkActions
+                folder={folder}
+                shown={page.items}
+                selected={selected}
+                setSelected={setSelected}
+                onSaved={refresh}
+              />
+            )}
           </>
         )}
       </div>
@@ -511,7 +587,7 @@ export function FolderPage() {
             setDetails(null);
           }}
           onChanged={() => {
-            setDetails(null);
+            closeDetails();
             refresh();
           }}
         />
@@ -557,6 +633,6 @@ export function FolderPage() {
           }}
         />
       )}
-    </>
+    </div>
   );
 }

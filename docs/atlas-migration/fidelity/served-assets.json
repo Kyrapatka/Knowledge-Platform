@@ -1,0 +1,40 @@
+{
+  "origin": "http://127.0.0.1:8089",
+  "records": [
+    {
+      "url": "/assets/index-Bu4QAcAp.js",
+      "status": 200,
+      "built": "38617c44265a0bc548db660b1341ebf4a55d2066c4166df00a3f1b0df325fdee",
+      "served": "38617c44265a0bc548db660b1341ebf4a55d2066c4166df00a3f1b0df325fdee",
+      "match": true
+    },
+    {
+      "url": "/assets/markdown-C1ujwWlH.js",
+      "status": 200,
+      "built": "eebb4c3b47f7cd49010be161b121a300dea327ea4e358e78a53d2fff88cc53f0",
+      "served": "eebb4c3b47f7cd49010be161b121a300dea327ea4e358e78a53d2fff88cc53f0",
+      "match": true
+    },
+    {
+      "url": "/assets/math-2RVCcbwA.js",
+      "status": 200,
+      "built": "d9df30004ffc52bac81ecc29f852265c73908bf975762f0619bb94a260a70a33",
+      "served": "d9df30004ffc52bac81ecc29f852265c73908bf975762f0619bb94a260a70a33",
+      "match": true
+    },
+    {
+      "url": "/assets/index-CLpC9MGd.css",
+      "status": 200,
+      "built": "fb5abc461b638a8bcd7b5a89cbd6b736580112b11910d21208173cfe705cc6f6",
+      "served": "fb5abc461b638a8bcd7b5a89cbd6b736580112b11910d21208173cfe705cc6f6",
+      "match": true
+    },
+    {
+      "url": "/assets/worker-pvoUQ8Cj.js",
+      "status": 200,
+      "built": "31e6a51517aca8286d23eb8a83f60575b392e8f67eb2f862732821dfb1a327c6",
+      "served": "31e6a51517aca8286d23eb8a83f60575b392e8f67eb2f862732821dfb1a327c6",
+      "match": true
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "go-test": {
+    "status": "FAIL",
+    "failedCases": [
+      "--- FAIL: TestOpenAPICoversRegisteredRoutes (0.15s)",
+      "--- FAIL: TestTrainingPoolThresholdAndEligibility (15.11s)",
+      "--- FAIL: TestTrainingPoolThresholdAndEligibility/interview_cram-extra1 (0.71s)",
+      "--- FAIL: TestTrainingPoolThresholdAndEligibility/interview_cram-extra6 (0.88s)"
+    ],
+    "dataRaceDiagnostics": false
+  },
+  "go-integration": {
+    "status": "FAIL",
+    "failedCases": [
+      "--- FAIL: TestOpenAPICoversRegisteredRoutes (0.43s)",
+      "--- FAIL: TestTrainingPoolThresholdAndEligibility/interview_cram-extra1 (0.78s)",
+      "--- FAIL: TestTrainingPoolThresholdAndEligibility/interview_cram-extra6 (0.78s)",
+      "--- FAIL: TestTrainingPoolThresholdAndEligibility (7.53s)"
+    ],
+    "dataRaceDiagnostics": false
+  },
+  "go-race": {
+    "status": "FAIL",
+    "failedCases": [
+      "--- FAIL: TestOpenAPICoversRegisteredRoutes (0.44s)",
+      "--- FAIL: TestTrainingPoolThresholdAndEligibility (8.95s)",
+      "--- FAIL: TestTrainingPoolThresholdAndEligibility/interview_cram-extra1 (0.75s)",
+      "--- FAIL: TestTrainingPoolThresholdAndEligibility/interview_cram-extra6 (0.87s)"
+    ],
+    "dataRaceDiagnostics": false
+  },
+  "vet": {
+    "status": "PASS"
+  }
+}

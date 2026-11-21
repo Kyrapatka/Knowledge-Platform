@@ -1,0 +1,3 @@
+interface:
+  display_name: "Design System Guardian"
+  short_description: "Creates and governs the Knowledge Platform UI-only design system."

@@ -2,6 +2,7 @@ import { defineConfig } from "@playwright/test";
 
 export default defineConfig({
   testDir: "./tests",
+  testMatch: "**/*.spec.ts",
   timeout: 60000,
   expect: { timeout: 10000 },
   workers: 1,
@@ -10,6 +11,7 @@ export default defineConfig({
     channel:
       process.env.PLAYWRIGHT_CHANNEL || (process.env.CI ? undefined : "msedge"),
     headless: true,
+    actionTimeout: 15000,
     screenshot: "only-on-failure",
     trace: "retain-on-failure",
     viewport: { width: 1440, height: 1000 },

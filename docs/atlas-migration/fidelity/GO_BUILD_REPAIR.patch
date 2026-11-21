@@ -1,0 +1,10 @@
+--- a/internal/core/importing/material/validator.go
++++ b/internal/core/importing/material/validator.go
+@@ -22,7 +22,7 @@
+ 	if p == "" {
+ 		return "skip"
+ 	}
+-	return
++	return p
+ }
+ func validPolicy(p string) bool { return p == "skip" || p == "allow" || p == "conflict" }

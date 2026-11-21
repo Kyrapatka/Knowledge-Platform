@@ -1,0 +1,93 @@
+Here is the result of "fetch" for the Page with URL https://app.notion.com/p/41856bf1d03881bda0acc6c45aebb21e as of 2026-11-14T17:33:21.374Z:
+<page url="https://app.notion.com/p/41856bf1d03881bda0acc6c45aebb21e">
+<ancestor-path></ancestor-path>
+<properties>
+{"title":"Часть 06 — MIG-0025…MIG-0030"}
+</properties>
+<iconMetadata>null</iconMetadata>
+<content>
+### MIG-0025 — Перенести оформление папок и иконографику
+
+- <b>Статус/приоритет/срез:</b> checkpoint <code>NOT_RUN</code>; <code>P1</code>; G3 / LIBRARY; <b>новый runtime результат:</b> <code>NOT_RUN</code>.
+- <b>Связи:</b> DIFF-0006, DIFF-0038, DIFF-0052; <code>AC-0025</code>; blockers: <b>PENDING</b> DEC-0003. <b>Зависимости:</b> MIG-0009, MIG-0010, MIG-0012, MIG-0016, MIG-0017. Mapping: <code>STAGE2_CANDIDATE</code>.
+- <b>Current code evidence:</b> production: <code>web/src/library/preferences.ts:43</code>, <code>web/src/library/preferences.ts:141</code>, <code>web/src/library/folder-bulk-actions.tsx:175</code>, <code>web/src/library/library-page.tsx:184</code>, <code>web/src/library/library-page.tsx:207</code>. Donor: <code>src/model.ts:40</code>, <code>src/store.tsx:107</code>, <code>src/Library.tsx:1237</code>, <code>src/folder-appearance.ts:1</code>. Source bounds checked, behavior needs call-chain review.
+- <b>Цель / пользовательский исход:</b> Выбрать локальный presentation metadata слой либо серверные поля после решения; не подменять folder config палитрой.
+- <b>Checkpoint gap:</b> All/Sections и Favorites сохранили production local preferences; Atlas-композиция секций и стандарты оформления не завершены, cross-device semantics не утверждена.; AppearancePage базовая, но folder color standards/defaults и folder saturation из донора не интегрированы; текущая production локальная модель иконок действует.; Donor favorites для materials не интегрированы; scope preferences не утверждён (DEC-0003). (классы Stage2 presentation: <code>PARTIALLY_PORTED, NOT_PORTED_OR_NO_NEW_UI</code>; не runtime доказательство).
+- <b>Порядок реализации:</b> <b>IMPLEMENT & TEST</b>: новый UI-срез для этого checkpoint не подтверждён; выполнить полный тестируемый vertical integration, а не mock screenshot. Перенести полный визуальный workspace донора (4 вида, sections, preview, toolbar, FLIP/spatial) поверх реального LibraryContext и DTO; серверные CRUD и permission checks не менять.
+- <b>Неприкосновенно в production:</b> Appearance has 7 palettes, 3 fonts and local preferences; persistence scope must be explicit.
+- <b>RED → GREEN:</b> RED: create/edit/delete, 403/404/409, 200+ folders, filters, section move, grid↔list, missing preview. GREEN: same authoritative IDs after reload.
+- <b>Конкретный отрицательный сценарий:</b> Сброс/кастомизация не меняют учебную схему; reload восстанавливает поддерживаемый scope. Кроме того — 401/403, empty/loading, cancel/reload, retry/double-submit, stale response, mobile keyboard и <code>prefers-reduced-motion</code> по применимости.
+- <b>AC-0025 / наблюдаемый pass-fail:</b> Сброс/кастомизация не меняют учебную схему; reload восстанавливает поддерживаемый scope. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = <code>NOT_RUN</code>. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status <code>NOT_RUN</code> — заново не подтверждён.
+- <b>Rollback:</b> Вернуть legacy Library/Folder страницы по route/feature flag, не отменяя успешные CRUD-записи.
+
+### MIG-0026 — Сохранить copy-folder и публичные сценарии
+
+- <b>Статус/приоритет/срез:</b> checkpoint <code>BLOCKED</code>; <code>P0</code>; G3 / LIBRARY; <b>новый runtime результат:</b> <code>NOT_RUN</code>.
+- <b>Связи:</b> DIFF-0007, DIFF-0008; <code>AC-0026</code>; blockers: <b>PENDING</b> DEC-0004, DEC-0005. <b>Зависимости:</b> MIG-0009, MIG-0010, MIG-0012, MIG-0016, MIG-0017. Mapping: <code>STAGE2_CANDIDATE</code>.
+- <b>Current code evidence:</b> production: <code>internal/core/folder/model/folder.go:10</code>, <code>internal/core/material/bulk/service.go:130</code>, <code>internal/core/importing/material/service.go:28</code>, <code>web/src/library/folder-bulk-actions.tsx:9</code>, <code>internal/app/app.go:265</code>. Donor: <code>src/model.ts:27</code>, <code>src/store.tsx:122</code>, <code>src/Library.tsx:369</code>, <code>src/store.tsx:192</code>. Source bounds checked, behavior needs call-chain review.
+- <b>Цель / пользовательский исход:</b> Проверить production copy mechanics/owner constraints и local prototype action; реализовать только доступный backend path, иначе DEC.
+- <b>Checkpoint gap:</b> Серверная ownership-модель неизменна. Donor public flag/catalog нельзя переносить без проверки ACL; решение ожидает одобрения.; Существующий production код копирования папок не модифицирован, новая донорская операция не подключена; не показывать ложную успешную копию. (классы Stage2 presentation: <code>NOT_PORTED_OR_NO_NEW_UI</code>; не runtime доказательство).
+- <b>Порядок реализации:</b> <b>SAFE SUBSCOPE ONLY</b>: реализовать независимую UI-композицию и поддержанные API действия; не вводить unsupported durable transitions. Неподтверждённую часть оставить PENDING и не выставлять полный AC PASS. Перенести полный визуальный workspace донора (4 вида, sections, preview, toolbar, FLIP/spatial) поверх реального LibraryContext и DTO; серверные CRUD и permission checks не менять.
+- <b>Неприкосновенно в production:</b> Export/copy preserve owner permissions, item kinds, UTF8 and roundtrip; unsupported endpoints need DEC.
+- <b>RED → GREEN:</b> RED: create/edit/delete, 403/404/409, 200+ folders, filters, section move, grid↔list, missing preview. GREEN: same authoritative IDs after reload.
+- <b>Конкретный отрицательный сценарий:</b> Копия имеет новые IDs и корректные ownership/material references; нет потери исходной папки. Кроме того — 401/403, empty/loading, cancel/reload, retry/double-submit, stale response, mobile keyboard и <code>prefers-reduced-motion</code> по применимости.
+- <b>AC-0026 / наблюдаемый pass-fail:</b> Копия имеет новые IDs и корректные ownership/material references; нет потери исходной папки. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = <code>NOT_RUN</code>. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status <code>BLOCKED</code> — заново не подтверждён.
+- <b>Rollback:</b> Вернуть legacy Library/Folder страницы по route/feature flag, не отменяя успешные CRUD-записи.
+
+### MIG-0027 — Сопоставить модели материалов и виды карточек
+
+- <b>Статус/приоритет/срез:</b> checkpoint <code>NOT_RUN</code>; <code>P1</code>; G4 / EDITORS; <b>новый runtime результат:</b> <code>NOT_RUN</code>.
+- <b>Связи:</b> DIFF-0005, DIFF-0011; <code>AC-0027</code>; blockers: нет решения, блокирующего всю задачу. <b>Зависимости:</b> MIG-0017. Mapping: <code>STAGE2_CANDIDATE</code>.
+- <b>Current code evidence:</b> production: <code>web/src/types.ts:23</code>, <code>internal/core/folder/model/folder.go:10</code>, <code>web/src/editors.tsx:81</code>, <code>web/src/library/library-page.tsx:38</code>, <code>web/src/library/folder-card.tsx:11</code>. Donor: <code>src/model.ts:27</code>, <code>src/FolderEditor.tsx:55</code>, <code>src/store.tsx:122</code>, <code>src/model.ts:4</code>. Source bounds checked, behavior needs call-chain review.
+- <b>Цель / пользовательский исход:</b> Схема q/a/full/examples/tags из Atlas преобразуется в server values/metadata по folder template; идентификаторы и null явно маппить.
+- <b>Checkpoint gap:</b> LibraryPage и FolderCard получили часть Atlas-композиции и grid/list, но FolderEditor, FolderPage и полноценный preview не заменены донорскими экранами.; Редакторы материалов всё ещё production-компоненты и DTO; полный donor Editor/MaterialWorkspace UX не перенесён. (классы Stage2 presentation: <code>PARTIALLY_PORTED, NOT_PORTED_OR_NO_NEW_UI</code>; не runtime доказательство).
+- <b>Порядок реализации:</b> <b>IMPLEMENT & TEST</b>: новый UI-срез для этого checkpoint не подтверждён; выполнить полный тестируемый vertical integration, а не mock screenshot. Встроить донорские editor/drawer/live preview в production materials, workshop, profiles, formulas, Markdown; поля/версии/nullable/enums из серверного DTO без потерь.
+- <b>Неприкосновенно в production:</b> Материал хранит values/metadata по folder schema, difficulty easy/medium/hard; optional progress может быть null.
+- <b>RED → GREEN:</b> RED: round-trip всех полей, invalid/empty/null, concurrent edit, wrong formula version, XSS/links. GREEN: server GET возвращает те же values/metadata.
+- <b>Конкретный отрицательный сценарий:</b> Таблица полей для word/question/formula, обязательные поля и round-trip без потери данных. Кроме того — 401/403, empty/loading, cancel/reload, retry/double-submit, stale response, mobile keyboard и <code>prefers-reduced-motion</code> по применимости.
+- <b>AC-0027 / наблюдаемый pass-fail:</b> Таблица полей для word/question/formula, обязательные поля и round-trip без потери данных. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = <code>NOT_RUN</code>. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status <code>NOT_RUN</code> — заново не подтверждён.
+- <b>Rollback:</b> Вернуть legacy редактор, сохранить schema и уже записанные material changes, не запускать destructive migrations.
+
+### MIG-0028 — Перенести просмотр материалов и предпросмотр
+
+- <b>Статус/приоритет/срез:</b> checkpoint <code>NOT_RUN</code>; <code>P1</code>; G4 / EDITORS; <b>новый runtime результат:</b> <code>NOT_RUN</code>.
+- <b>Связи:</b> DIFF-0011, DIFF-0055; <code>AC-0028</code>; blockers: нет решения, блокирующего всю задачу. <b>Зависимости:</b> MIG-0017, MIG-0027. Mapping: <code>EXPLICIT_CROSSCUT_STAGE3</code>.
+- <b>Current code evidence:</b> production: <code>web/src/types.ts:74</code>, <code>internal/core/folder/template/defaults.go:13</code>, <code>web/src/editors.tsx:335</code>, <code>web/src/types.ts:57</code>, <code>internal/core/dashboard/query.go:101</code>. Donor: <code>src/model.ts:4</code>, <code>src/Editor.tsx:32</code>, <code>src/components.tsx:356</code>, <code>src/MaterialWorkspace.tsx:29</code>. Source bounds checked, behavior needs call-chain review.
+- <b>Цель / пользовательский исход:</b> Подключить folder materials endpoint и detail GET, реализовать список, side preview, empty/loading/error.
+- <b>Checkpoint gap:</b> Редакторы материалов всё ещё production-компоненты и DTO; полный donor Editor/MaterialWorkspace UX не перенесён.; Production progress остаётся server-backed; demo charCode synthetic progress donor не переносился. Новый statistics UI не реализован. (классы Stage2 presentation: <code>NOT_PORTED_OR_NO_NEW_UI</code>; не runtime доказательство).
+- <b>Порядок реализации:</b> <b>IMPLEMENT & TEST</b>: новый UI-срез для этого checkpoint не подтверждён; выполнить полный тестируемый vertical integration, а не mock screenshot. Встроить донорские editor/drawer/live preview в production materials, workshop, profiles, formulas, Markdown; поля/версии/nullable/enums из серверного DTO без потерь.
+- <b>Неприкосновенно в production:</b> Материал хранит values/metadata по folder schema, difficulty easy/medium/hard; optional progress может быть null.
+- <b>RED → GREEN:</b> RED: round-trip всех полей, invalid/empty/null, concurrent edit, wrong formula version, XSS/links. GREEN: server GET возвращает те же values/metadata.
+- <b>Конкретный отрицательный сценарий:</b> Порядок, counts, выбранная карточка и invalid ID устойчивы к reload и фильтрации. Кроме того — 401/403, empty/loading, cancel/reload, retry/double-submit, stale response, mobile keyboard и <code>prefers-reduced-motion</code> по применимости.
+- <b>AC-0028 / наблюдаемый pass-fail:</b> Порядок, counts, выбранная карточка и invalid ID устойчивы к reload и фильтрации. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = <code>NOT_RUN</code>. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status <code>NOT_RUN</code> — заново не подтверждён.
+- <b>Rollback:</b> Вернуть legacy редактор, сохранить schema и уже записанные material changes, не запускать destructive migrations.
+
+### MIG-0029 — Создание, редактирование и удаление материалов
+
+- <b>Статус/приоритет/срез:</b> checkpoint <code>NOT_RUN</code>; <code>P1</code>; G4 / EDITORS; <b>новый runtime результат:</b> <code>NOT_RUN</code>.
+- <b>Связи:</b> DIFF-0011; <code>AC-0029</code>; blockers: нет решения, блокирующего всю задачу. <b>Зависимости:</b> MIG-0017, MIG-0027, MIG-0028. Mapping: <code>STAGE2_CANDIDATE</code>.
+- <b>Current code evidence:</b> production: <code>web/src/types.ts:74</code>, <code>internal/core/folder/template/defaults.go:13</code>, <code>web/src/editors.tsx:335</code>. Donor: <code>src/model.ts:4</code>, <code>src/Editor.tsx:32</code>, <code>src/components.tsx:356</code>. Source bounds checked, behavior needs call-chain review.
+- <b>Цель / пользовательский исход:</b> Связать Editor с POST/PATCH/DELETE backend, server validation и difficulty mapping; предотвращать случайную потерю dirty state.
+- <b>Checkpoint gap:</b> Редакторы материалов всё ещё production-компоненты и DTO; полный donor Editor/MaterialWorkspace UX не перенесён. (классы Stage2 presentation: <code>NOT_PORTED_OR_NO_NEW_UI</code>; не runtime доказательство).
+- <b>Порядок реализации:</b> <b>IMPLEMENT & TEST</b>: новый UI-срез для этого checkpoint не подтверждён; выполнить полный тестируемый vertical integration, а не mock screenshot. Встроить донорские editor/drawer/live preview в production materials, workshop, profiles, formulas, Markdown; поля/версии/nullable/enums из серверного DTO без потерь.
+- <b>Неприкосновенно в production:</b> Материал хранит values/metadata по folder schema, difficulty easy/medium/hard; optional progress может быть null.
+- <b>RED → GREEN:</b> RED: round-trip всех полей, invalid/empty/null, concurrent edit, wrong formula version, XSS/links. GREEN: server GET возвращает те же values/metadata.
+- <b>Конкретный отрицательный сценарий:</b> После сохранения server GET возвращает те же поля; cancel не пишет; 403/409 не стирают draft. Кроме того — 401/403, empty/loading, cancel/reload, retry/double-submit, stale response, mobile keyboard и <code>prefers-reduced-motion</code> по применимости.
+- <b>AC-0029 / наблюдаемый pass-fail:</b> После сохранения server GET возвращает те же поля; cancel не пишет; 403/409 не стирают draft. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = <code>NOT_RUN</code>. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status <code>NOT_RUN</code> — заново не подтверждён.
+- <b>Rollback:</b> Вернуть legacy редактор, сохранить schema и уже записанные material changes, не запускать destructive migrations.
+
+### MIG-0030 — Подробный редактор вопросов/ответов, примеров и кода
+
+- <b>Статус/приоритет/срез:</b> checkpoint <code>NOT_RUN</code>; <code>P1</code>; G4 / EDITORS; <b>новый runtime результат:</b> <code>NOT_RUN</code>.
+- <b>Связи:</b> DIFF-0011, DIFF-0015; <code>AC-0030</code>; blockers: нет решения, блокирующего всю задачу. <b>Зависимости:</b> MIG-0017, MIG-0027. Mapping: <code>STAGE2_CANDIDATE</code>.
+- <b>Current code evidence:</b> production: <code>web/src/types.ts:74</code>, <code>internal/core/folder/template/defaults.go:13</code>, <code>web/src/editors.tsx:335</code>, <code>web/src/ui.tsx:186</code>, <code>web/package.json:19</code>. Donor: <code>src/model.ts:4</code>, <code>src/Editor.tsx:32</code>, <code>src/components.tsx:356</code>, <code>src/CodeBlock.tsx:1</code>. Source bounds checked, behavior needs call-chain review.
+- <b>Цель / пользовательский исход:</b> Сохранить short/full, source/concepts/topic/level/company, examples, Markdown/code blocks и серверные metadata ограничения.
+- <b>Checkpoint gap:</b> Редакторы материалов всё ещё production-компоненты и DTO; полный donor Editor/MaterialWorkspace UX не перенесён.; Production Markdown/math/code renderer и UI semantics не заменены донором; visual parity editor-контента ещё требуется. (классы Stage2 presentation: <code>NOT_PORTED_OR_NO_NEW_UI</code>; не runtime доказательство).
+- <b>Порядок реализации:</b> <b>IMPLEMENT & TEST</b>: новый UI-срез для этого checkpoint не подтверждён; выполнить полный тестируемый vertical integration, а не mock screenshot. Встроить донорские editor/drawer/live preview в production materials, workshop, profiles, formulas, Markdown; поля/версии/nullable/enums из серверного DTO без потерь.
+- <b>Неприкосновенно в production:</b> Field schema vs donor q/a/full/examples/source/code/exercises must be explicitly mapped and validated.
+- <b>RED → GREEN:</b> RED: round-trip всех полей, invalid/empty/null, concurrent edit, wrong formula version, XSS/links. GREEN: server GET возвращает те же values/metadata.
+- <b>Конкретный отрицательный сценарий:</b> Каждое поле round-trip; необычные символы/ссылки/код не ломают sanitizer или JSON. Кроме того — 401/403, empty/loading, cancel/reload, retry/double-submit, stale response, mobile keyboard и <code>prefers-reduced-motion</code> по применимости.
+- <b>AC-0030 / наблюдаемый pass-fail:</b> Каждое поле round-trip; необычные символы/ссылки/код не ломают sanitizer или JSON. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = <code>NOT_RUN</code>. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status <code>NOT_RUN</code> — заново не подтверждён.
+- <b>Rollback:</b> Вернуть legacy редактор, сохранить schema и уже записанные material changes, не запускать destructive migrations.
+</content>
+</page>

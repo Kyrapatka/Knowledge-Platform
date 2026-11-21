@@ -1,5 +1,17 @@
 import { expect, type Page } from "@playwright/test";
-import { initialConfig } from "../src/fields";
+import { initialConfig } from "../src/fields-config";
+export async function showInputFormat(page: Page) {
+  const details = page.locator(".qi-format-options");
+  if ((await details.getAttribute("open")) === null)
+    await details.locator("summary").click();
+}
+export async function chooseInputFormat(
+  page: Page,
+  name: "Paste text" | "Upload JSON",
+) {
+  await showInputFormat(page);
+  await page.getByRole("button", { name, exact: true }).click();
+}
 export async function fixture(
   page: Page,
   template = "english_words",

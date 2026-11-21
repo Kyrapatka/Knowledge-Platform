@@ -1,3 +1,4 @@
+import { Upload } from "lucide-react";
 import type { RefObject } from "react";
 export function InputStep({
   input,
@@ -11,7 +12,6 @@ export function InputStep({
   onInput,
   onKind,
   onUpload,
-  onParse,
   onReview,
   onEdited,
 }: {
@@ -26,58 +26,31 @@ export function InputStep({
   onInput: (s: string) => void;
   onKind: (s: "text" | "json") => void;
   onUpload: (f?: File) => void;
-  onParse: () => void;
   onReview: () => void;
   onEdited: () => void;
 }) {
   return (
-    <fieldset disabled={busy} className="qi-form qi-input">
-      <div className="button-row" role="group" aria-label="Input format">
-        <button
-          className="button"
-          aria-pressed={kind === "text"}
-          disabled={original}
-          onClick={() => onKind("text")}
-        >
-          Paste text
-        </button>
-        <button
-          className="button"
-          aria-pressed={kind === "json"}
-          disabled={original}
-          onClick={() => onKind("json")}
-        >
-          Upload JSON
-        </button>
-      </div>
-      {kind === "json" && !original && (
-        <label className="qi-field">
-          JSON file
-          <input
-            type="file"
-            accept=".json,application/json"
-            onChange={(e) => onUpload(e.target.files?.[0])}
-          />
-        </label>
-      )}
+    <fieldset disabled={busy} className="qi-form qi-input import-input">
+      <p>
+        {template === "english_words"
+          ? "Текст: слово — перевод. Примеры добавляйте отдельными строками. Неоднозначные фрагменты можно исправить при проверке."
+          : "Текст: вопрос и ответ с подписями полей. Неоднозначные фрагменты можно исправить при проверке."}{" "}
+        JSON загружается в формате основной платформы.
+      </p>
       {original && (
         <p>
-          Original source. Your edited input and reviewed cards are kept
-          separately.{" "}
+          Исходный текст сохранён отдельно от правок карточек.{" "}
           <button className="qi-source-link" onClick={onEdited}>
-            Return to edited source
+            Вернуться к изменённому тексту
           </button>
         </p>
       )}
-      <label className="qi-field">
-        {original
-          ? "Original source"
-          : kind === "text"
-            ? "Paste your materials"
-            : "JSON source"}
+      <label>
+        Исходный текст
         <textarea
           ref={textRef}
-          className="qi-source"
+          autoFocus
+          className="qi-source source-input"
           aria-label="Import source"
           rows={12}
           value={input}
@@ -85,39 +58,77 @@ export function InputStep({
           onChange={(e) => onInput(e.target.value)}
           placeholder={
             template === "english_words"
-              ? "subtle - тонкий\nThere is a subtle difference."
+              ? "subtle — тонкий\nThere is a subtle difference."
               : "Question: What is a goroutine?\nShort answer: A lightweight concurrent function."
           }
         />
       </label>
-      <small className="muted">
-        {kind === "text" ? "Text up to 1 MiB" : "UTF-8 JSON up to 10 MiB"} ·
-        Review before saving.
-      </small>
+      <div className="inline-actions qi-source-tools">
+        <label className="upload-label">
+          <Upload size={17} />
+          Загрузить JSON
+          <input
+            type="file"
+            aria-label="JSON file"
+            accept=".json,application/json"
+            disabled={original}
+            onChange={(e) => {
+              onKind("json");
+              onUpload(e.target.files?.[0]);
+            }}
+          />
+        </label>
+        <small className="muted">
+          {input.length.toLocaleString("ru")} символов ·{" "}
+          {kind === "text" ? "текст до 1 МиБ" : "JSON UTF-8 до 10 МиБ"}
+        </small>
+        <details
+          className="qi-format-options"
+          onKeyDown={(e) => {
+            if (e.key === "Escape" && e.currentTarget.open) {
+              e.preventDefault();
+              e.stopPropagation();
+              e.currentTarget.open = false;
+              e.currentTarget
+                .querySelector<HTMLElement>("summary")
+                ?.focus({ preventScroll: true });
+            }
+          }}
+        >
+          <summary>Формат ввода</summary>
+          <div className="segmented" role="group" aria-label="Input format">
+            <button
+              className={kind === "text" ? "selected" : ""}
+              aria-label="Paste text"
+              aria-pressed={kind === "text"}
+              disabled={original}
+              onClick={() => onKind("text")}
+            >
+              Текст
+            </button>
+            <button
+              className={kind === "json" ? "selected" : ""}
+              aria-label="Upload JSON"
+              aria-pressed={kind === "json"}
+              disabled={original}
+              onClick={() => onKind("json")}
+            >
+              JSON
+            </button>
+          </div>
+        </details>
+      </div>
       {changed && hasDraft && (
-        <p className="muted">
-          The source has changed. Parsing it again will replace reviewed edits
-          after confirmation.
+        <p className="hint">
+          Источник изменён. Повторная проверка заменит правки карточек после
+          подтверждения.
         </p>
       )}
-      <div className="button-row qi-input-actions">
-        <button
-          className="button primary"
-          disabled={!input.trim() || original}
-          onClick={onParse}
-        >
-          {busy
-            ? "Parsing…"
-            : hasDraft && changed
-              ? "Reparse source"
-              : "Review import"}
+      {hasDraft && (
+        <button className="btn" aria-label="Back to review" onClick={onReview}>
+          Вернуться к проверке
         </button>
-        {hasDraft && (
-          <button className="button" onClick={onReview}>
-            Back to review
-          </button>
-        )}
-      </div>
+      )}
     </fieldset>
   );
 }

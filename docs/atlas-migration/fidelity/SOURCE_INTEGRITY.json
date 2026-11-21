@@ -1,0 +1,15 @@
+{
+  "checkedAt": "2026-11-16T12:26:19.398613+00:00",
+  "scope": "Current files against previously recorded per-file archive digests; this is not a new verification of the original ZIP archives.",
+  "canonicalZipRehash": "NOT_AVAILABLE: no archive matching the canonical master-prompt hashes was found in the checked project locations and Downloads; no original ZIP rehash PASS is asserted.",
+  "projects": [
+    {
+      "project": "donor",
+      "root": "E:\\go_pr\\knowledge-platform UI-only",
+      "recordedFiles": 1302,
+      "matchingArchiveFileHashes": 1302,
+      "changed": [],
+      "missing": []
+    }
+  ]
+}

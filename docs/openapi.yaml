@@ -2908,7 +2908,7 @@ paths:
                     $ref: '#/components/schemas/MaterialImportResult'
         "500":
           $ref: '#/components/responses/InternalError'
-  /training/mock-presets:
+  /api/v1/training/mock-presets:
     get:
       operationId: listMockPresets
       summary: listMockPresets
@@ -2955,7 +2955,7 @@ paths:
           description: Owned preset or folder not found
         '409':
           description: Preset changed; reload before saving
-  /training/mock-presets/{presetID}:
+  /api/v1/training/mock-presets/{presetID}:
     parameters:
     - in: path
       name: presetID
@@ -3029,7 +3029,7 @@ paths:
           description: Owned preset or folder not found
         '409':
           description: Preset changed; reload before saving
-  /training/mock-presets/{presetID}/duplicate:
+  /api/v1/training/mock-presets/{presetID}/duplicate:
     parameters:
     - in: path
       name: presetID
@@ -5317,6 +5317,71 @@ paths:
       summary: Readiness
       tags:
       - Operations
+  /api/v1/folders/{folderID}/materials/bulk:
+    post:
+      operationId: bulkMaterials
+      summary: Copy, delete or edit metadata of owned materials
+      description: Atomic batch of 1–100 unique material IDs. command_id replay returns the saved receipt; a changed payload conflicts. Copy requires an owned compatible target folder. Move is not supported.
+      tags: [Materials]
+      parameters:
+        - name: folderID
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [command_id, action, material_ids]
+              properties:
+                command_id: {type: string, format: uuid}
+                action: {type: string, enum: [copy, delete, metadata]}
+                material_ids:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  uniqueItems: true
+                  items: {type: string, format: uuid}
+                target_folder_id: {type: string, format: uuid}
+                allow_duplicate: {type: boolean}
+                metadata:
+                  type: object
+                  additionalProperties: {type: string, nullable: true, maxLength: 200}
+                difficulty: {type: string, enum: [easy, medium, hard]}
+                profile:
+                  type: object
+                  additionalProperties: false
+                  properties:
+                    frequency: {type: integer, minimum: 1, maximum: 10}
+                    subtopic: {type: string, maxLength: 200}
+                    level_min: {type: integer, minimum: 1, maximum: 5}
+                    level_max: {type: integer, minimum: 1, maximum: 5}
+      responses:
+        '200':
+          description: Confirmed mutation or original receipt on replay
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [material_ids, folder_id, affected]
+                properties:
+                  material_ids: {type: array, items: {type: string, format: uuid}}
+                  folder_id: {type: string, format: uuid}
+                  affected: {type: integer}
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
 security:
 - bearerAuth: []
 servers:

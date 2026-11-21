@@ -92,21 +92,19 @@ test("observability: real login, normal training and mock interview publish to C
   }
   await modal.getByRole("button", { name: "Import selected subjects" }).click();
   await expect(modal).not.toBeVisible({ timeout: 60000 });
-  await page.getByRole("checkbox", { name: /Bank testing mode/ }).check();
   await page
-    .locator(".interview-source")
-    .filter({ hasText: "Interview / Go" })
-    .getByRole("checkbox")
-    .check();
+    .getByRole("button", { name: "Choose folders manually", exact: true })
+    .click();
+  await page.getByRole("checkbox", { name: /^Interview \/ Go/ }).check();
+  await page.getByRole("button", { name: "Continue →", exact: true }).click();
+  await page.getByRole("checkbox", { name: /Bank testing mode/ }).check();
   await page
     .getByRole("combobox", { name: "Interview mode", exact: true })
     .selectOption("deep");
   await page
     .getByRole("combobox", { name: "Depth level", exact: true })
     .selectOption("2");
-  await page
-    .getByRole("button", { name: "Start interview", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Start Mock", exact: true }).click();
   for (const result of ["Correct", "Wrong", "Correct"]) {
     await expect(page.locator(".interview-question")).toBeVisible();
     const saved = page.waitForResponse(

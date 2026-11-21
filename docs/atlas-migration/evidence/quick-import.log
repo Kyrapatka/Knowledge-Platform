@@ -1,0 +1,522 @@
+
+> knowledge-platform-web@0.1.0 test:quick-import
+> tsc -p tsconfig.quick-import.json && node --test tests/quick-import/*.test.mjs tests/quick-import/reference/*.test.mjs
+
+TAP version 13
+# Subtest: mixed source has exact field/example ranges and stable IDs
+ok 1 - mixed source has exact field/example ranges and stable IDs
+  ---
+  duration_ms: 63.606
+  type: 'test'
+  ...
+# Subtest: JSON aliases and strict duplicate keys
+ok 2 - JSON aliases and strict duplicate keys
+  ---
+  duration_ms: 1.9957
+  type: 'test'
+  ...
+# Subtest: two-line boundary ambiguity and overwritten named word stay reviewable
+ok 3 - two-line boundary ambiguity and overwritten named word stay reviewable
+  ---
+  duration_ms: 1.5184
+  type: 'test'
+  ...
+# QUICK_IMPORT_DIVERSE_500 {"cards":500,"examples":750,"elapsedMs":542,"heapDeltaBytes":6742304,"diagnostics":3}
+# QUICK_IMPORT_DAMAGED_500 {"cards":475,"incomplete":25,"unknown":25,"elapsedMs":541}
+# Subtest: all 14 real-note cards and 12 examples match a fixed independent oracle
+ok 4 - all 14 real-note cards and 12 examples match a fixed independent oracle
+  ---
+  duration_ms: 43.1132
+  type: 'test'
+  ...
+# Subtest: 500 diverse vocabulary entries, mixed boundaries, 0–3 examples: complete oracle
+ok 5 - 500 diverse vocabulary entries, mixed boundaries, 0–3 examples: complete oracle
+  ---
+  duration_ms: 547.0389
+  type: 'test'
+  ...
+# Subtest: damaged 500-entry corpus preserves 475 complete entries and every damaged fragment
+ok 6 - damaged 500-entry corpus preserves 475 complete entries and every damaged fragment
+  ---
+  duration_ms: 542.7285
+  type: 'test'
+  ...
+# Subtest: global example alternatives and exact lexical token boundaries
+ok 7 - global example alternatives and exact lexical token boundaries
+  ---
+  duration_ms: 1.3403
+  type: 'test'
+  ...
+# Subtest: manual operations retain original snapshot and example serialization order
+ok 8 - manual operations retain original snapshot and example serialization order
+  ---
+  duration_ms: 4.4812
+  type: 'test'
+  ...
+# Subtest: JSON syntax, duplicate keys, template and limits cannot silently discard content
+ok 9 - JSON syntax, duplicate keys, template and limits cannot silently discard content
+  ---
+  duration_ms: 13.902
+  type: 'test'
+  ...
+# Subtest: interview labels and supported custom fields do not invoke EN/RU pairing
+ok 10 - interview labels and supported custom fields do not invoke EN/RU pairing
+  ---
+  duration_ms: 0.9921
+  type: 'test'
+  ...
+# Subtest: english cyrillic separated with tabs
+ok 11 - english cyrillic separated with tabs
+  ---
+  duration_ms: 36.957
+  type: 'test'
+  ...
+# Subtest: no separators mixed lengths
+ok 12 - no separators mixed lengths
+  ---
+  duration_ms: 1.5243
+  type: 'test'
+  ...
+# Subtest: 5 words example without matching word
+ok 13 - 5 words example without matching word
+  ---
+  duration_ms: 0.7003
+  type: 'test'
+  ...
+# Subtest: multi card separated by named fields
+ok 14 - multi card separated by named fields
+  ---
+  duration_ms: 0.3649
+  type: 'test'
+  ...
+# Subtest: two line cards after existing card
+ok 15 - two line cards after existing card
+  ---
+  duration_ms: 0.7442
+  type: 'test'
+  ...
+# Subtest: long phrase bilingual
+ok 16 - long phrase bilingual
+  ---
+  duration_ms: 0.2999
+  type: 'test'
+  ...
+# Subtest: word with slash
+ok 17 - word with slash
+  ---
+  duration_ms: 1.0119
+  type: 'test'
+  ...
+# Subtest: punctuation in translation
+ok 18 - punctuation in translation
+  ---
+  duration_ms: 0.2627
+  type: 'test'
+  ...
+# Subtest: example explicitly bound to local card
+ok 19 - example explicitly bound to local card
+  ---
+  duration_ms: 1.0144
+  type: 'test'
+  ...
+# Subtest: lowercase phrase and quotes
+ok 20 - lowercase phrase and quotes
+  ---
+  duration_ms: 0.8766
+  type: 'test'
+  ...
+# Subtest: CRLF line ending
+ok 21 - CRLF line ending
+  ---
+  duration_ms: 1.5102
+  type: 'test'
+  ...
+# Subtest: numbered list
+ok 22 - numbered list
+  ---
+  duration_ms: 0.2041
+  type: 'test'
+  ...
+# Subtest: short unrelated line not silently attached
+ok 23 - short unrelated line not silently attached
+  ---
+  duration_ms: 0.4154
+  type: 'test'
+  ...
+# Subtest: unsupported notes not imported as examples
+ok 24 - unsupported notes not imported as examples
+  ---
+  duration_ms: 0.3885
+  type: 'test'
+  ...
+# Subtest: unsupported pronunciation named field
+ok 25 - unsupported pronunciation named field
+  ---
+  duration_ms: 0.1975
+  type: 'test'
+  ...
+# Subtest: missing right side of pair error
+ok 26 - missing right side of pair error
+  ---
+  duration_ms: 0.3309
+  type: 'test'
+  ...
+# Subtest: missing left side of pair error
+ok 27 - missing left side of pair error
+  ---
+  duration_ms: 0.2986
+  type: 'test'
+  ...
+# Subtest: two matches remain unassigned
+ok 28 - two matches remain unassigned
+  ---
+  duration_ms: 13.3753
+  type: 'test'
+  ...
+# Subtest: heldout: bare bilingual pair
+ok 29 - heldout: bare bilingual pair
+  ---
+  duration_ms: 11.1841
+  type: 'test'
+  ...
+# Subtest: heldout: phrase without delimiter
+ok 30 - heldout: phrase without delimiter
+  ---
+  duration_ms: 1.596
+  type: 'test'
+  ...
+# Subtest: heldout: interleaved syntax
+ok 31 - heldout: interleaved syntax
+  ---
+  duration_ms: 1.5201
+  type: 'test'
+  ...
+# Subtest: heldout: cross-card example
+ok 32 - heldout: cross-card example
+  ---
+  duration_ms: 0.9889
+  type: 'test'
+  ...
+# Subtest: heldout: duplicate word caution
+ok 33 - heldout: duplicate word caution
+  ---
+  duration_ms: 0.4848
+  type: 'test'
+  ...
+# Subtest: heldout: unsupported field
+ok 34 - heldout: unsupported field
+  ---
+  duration_ms: 0.4021
+  type: 'test'
+  ...
+# Subtest: heldout: mixed examples
+ok 35 - heldout: mixed examples
+  ---
+  duration_ms: 0.5625
+  type: 'test'
+  ...
+# Subtest: heldout: full phrase translation
+ok 36 - heldout: full phrase translation
+  ---
+  duration_ms: 0.2507
+  type: 'test'
+  ...
+# Subtest: heldout: unmatched english note
+ok 37 - heldout: unmatched english note
+  ---
+  duration_ms: 0.7077
+  type: 'test'
+  ...
+# Subtest: heldout: multitranslation
+ok 38 - heldout: multitranslation
+  ---
+  duration_ms: 0.7947
+  type: 'test'
+  ...
+# Subtest: heldout: review offers grounded alternatives
+ok 39 - heldout: review offers grounded alternatives
+  ---
+  duration_ms: 18.3485
+  type: 'test'
+  ...
+# Subtest: heldout: unsupported field not silently discarded
+ok 40 - heldout: unsupported field not silently discarded
+  ---
+  duration_ms: 0.3712
+  type: 'test'
+  ...
+# Subtest: short bilingual pair
+ok 41 - short bilingual pair
+  ---
+  duration_ms: 4.4755
+  type: 'test'
+  ...
+# Subtest: multitoken phrase
+ok 42 - multitoken phrase
+  ---
+  duration_ms: 0.7532
+  type: 'test'
+  ...
+# Subtest: slash phrase stays single
+ok 43 - slash phrase stays single
+  ---
+  duration_ms: 0.8924
+  type: 'test'
+  ...
+# Subtest: short example with repetition
+ok 44 - short example with repetition
+  ---
+  duration_ms: 1.4504
+  type: 'test'
+  ...
+# Subtest: four word example
+ok 45 - four word example
+  ---
+  duration_ms: 0.8041
+  type: 'test'
+  ...
+# Subtest: new cards without blank line
+ok 46 - new cards without blank line
+  ---
+  duration_ms: 0.3277
+  type: 'test'
+  ...
+# Subtest: interleaved cards examples
+ok 47 - interleaved cards examples
+  ---
+  duration_ms: 1.2446
+  type: 'test'
+  ...
+# Subtest: global matching
+ok 48 - global matching
+  ---
+  duration_ms: 1.904
+  type: 'test'
+  ...
+# Subtest: two examples
+ok 49 - two examples
+  ---
+  duration_ms: 0.6666
+  type: 'test'
+  ...
+# Subtest: unknown pronunciation
+ok 50 - unknown pronunciation
+  ---
+  duration_ms: 1.0262
+  type: 'test'
+  ...
+# Subtest: named fields
+ok 51 - named fields
+  ---
+  duration_ms: 0.394
+  type: 'test'
+  ...
+# Subtest: mixed format
+ok 52 - mixed format
+  ---
+  duration_ms: 0.287
+  type: 'test'
+  ...
+# Subtest: duplicate check
+ok 53 - duplicate check
+  ---
+  duration_ms: 0.1619
+  type: 'test'
+  ...
+# Subtest: no cards warning
+ok 54 - no cards warning
+  ---
+  duration_ms: 0.2066
+  type: 'test'
+  ...
+# Subtest: multiple matches review
+ok 55 - multiple matches review
+  ---
+  duration_ms: 13.9189
+  type: 'test'
+  ...
+# Subtest: hyphenated term
+ok 56 - hyphenated term
+  ---
+  duration_ms: 0.1662
+  type: 'test'
+  ...
+# Subtest: English phrase and Russian phrase
+ok 57 - English phrase and Russian phrase
+  ---
+  duration_ms: 0.1387
+  type: 'test'
+  ...
+# Subtest: paragraphs separated
+ok 58 - paragraphs separated
+  ---
+  duration_ms: 4.4794
+  type: 'test'
+  ...
+# Subtest: line break word and translation
+ok 59 - line break word and translation
+  ---
+  duration_ms: 0.229
+  type: 'test'
+  ...
+# Subtest: many cards
+ok 60 - many cards
+  ---
+  duration_ms: 5.0163
+  type: 'test'
+  ...
+# Subtest: original user notes count and integrity
+ok 61 - original user notes count and integrity
+  ---
+  duration_ms: 61.5839
+  type: 'test'
+  ...
+# STRESS_500_RESULT {"expected":500,"actual":500,"missing":0,"wrongTranslations":0,"wrongExamples":0,"issues":29,"unassigned":0,"elapsedMs":480,"firstWrongExamples":[]}
+# STRESS_MALFORMED_RESULT {"expectedValid":475,"actualCards":475,"missingGood":0,"mistakenlyCreated":0,"incompletePairIssues":26}
+# Subtest: stress: 500 varied cards preserve boundaries, values, examples, and flagged data
+ok 62 - stress: 500 varied cards preserve boundaries, values, examples, and flagged data
+  ---
+  duration_ms: 487.7348
+  type: 'test'
+  ...
+# Subtest: stress: 500 entries with 25 malformed cards do not silently become valid
+ok 63 - stress: 500 entries with 25 malformed cards do not silently become valid
+  ---
+  duration_ms: 402.988
+  type: 'test'
+  ...
+# Subtest: pending commands remain recoverable after the ordinary seven-day TTL
+ok 64 - pending commands remain recoverable after the ordinary seven-day TTL
+  ---
+  duration_ms: 41.4994
+  type: 'test'
+  ...
+# Subtest: saving newer drafts never evicts an unresolved pending command
+ok 65 - saving newer drafts never evicts an unresolved pending command
+  ---
+  duration_ms: 41.4124
+  type: 'test'
+  ...
+# Subtest: legacy version-one drafts acquire a revision without losing their source
+ok 66 - legacy version-one drafts acquire a revision without losing their source
+  ---
+  duration_ms: 22.1976
+  type: 'test'
+  ...
+# Subtest: stale tabs cannot overwrite a newer draft even with a newer wall clock
+ok 67 - stale tabs cannot overwrite a newer draft even with a newer wall clock
+  ---
+  duration_ms: 13.3331
+  type: 'test'
+  ...
+# Subtest: two competing absent-record saves cannot silently replace each other
+ok 68 - two competing absent-record saves cannot silently replace each other
+  ---
+  duration_ms: 28.1839
+  type: 'test'
+  ...
+# Subtest: an unconfirmed command cannot be cleared or replaced by an autosave
+ok 69 - an unconfirmed command cannot be cleared or replaced by an autosave
+  ---
+  duration_ms: 6.3786
+  type: 'test'
+  ...
+# Subtest: only the confirmed command may be cleared after a definitive response
+ok 70 - only the confirmed command may be cleared after a definitive response
+  ---
+  duration_ms: 5.6771
+  type: 'test'
+  ...
+# Subtest: discard and stale completion cannot delete an unconfirmed command
+ok 71 - discard and stale completion cannot delete an unconfirmed command
+  ---
+  duration_ms: 6.9743
+  type: 'test'
+  ...
+# Subtest: source recovery distinguishes missing legacy input from an intentionally empty buffer
+ok 72 - source recovery distinguishes missing legacy input from an intentionally empty buffer
+  ---
+  duration_ms: 3.5195
+  type: 'test'
+  ...
+# Subtest: storage refuses another draft when all five recovery slots contain pending commands
+ok 73 - storage refuses another draft when all five recovery slots contain pending commands
+  ---
+  duration_ms: 39.4541
+  type: 'test'
+  ...
+# Subtest: a deleted and recreated key never reuses a stale tab's revision
+ok 74 - a deleted and recreated key never reuses a stale tab's revision
+  ---
+  duration_ms: 43.4478
+  type: 'test'
+  ...
+# Subtest: an expired ordinary record can be replaced after load returns no draft
+ok 75 - an expired ordinary record can be replaced after load returns no draft
+  ---
+  duration_ms: 9.2231
+  type: 'test'
+  ...
+# Subtest: retry saves retain exactly the original command payload and ID
+ok 76 - retry saves retain exactly the original command payload and ID
+  ---
+  duration_ms: 5.14
+  type: 'test'
+  ...
+# Subtest: byte pressure fails safely instead of evicting pending command recovery
+ok 77 - byte pressure fails safely instead of evicting pending command recovery
+  ---
+  duration_ms: 5.4753
+  type: 'test'
+  ...
+# Subtest: explicit discard removes only the observed pending draft and preserves unrelated owners
+ok 78 - explicit discard removes only the observed pending draft and preserves unrelated owners
+  ---
+  duration_ms: 4.042
+  type: 'test'
+  ...
+# Subtest: explicit discard refuses to erase a newer revision and normal deletion still protects pending
+ok 79 - explicit discard refuses to erase a newer revision and normal deletion still protects pending
+  ---
+  duration_ms: 21.8528
+  type: 'test'
+  ...
+# Subtest: several errors count affected cards; filters do not mutate; excluded cards inactive
+ok 80 - several errors count affected cards; filters do not mutate; excluded cards inactive
+  ---
+  duration_ms: 14.2103
+  type: 'test'
+  ...
+# Subtest: resolved fragments and corrected duplicates disappear, preserving source
+ok 81 - resolved fragments and corrected duplicates disappear, preserving source
+  ---
+  duration_ms: 1.9105
+  type: 'test'
+  ...
+# Subtest: server mapping uses client_id and submitted subset; skipped repeats are info
+ok 82 - server mapping uses client_id and submitted subset; skipped repeats are info
+  ---
+  duration_ms: 1.3616
+  type: 'test'
+  ...
+# Subtest: history has five real undo steps, redo and stable source/ranges
+ok 83 - history has five real undo steps, redo and stable source/ranges
+  ---
+  duration_ms: 5.0746
+  type: 'test'
+  ...
+# Subtest: typing groups by field and idle interval
+ok 84 - typing groups by field and idle interval
+  ---
+  duration_ms: 3.6042
+  type: 'test'
+  ...
+1..84
+# tests 84
+# suites 0
+# pass 84
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2184.2435

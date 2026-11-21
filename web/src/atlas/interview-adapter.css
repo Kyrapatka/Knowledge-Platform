@@ -1,0 +1,116 @@
+/* Production-only fields around the donor interview composition. */
+.atlas-interview-fidelity .fidelity-interview-fields {
+  display: contents;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  min-width: 0;
+}
+.atlas-interview-fidelity .fidelity-interview-bank-tools {
+  margin-block: 28px;
+}
+.atlas-interview-fidelity .fidelity-interview-weights {
+  min-width: 0;
+}
+.atlas-interview-fidelity .fidelity-field-label {
+  display: block;
+  margin-bottom: 12px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+.atlas-interview-fidelity .preset-row {
+  align-items: center;
+  flex-wrap: wrap;
+}
+.atlas-interview-fidelity .preset-row small,
+.atlas-interview-fidelity .plan-row small {
+  display: block;
+  margin-top: 6px;
+}
+.atlas-interview-fidelity .preset-row .inline-actions {
+  margin: 0;
+}
+.atlas-interview-fidelity .fidelity-interview-difficulty {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 18px;
+}
+.atlas-interview-fidelity .interview-question {
+  scroll-margin-top: 96px;
+  display: block;
+  justify-content: normal;
+  padding: 0;
+  font: inherit;
+  letter-spacing: inherit;
+}
+.atlas-interview-fidelity .atlas-material-difficulty.compact label {
+  display: block;
+  margin: 0;
+  font: inherit;
+}
+.atlas-interview-fidelity .atlas-material-difficulty.compact .select-trigger {
+  padding: 0;
+  min-height: 0;
+  height: auto;
+  font: inherit;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  white-space: nowrap;
+}
+.atlas-interview-fidelity
+  .atlas-material-difficulty.compact
+  .select-trigger
+  > svg {
+  display: none;
+}
+.atlas-interview-fidelity .atlas-material-difficulty.compact > small {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  padding: 4px 8px;
+  background: var(--surface);
+}
+.atlas-interview-fidelity .fidelity-interview-next-root {
+  display: flex;
+  justify-content: center;
+  width: 56%;
+  margin: 18px auto;
+}
+.fidelity-interview-menu {
+  display: grid;
+  gap: 12px;
+}
+.atlas-interview-fidelity .fidelity-interview-bank-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.atlas-interview-fidelity .fidelity-interview-topic-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.atlas-interview-fidelity .fidelity-interview-topic-choices .active {
+  background: var(--selected);
+  border-color: var(--accent);
+}
+@media (max-width: 700px) {
+  .atlas-interview-fidelity .fidelity-interview-next-root {
+    width: 100%;
+  }
+}
+/* At 320px the donor's labels and icons exceed the two columns. */
+@media (max-width: 360px) {
+  .atlas-interview-fidelity .rating-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .atlas-interview-fidelity .rating-row .btn {
+    min-width: 0;
+    font-size: 12px;
+    gap: 6px;
+    padding-inline: 8px;
+  }
+}

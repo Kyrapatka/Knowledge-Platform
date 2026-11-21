@@ -336,3 +336,40 @@ test("byte pressure fails safely instead of evicting pending command recovery", 
     globalThis.TextEncoder = OriginalEncoder;
   }
 });
+
+test("explicit discard removes only the observed pending draft and preserves unrelated owners", async () => {
+  const a = saved('["user-a","folder-a"]', command()),
+    b = saved('["user-a","folder-b"]'),
+    c = saved('["user-b","folder-a"]');
+  const api = await storage([a, b, c]);
+  assert.equal(
+    typeof api.discardDraft,
+    "function",
+    "explicit confirmed discard is supported",
+  );
+  await api.discardDraft(a.key, 0);
+  assert.equal(await api.loadDraft(a.key), null);
+  assert.deepEqual(await api.loadDraft(b.key), b);
+  assert.deepEqual(await api.loadDraft(c.key), c);
+});
+test("explicit discard refuses to erase a newer revision and normal deletion still protects pending", async () => {
+  const a = saved("target", command()),
+    api = await storage([a]);
+  const revision = await api.saveDraft(a, 0);
+  assert.equal(
+    typeof api.discardDraft,
+    "function",
+    "explicit confirmed discard is supported",
+  );
+  await assert.rejects(
+    () => api.discardDraft(a.key, 0),
+    api.DraftConflictError,
+  );
+  await assert.rejects(
+    () => api.deleteDraft(a.key, revision),
+    api.PendingCommandError,
+  );
+  assert.deepEqual((await api.loadDraft(a.key)).draft.pending, a.draft.pending);
+  await api.discardDraft(a.key, revision);
+  assert.equal(await api.loadDraft(a.key), null);
+});

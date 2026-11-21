@@ -3,8 +3,21 @@ type AuthResult = { user: User; access_token: string; expires_at: string };
 let accessToken = "";
 let refreshRequest: Promise<AuthResult> | null = null;
 let authLost: (() => void) | null = null;
+const authChannel =
+  typeof window !== "undefined" && typeof BroadcastChannel !== "undefined"
+    ? new BroadcastChannel("knowledge-auth")
+    : null;
+authChannel?.addEventListener("message", (event) => {
+  if (event.data === "logout") {
+    accessToken = "";
+    authLost?.();
+  }
+});
 export const onAuthLost = (fn: () => void) => {
   authLost = fn;
+  return () => {
+    if (authLost === fn) authLost = null;
+  };
 };
 
 const messages: Record<string, string> = {
@@ -78,6 +91,12 @@ export async function logout() {
     );
   else await rawAuth("logout");
   accessToken = "";
+  authChannel?.postMessage("logout");
+}
+export async function logoutAll() {
+  await api<void>("/auth/logout-all", { method: "POST" });
+  accessToken = "";
+  authChannel?.postMessage("logout");
 }
 export async function api<T>(
   path: string,

@@ -1,5 +1,14 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { animateContent, animateExit } from "./atlas/motion";
+import {
+  Children,
+  cloneElement,
+  isValidElement,
+  useEffect,
+  useRef,
+  type ReactNode,
+} from "react";
 import { AlertCircle, ArrowRight, Loader2, X } from "lucide-react";
+import { SoftWindText } from "./atlas/SoftWindText";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
@@ -7,15 +16,14 @@ import rehypeKatex from "rehype-katex";
 
 export function Logo({ compact = false }: { compact?: boolean }) {
   return (
-    <span className="brand">
-      <span className="brand-mark">
-        <svg viewBox="0 0 28 28" aria-hidden="true">
-          <path d="M8 5v18M11 14l10-9M11 14l10 9" />
-        </svg>
-      </span>
+    <span className="atlas-logo">
+      <svg width="35" height="34" viewBox="0 0 40 36" aria-hidden="true">
+        <path d="M1 32 18 3 25 16 15 32Z" fill="currentColor" />
+        <path d="m20 32 9-15 10 15Z" fill="currentColor" opacity=".7" />
+      </svg>
       {!compact && (
         <span>
-          knowledge<span className="brand-dot">.</span>
+          Atlas<small>Платформа знаний</small>
         </span>
       )}
     </span>
@@ -76,6 +84,8 @@ export function Modal({
   wide = false,
   drawer = false,
   footer,
+  fidelity = false,
+  windTitle = false,
 }: {
   title: string;
   subtitle?: string;
@@ -84,12 +94,62 @@ export function Modal({
   wide?: boolean;
   drawer?: boolean;
   footer?: ReactNode;
+  fidelity?: boolean;
+  windTitle?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const closing = useRef(false),
+    mounted = useRef(true),
+    latestClose = useRef(onClose);
+  latestClose.current = onClose;
+  async function requestClose() {
+    if (!fidelity) {
+      latestClose.current();
+      return;
+    }
+    if (closing.current) return;
+    closing.current = true;
+    const dialog = ref.current;
+    if (dialog) dialog.dataset.closing = "true";
+    await animateExit(dialog, drawer ? "drawer" : "panel");
+    if (!mounted.current || !dialog?.isConnected) return;
+    dialog.dataset.motionExitDone = "true";
+    latestClose.current();
+    requestAnimationFrame(() => {
+      // A guarded close (unsaved changes or pending save) may keep the layer open.
+      if (dialog.isConnected && dialog.open && !dialog.inert) {
+        delete dialog.dataset.closing;
+        delete dialog.dataset.motionExitDone;
+        closing.current = false;
+        animateContent(dialog, drawer ? "drawer" : "panel");
+      }
+    });
+  }
+  const closeFooter = (content: ReactNode): ReactNode =>
+    Children.map(content, (child) => {
+      if (
+        !isValidElement<{ onClick?: () => void; children?: ReactNode }>(child)
+      )
+        return child;
+      return cloneElement(child, {
+        ...(child.props.onClick === onClose ? { onClick: requestClose } : {}),
+        ...(child.props.children
+          ? { children: closeFooter(child.props.children) }
+          : {}),
+      });
+    });
   useEffect(() => {
+    mounted.current = true;
     const dialog = ref.current!;
     const previous = document.activeElement as HTMLElement | null;
     dialog.showModal();
+    if (fidelity)
+      dialog
+        .querySelector<HTMLInputElement>(
+          "textarea,input:not([type=checkbox]):not([type=file])",
+        )
+        ?.focus();
+    animateContent(dialog, drawer ? "drawer" : "panel");
     const original = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const viewport = window.visualViewport;
@@ -133,11 +193,13 @@ export function Modal({
     window.addEventListener("resize", fitViewport);
     dialog.addEventListener("focusin", fitViewport);
     return () => {
+      mounted.current = false;
       cancelAnimationFrame(frame);
       viewport?.removeEventListener("resize", fitViewport);
       viewport?.removeEventListener("scroll", fitViewport);
       window.removeEventListener("resize", fitViewport);
       dialog.removeEventListener("focusin", fitViewport);
+      dialog.getAnimations().forEach((animation) => animation.cancel());
       dialog.close();
       document.body.style.overflow = original;
       if (previous?.isConnected) previous.focus({ preventScroll: true });
@@ -146,10 +208,10 @@ export function Modal({
   return (
     <dialog
       ref={ref}
-      className={`dialog keyboard-aware ${wide ? "wide" : ""} ${drawer ? "drawer" : ""}`}
+      className={`${fidelity ? "atlas-editor-fidelity atlas-library-fidelity motion-layer" : "dialog"} keyboard-aware ${wide ? "wide" : ""} ${drawer ? "drawer" : ""}`}
       onCancel={(e) => {
         e.preventDefault();
-        onClose();
+        void requestClose();
       }}
       onClick={(e) => {
         if (e.target === ref.current) {
@@ -160,26 +222,34 @@ export function Modal({
             e.clientY < r.top ||
             e.clientY > r.bottom
           )
-            onClose();
+            void requestClose();
         }
       }}
       aria-label={title}
     >
-      <div className="dialog-header">
+      <div className={fidelity ? "layer-head" : "dialog-header"}>
         <div>
-          <h2>{title}</h2>
+          <h2>{windTitle ? <SoftWindText>{title}</SoftWindText> : title}</h2>
           {subtitle && <p>{subtitle}</p>}
         </div>
         <button
-          className="icon-button"
+          className={fidelity ? "icon-btn" : "icon-button"}
           aria-label="Close dialog"
-          onClick={onClose}
+          onClick={() => void requestClose()}
         >
           <X size={20} />
         </button>
       </div>
-      <div className="dialog-content">{children}</div>
-      {footer}
+      <div
+        className={fidelity ? "dialog-content layer-body" : "dialog-content"}
+      >
+        {children}
+      </div>
+      {fidelity && footer ? (
+        <footer className="layer-foot">{closeFooter(footer)}</footer>
+      ) : (
+        footer
+      )}
     </dialog>
   );
 }

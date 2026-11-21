@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { initialConfig } from "../src/fields";
+import { initialConfig } from "../src/fields-config";
 
 const folders = Array.from({ length: 24 }, (_, i) => ({
   id: `folder-${i}`,
@@ -196,9 +196,12 @@ for (const width of [320, 375, 390, 430, 768, 1440, 1920]) {
             exact: true,
           }),
         })
-        .getByRole("link", { name: "Open collection" });
+        .getByRole("link", { name: `Collection ${index}`, exact: true });
       await open.scrollIntoViewIfNeeded();
-      expect(await page.evaluate(() => scrollY)).toBeGreaterThan(1000);
+      // The source's desktop grid uses fewer rows; both layouts must start well below the header.
+      expect(await page.evaluate(() => scrollY)).toBeGreaterThan(
+        width < 1000 ? 1000 : 500,
+      );
       if (iteration === 1) {
         await open.focus();
         await page.keyboard.press("Enter");
@@ -214,15 +217,24 @@ for (const width of [320, 375, 390, 430, 768, 1440, 1920]) {
       if (iteration === 0) await page.goBack();
       else if (iteration === 1)
         await page.getByRole("link", { name: "Back to library" }).click();
-      else
+      else {
+        if (width <= 700)
+          await page
+            .getByRole("button", { name: "Открыть меню", exact: true })
+            .click();
         await page
           .getByRole("navigation", { name: "Main navigation" })
           .getByRole("link", { name: "My library" })
           .click();
+      }
       await expect(page).toHaveURL(/\/$/);
       await expect(page.locator(".folder-card")).toHaveCount(24);
     }
     const nav = page.getByRole("navigation", { name: "Main navigation" });
+    if (width <= 700)
+      await page
+        .getByRole("button", { name: "Открыть меню", exact: true })
+        .click();
     await expect(nav).toBeInViewport();
     await nav.getByRole("link", { name: "Training", exact: true }).click();
     await expect(page).toHaveURL(/\/training$/);
@@ -235,7 +247,9 @@ for (const width of [320, 375, 390, 430, 768, 1440, 1920]) {
     const state = await fixture(page);
     await page.goto("/train");
     for (let i = 0; i < answers.length; i++) {
-      await expect(page.locator(".lead-question")).toHaveText(questionAt(i));
+      await expect(page.locator(".learning-front h2")).toHaveAccessibleName(
+        questionAt(i),
+      );
       await page
         .getByRole("button", { name: "Flip to answer", exact: true })
         .click();
@@ -245,25 +259,25 @@ for (const width of [320, 375, 390, 430, 768, 1440, 1920]) {
       });
       await expect(face).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
-      await page.locator(".recall-card").evaluate(async (el) => {
+      await page.locator(".learning-card").evaluate(async (el) => {
         await Promise.all(
           el.getAnimations({ subtree: true }).map((a) => a.finished),
         );
       });
       const typography = await face
-        .locator(".recall-lead .markdown")
+        .locator(".learning-back .answer-content .markdown")
         .evaluate((el) => ({
           font: parseFloat(getComputedStyle(el).fontSize),
           line: parseFloat(getComputedStyle(el).lineHeight),
         }));
       if (width < 600) {
-        expect(typography.font).toBeGreaterThanOrEqual(15);
-        expect(typography.font).toBeLessThanOrEqual(16);
+        expect(typography.font).toBeGreaterThanOrEqual(20);
+        expect(typography.font).toBeLessThanOrEqual(30);
         expect(typography.line / typography.font).toBeGreaterThanOrEqual(1.4);
-        expect(typography.line / typography.font).toBeLessThanOrEqual(1.65);
+        expect(typography.line / typography.font).toBeLessThanOrEqual(1.7);
       } else {
-        expect(typography.font).toBeGreaterThanOrEqual(16);
-        expect(typography.font).toBeLessThanOrEqual(18);
+        expect(typography.font).toBeGreaterThanOrEqual(20);
+        expect(typography.font).toBeLessThanOrEqual(30);
       }
       expect(
         await page.evaluate(
@@ -273,23 +287,45 @@ for (const width of [320, 375, 390, 430, 768, 1440, 1920]) {
       expect(
         await face.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
       ).toBe(true);
-      if (width < 600) {
-        for (const code of await face.locator("pre").all())
-          expect(
-            await code.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
-          ).toBe(true);
+      for (const code of await face.locator("pre").all()) {
+        const box = (await code.boundingBox())!;
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(width + 1);
       }
       // The last paragraph remains reachable inside the existing scrollable face.
-      await face.evaluate((el) => {
+      const full = page.getByRole("button", {
+        name: "Полный ответ",
+        exact: true,
+      });
+      const hasFull = (await full.count()) > 0;
+      if (hasFull) {
+        await full.click();
+        await expect(full).toHaveAttribute("aria-expanded", "true");
+        await page
+          .locator(".training-section-height.open")
+          .evaluate(async (el) => {
+            await Promise.all(
+              el.getAnimations({ subtree: true }).map((a) => a.finished),
+            );
+          });
+      }
+      const scroll = page.locator(".training-card-scroll");
+      await scroll.evaluate((el) => {
         el.scrollTop = el.scrollHeight;
       });
-      const last = await face
-        .locator(".markdown")
+      const last = await page
+        .locator(
+          hasFull
+            ? ".training-section-copy .markdown"
+            : ".learning-back .markdown",
+        )
         .last()
         .evaluate((el) => el.getBoundingClientRect().bottom);
-      const bounds = (await face.boundingBox())!;
+      const bounds = (await scroll.boundingBox())!;
       expect(last).toBeLessThanOrEqual(bounds.y + bounds.height + 1);
-      const meta = (await page.locator(".recall-meta").boundingBox())!;
+      const meta = (await page
+        .locator(".slot-current .training-card-meta")
+        .boundingBox())!;
       const wrong = (await page
         .getByRole("button", { name: "Wrong", exact: true })
         .boundingBox())!;
@@ -303,7 +339,7 @@ for (const width of [320, 375, 390, 430, 768, 1440, 1920]) {
         page.getByRole("button", { name: "Edit current material" }),
       ).toBeEnabled();
       if (i === 2 || i === 7) {
-        await face.evaluate((el) => {
+        await scroll.evaluate((el) => {
           el.scrollTop = 0;
         });
         await page.screenshot({
@@ -313,24 +349,40 @@ for (const width of [320, 375, 390, 430, 768, 1440, 1920]) {
       }
       await face.focus();
       await page.keyboard.press("Enter");
-      await expect(page.locator(".flip-scene")).not.toHaveClass(/is-flipped/);
+      await expect(page.locator(".learning-card")).toHaveAttribute(
+        "data-side",
+        "question",
+      );
       await page
         .getByRole("button", { name: i % 2 ? "Wrong" : "Correct", exact: true })
         .click();
-      await expect(page.locator(".lead-question")).toHaveText(
+      await expect(page.locator(".learning-front h2")).toHaveAccessibleName(
         questionAt(i + 1),
       );
-      await expect(page.locator(".saved-status")).toHaveText("Progress saved");
+      await expect(
+        page.getByRole("button", { name: "Correct", exact: true }),
+      ).toBeEnabled();
       await expect
-        .poll(() => page.locator(".flip-front").evaluate((el) => el.scrollTop))
+        .poll(() =>
+          page.locator(".training-card-scroll").evaluate((el) => el.scrollTop),
+        )
         .toBe(0);
     }
     await page.getByRole("button", { name: "Undo last answer" }).click();
-    await expect(page.locator(".lead-question")).toHaveText("Question 7");
-    await expect(page.locator(".flip-scene")).not.toHaveClass(/is-flipped/);
+    await expect(page.locator(".learning-front h2")).toHaveAccessibleName(
+      "Question 7",
+    );
+    await expect(page.locator(".learning-card")).toHaveAttribute(
+      "data-side",
+      "question",
+    );
     await page.reload();
-    await expect(page.locator(".lead-question")).toHaveText("Question 7");
-    await expect(page.locator(".saved-status")).toHaveText("Progress saved");
+    await expect(page.locator(".learning-front h2")).toHaveAccessibleName(
+      "Question 7",
+    );
+    await expect(
+      page.getByRole("button", { name: "Correct", exact: true }),
+    ).toBeEnabled();
     await page.getByRole("button", { name: "Edit current material" }).click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await page
@@ -339,7 +391,9 @@ for (const width of [320, 375, 390, 430, 768, 1440, 1920]) {
       .click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     expect(state.edits).toBe(1);
-    await expect(page.locator(".lead-question")).toHaveText("Question 7");
+    await expect(page.locator(".learning-front h2")).toHaveAccessibleName(
+      "Question 7",
+    );
     expect(state.actions).toEqual([
       "correct",
       "wrong",

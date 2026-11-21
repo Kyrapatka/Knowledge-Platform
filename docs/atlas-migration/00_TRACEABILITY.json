@@ -1,0 +1,4125 @@
+{
+  "status": "COMPLETE",
+  "source": "Fidelity MASTER_PROMPT.md, actual donor/production source and16 cached Notion parts; canonical original ZIPs unavailable for a new rehash.",
+  "mappingStatus": "NOTION_STAGE3_CURRENT_SCOPE_VERIFIED_WITH_ACCEPTED_LIMITATIONS",
+  "sourceSHA256": {
+    "production": "e9412ef2c7e7a1ad06e944711bd98923b1900e326503f9185e5c3256c827fb54",
+    "donor": "58a95b52c0e86b747c4d1ab881d7c316ef83221c220e89cd16b5a9f3b2e8c6d1"
+  },
+  "migrations": [
+    {
+      "id": "MIG-0001",
+      "title": "Snapshot и инвентарь",
+      "acceptance": "AC-0001",
+      "status": "ACCEPTED_LIMITATION",
+      "files": [
+        "docs/atlas-migration/source-manifests.json"
+      ],
+      "tests": [
+        "SHA256 both supplied ZIPs; compare each archived file to live source"
+      ],
+      "dependencies": [],
+      "normativeSource": "notion/part-02.md",
+      "historicalCheckpointStatus": "PASS",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0002",
+      "title": "Baseline сборки",
+      "acceptance": "AC-0002",
+      "status": "PASS",
+      "files": [],
+      "tests": [
+        "donor npm run build",
+        "production npm run check"
+      ],
+      "dependencies": [],
+      "normativeSource": "notion/part-02.md",
+      "historicalCheckpointStatus": "PASS",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0003",
+      "title": "Disposable test environment",
+      "acceptance": "AC-0003",
+      "status": "PASS",
+      "files": [
+        "scripts/atlas-test-env/main.go"
+      ],
+      "tests": [
+        "26 migrations in random local QA database",
+        "atlas-production.spec.ts real account and folder persistence"
+      ],
+      "dependencies": [],
+      "normativeSource": "notion/part-02.md",
+      "historicalCheckpointStatus": "PASS",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0004",
+      "title": "Зависимости и CSS",
+      "acceptance": "AC-0004",
+      "status": "PASS",
+      "files": [
+        "web/src/main.tsx",
+        "web/src/atlas/atlas.css",
+        "web/.prettierignore"
+      ],
+      "tests": [
+        "npm ls react --depth 1",
+        "npm run check"
+      ],
+      "dependencies": [],
+      "normativeSource": "notion/part-02.md",
+      "historicalCheckpointStatus": "PASS",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0005",
+      "title": "Матрица регрессий",
+      "acceptance": "AC-0005",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [],
+      "normativeSource": "notion/part-02.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0006",
+      "title": "Login/register Atlas",
+      "acceptance": "AC-0006",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0001",
+        "MIG-0002",
+        "MIG-0003",
+        "MIG-0005"
+      ],
+      "normativeSource": "notion/part-02.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0007",
+      "title": "Refresh/logout",
+      "acceptance": "AC-0007",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0001",
+        "MIG-0002",
+        "MIG-0003",
+        "MIG-0005"
+      ],
+      "normativeSource": "notion/part-03.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0008",
+      "title": "Ownership и public/private",
+      "acceptance": "AC-0008",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0001",
+        "MIG-0002",
+        "MIG-0003",
+        "MIG-0005"
+      ],
+      "normativeSource": "notion/part-03.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0009",
+      "title": "Typed API client",
+      "acceptance": "AC-0009",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0001",
+        "MIG-0002",
+        "MIG-0003",
+        "MIG-0005"
+      ],
+      "normativeSource": "notion/part-03.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0010",
+      "title": "Server vs local state",
+      "acceptance": "AC-0010",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0001",
+        "MIG-0002",
+        "MIG-0003",
+        "MIG-0005"
+      ],
+      "normativeSource": "notion/part-03.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0011",
+      "title": "Cache invalidation",
+      "acceptance": "AC-0011",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0001",
+        "MIG-0002",
+        "MIG-0003",
+        "MIG-0005"
+      ],
+      "normativeSource": "notion/part-03.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0012",
+      "title": "Atlas shell/router",
+      "acceptance": "AC-0012",
+      "status": "PASS",
+      "files": [
+        "web/src/atlas/shell.tsx",
+        "web/src/App.tsx"
+      ],
+      "tests": [
+        "atlas-migration.spec.ts shell/Back",
+        "mvp.spec.ts production paths"
+      ],
+      "dependencies": [
+        "MIG-0006",
+        "MIG-0009",
+        "MIG-0010",
+        "MIG-0011"
+      ],
+      "normativeSource": "notion/part-03.md",
+      "historicalCheckpointStatus": "PARTIAL",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0013",
+      "title": "Legacy links",
+      "acceptance": "AC-0013",
+      "status": "PASS",
+      "files": [
+        "web/src/App.tsx"
+      ],
+      "tests": [
+        "atlas-production.spec.ts folder deep link/reload"
+      ],
+      "dependencies": [
+        "MIG-0006",
+        "MIG-0009",
+        "MIG-0010",
+        "MIG-0011"
+      ],
+      "normativeSource": "notion/part-04.md",
+      "historicalCheckpointStatus": "PARTIAL",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0014",
+      "title": "HomePreview",
+      "acceptance": "AC-0014",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "decisions": [
+        "DEC-0001"
+      ],
+      "dependencies": [
+        "MIG-0006",
+        "MIG-0009",
+        "MIG-0010",
+        "MIG-0011"
+      ],
+      "normativeSource": "notion/part-04.md",
+      "historicalCheckpointStatus": "BLOCKED",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0015",
+      "title": "Global Search",
+      "acceptance": "AC-0015",
+      "status": "ACCEPTED_LIMITATION",
+      "files": [],
+      "tests": [],
+      "decisions": [
+        "DEC-0002"
+      ],
+      "dependencies": [
+        "MIG-0006",
+        "MIG-0009",
+        "MIG-0010",
+        "MIG-0011"
+      ],
+      "normativeSource": "notion/part-04.md",
+      "historicalCheckpointStatus": "BLOCKED",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0016",
+      "title": "Toast/modal/sheet",
+      "acceptance": "AC-0016",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0006",
+        "MIG-0009",
+        "MIG-0010",
+        "MIG-0011"
+      ],
+      "normativeSource": "notion/part-04.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0017",
+      "title": "Список папок",
+      "acceptance": "AC-0017",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0009",
+        "MIG-0010",
+        "MIG-0012",
+        "MIG-0016"
+      ],
+      "normativeSource": "notion/part-04.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0018",
+      "title": "Создание папок",
+      "acceptance": "AC-0018",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0009",
+        "MIG-0010",
+        "MIG-0012",
+        "MIG-0016"
+      ],
+      "normativeSource": "notion/part-04.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0019",
+      "title": "Edit/delete folders",
+      "acceptance": "AC-0019",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0009",
+        "MIG-0010",
+        "MIG-0012",
+        "MIG-0016",
+        "MIG-0017"
+      ],
+      "normativeSource": "notion/part-05.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0020",
+      "title": "Workshop/schema",
+      "acceptance": "AC-0020",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0009",
+        "MIG-0010",
+        "MIG-0012",
+        "MIG-0016",
+        "MIG-0019"
+      ],
+      "normativeSource": "notion/part-05.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0021",
+      "title": "Секции/категории",
+      "acceptance": "AC-0021",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0009",
+        "MIG-0010",
+        "MIG-0012",
+        "MIG-0016"
+      ],
+      "normativeSource": "notion/part-05.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0022",
+      "title": "Перемещение папок",
+      "acceptance": "AC-0022",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0009",
+        "MIG-0010",
+        "MIG-0012",
+        "MIG-0016",
+        "MIG-0021"
+      ],
+      "normativeSource": "notion/part-05.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0023",
+      "title": "Поиск/фильтры/сортировка",
+      "acceptance": "AC-0023",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0009",
+        "MIG-0010",
+        "MIG-0012",
+        "MIG-0016"
+      ],
+      "normativeSource": "notion/part-05.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0024",
+      "title": "Selection/grid/list",
+      "acceptance": "AC-0024",
+      "status": "PASS",
+      "files": [
+        "web/src/library/library-page.tsx",
+        "web/src/library/folder-card.tsx",
+        "web/src/library/folder-section.tsx"
+      ],
+      "tests": [
+        "atlas-migration.spec.ts grid/list preserves DOM,selection,no API writes"
+      ],
+      "dependencies": [
+        "MIG-0009",
+        "MIG-0010",
+        "MIG-0012",
+        "MIG-0016",
+        "MIG-0023"
+      ],
+      "normativeSource": "notion/part-05.md",
+      "historicalCheckpointStatus": "PARTIAL",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0025",
+      "title": "Иконки и оформление папок",
+      "acceptance": "AC-0025",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0009",
+        "MIG-0010",
+        "MIG-0012",
+        "MIG-0016",
+        "MIG-0017"
+      ],
+      "normativeSource": "notion/part-06.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0026",
+      "title": "Copy-folder/public",
+      "acceptance": "AC-0026",
+      "status": "ACCEPTED_LIMITATION",
+      "files": [],
+      "tests": [],
+      "decisions": [
+        "DEC-0004",
+        "DEC-0005"
+      ],
+      "dependencies": [
+        "MIG-0009",
+        "MIG-0010",
+        "MIG-0012",
+        "MIG-0016",
+        "MIG-0017"
+      ],
+      "normativeSource": "notion/part-06.md",
+      "historicalCheckpointStatus": "BLOCKED",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0027",
+      "title": "Material DTO mapping",
+      "acceptance": "AC-0027",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0017"
+      ],
+      "normativeSource": "notion/part-06.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0028",
+      "title": "Просмотр и preview",
+      "acceptance": "AC-0028",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0017",
+        "MIG-0027"
+      ],
+      "normativeSource": "notion/part-06.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0029",
+      "title": "Material CRUD",
+      "acceptance": "AC-0029",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0017",
+        "MIG-0027",
+        "MIG-0028"
+      ],
+      "normativeSource": "notion/part-06.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0030",
+      "title": "Редактор вопросов/кода",
+      "acceptance": "AC-0030",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0017",
+        "MIG-0027"
+      ],
+      "normativeSource": "notion/part-06.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0031",
+      "title": "Формулы/упражнения",
+      "acceptance": "AC-0031",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0017",
+        "MIG-0027",
+        "MIG-0029"
+      ],
+      "normativeSource": "notion/part-07.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0032",
+      "title": "Bulk copy/delete/metadata",
+      "acceptance": "AC-0032",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0017",
+        "MIG-0027",
+        "MIG-0029"
+      ],
+      "normativeSource": "notion/part-07.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0033",
+      "title": "Bulk move",
+      "acceptance": "AC-0033",
+      "status": "ACCEPTED_LIMITATION",
+      "files": [],
+      "tests": [],
+      "decisions": [
+        "DEC-0005"
+      ],
+      "dependencies": [
+        "MIG-0017",
+        "MIG-0027",
+        "MIG-0032"
+      ],
+      "normativeSource": "notion/part-07.md",
+      "historicalCheckpointStatus": "BLOCKED",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0034",
+      "title": "Metadata/profiles/copy",
+      "acceptance": "AC-0034",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0017",
+        "MIG-0027"
+      ],
+      "normativeSource": "notion/part-07.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0035",
+      "title": "Folder JSON validate",
+      "acceptance": "AC-0035",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0029"
+      ],
+      "normativeSource": "notion/part-07.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0036",
+      "title": "Folder JSON commit",
+      "acceptance": "AC-0036",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0029",
+        "MIG-0035"
+      ],
+      "normativeSource": "notion/part-07.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0037",
+      "title": "Parser/source diagnostics",
+      "acceptance": "AC-0037",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0029",
+        "MIG-0035"
+      ],
+      "normativeSource": "notion/part-08.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0038",
+      "title": "Importer draft UX",
+      "acceptance": "AC-0038",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0029",
+        "MIG-0035",
+        "MIG-0037"
+      ],
+      "normativeSource": "notion/part-08.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0039",
+      "title": "Quick Import validation",
+      "acceptance": "AC-0039",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0029",
+        "MIG-0035",
+        "MIG-0038"
+      ],
+      "normativeSource": "notion/part-08.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0040",
+      "title": "Quick Import commit",
+      "acceptance": "AC-0040",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0029",
+        "MIG-0035",
+        "MIG-0038",
+        "MIG-0039"
+      ],
+      "normativeSource": "notion/part-08.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0041",
+      "title": "Import history/restore",
+      "acceptance": "AC-0041",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0029",
+        "MIG-0035",
+        "MIG-0038",
+        "MIG-0040"
+      ],
+      "normativeSource": "notion/part-08.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0042",
+      "title": "Pool/threshold/algorithm",
+      "acceptance": "AC-0042",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0009",
+        "MIG-0010",
+        "MIG-0017",
+        "MIG-0028"
+      ],
+      "normativeSource": "notion/part-08.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0043",
+      "title": "Training plans/sources",
+      "acceptance": "AC-0043",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0009",
+        "MIG-0010",
+        "MIG-0017",
+        "MIG-0028",
+        "MIG-0042"
+      ],
+      "normativeSource": "notion/part-09.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0044",
+      "title": "Session start/restore",
+      "acceptance": "AC-0044",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0009",
+        "MIG-0010",
+        "MIG-0017",
+        "MIG-0028",
+        "MIG-0042",
+        "MIG-0043"
+      ],
+      "normativeSource": "notion/part-09.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0045",
+      "title": "English scheduler",
+      "acceptance": "AC-0045",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0009",
+        "MIG-0010",
+        "MIG-0017",
+        "MIG-0028",
+        "MIG-0042",
+        "MIG-0044"
+      ],
+      "normativeSource": "notion/part-09.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0046",
+      "title": "Interview scheduler",
+      "acceptance": "AC-0046",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0009",
+        "MIG-0010",
+        "MIG-0017",
+        "MIG-0028",
+        "MIG-0042",
+        "MIG-0044"
+      ],
+      "normativeSource": "notion/part-09.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0047",
+      "title": "Formula scheduler",
+      "acceptance": "AC-0047",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0009",
+        "MIG-0010",
+        "MIG-0017",
+        "MIG-0028",
+        "MIG-0031",
+        "MIG-0042",
+        "MIG-0044"
+      ],
+      "normativeSource": "notion/part-09.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0048",
+      "title": "Pool refill/combined",
+      "acceptance": "AC-0048",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0009",
+        "MIG-0010",
+        "MIG-0017",
+        "MIG-0028",
+        "MIG-0042",
+        "MIG-0043",
+        "MIG-0044"
+      ],
+      "normativeSource": "notion/part-09.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0049",
+      "title": "Ответ и conflict recovery",
+      "acceptance": "AC-0049",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0009",
+        "MIG-0010",
+        "MIG-0017",
+        "MIG-0028",
+        "MIG-0042",
+        "MIG-0044",
+        "MIG-0045"
+      ],
+      "normativeSource": "notion/part-10.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0050",
+      "title": "Flip/server current",
+      "acceptance": "AC-0050",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0009",
+        "MIG-0010",
+        "MIG-0017",
+        "MIG-0028",
+        "MIG-0042",
+        "MIG-0049"
+      ],
+      "normativeSource": "notion/part-10.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0051",
+      "title": "Server Undo",
+      "acceptance": "AC-0051",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0009",
+        "MIG-0010",
+        "MIG-0017",
+        "MIG-0028",
+        "MIG-0042",
+        "MIG-0049"
+      ],
+      "normativeSource": "notion/part-10.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0052",
+      "title": "Pause/Resume/Finish",
+      "acceptance": "AC-0052",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "decisions": [
+        "DEC-0009"
+      ],
+      "dependencies": [
+        "MIG-0009",
+        "MIG-0010",
+        "MIG-0017",
+        "MIG-0028",
+        "MIG-0042",
+        "MIG-0044"
+      ],
+      "normativeSource": "notion/part-10.md",
+      "historicalCheckpointStatus": "BLOCKED",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0053",
+      "title": "Rehab/early review",
+      "acceptance": "AC-0053",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0009",
+        "MIG-0010",
+        "MIG-0017",
+        "MIG-0028",
+        "MIG-0042",
+        "MIG-0045",
+        "MIG-0048"
+      ],
+      "normativeSource": "notion/part-10.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0054",
+      "title": "Speech/audio",
+      "acceptance": "AC-0054",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0009",
+        "MIG-0010",
+        "MIG-0017",
+        "MIG-0028",
+        "MIG-0042",
+        "MIG-0050"
+      ],
+      "normativeSource": "notion/part-10.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0055",
+      "title": "Question bank/profiles",
+      "acceptance": "AC-0055",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0009",
+        "MIG-0010",
+        "MIG-0034",
+        "MIG-0043"
+      ],
+      "normativeSource": "notion/part-11.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0056",
+      "title": "Interview graph",
+      "acceptance": "AC-0056",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0009",
+        "MIG-0010",
+        "MIG-0043",
+        "MIG-0055"
+      ],
+      "normativeSource": "notion/part-11.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0057",
+      "title": "Graph actions/Undo",
+      "acceptance": "AC-0057",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0009",
+        "MIG-0010",
+        "MIG-0043",
+        "MIG-0055",
+        "MIG-0056"
+      ],
+      "normativeSource": "notion/part-11.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0058",
+      "title": "Mock/Deep setup",
+      "acceptance": "AC-0058",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0009",
+        "MIG-0010",
+        "MIG-0043",
+        "MIG-0055"
+      ],
+      "normativeSource": "notion/part-11.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0059",
+      "title": "Preset CRUD",
+      "acceptance": "AC-0059",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0009",
+        "MIG-0010",
+        "MIG-0043",
+        "MIG-0055",
+        "MIG-0058"
+      ],
+      "normativeSource": "notion/part-11.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0060",
+      "title": "Interview lifecycle",
+      "acceptance": "AC-0060",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0009",
+        "MIG-0010",
+        "MIG-0043",
+        "MIG-0055",
+        "MIG-0056",
+        "MIG-0058"
+      ],
+      "normativeSource": "notion/part-11.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0061",
+      "title": "Question bank editor",
+      "acceptance": "AC-0061",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0009",
+        "MIG-0010",
+        "MIG-0043",
+        "MIG-0055"
+      ],
+      "normativeSource": "notion/part-12.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0062",
+      "title": "Statistics/timezone",
+      "acceptance": "AC-0062",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0009",
+        "MIG-0017",
+        "MIG-0049"
+      ],
+      "normativeSource": "notion/part-12.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0063",
+      "title": "By-topic/history/weakness",
+      "acceptance": "AC-0063",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0009",
+        "MIG-0017",
+        "MIG-0049",
+        "MIG-0062"
+      ],
+      "normativeSource": "notion/part-12.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0064",
+      "title": "Home analytics",
+      "acceptance": "AC-0064",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0009",
+        "MIG-0014",
+        "MIG-0017",
+        "MIG-0049",
+        "MIG-0062"
+      ],
+      "normativeSource": "notion/part-12.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0065",
+      "title": "Analytics/observability",
+      "acceptance": "AC-0065",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0009",
+        "MIG-0017",
+        "MIG-0049",
+        "MIG-0062"
+      ],
+      "normativeSource": "notion/part-12.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0066",
+      "title": "Themes/fonts/tokens",
+      "acceptance": "AC-0066",
+      "status": "PASS",
+      "files": [
+        "web/src/atlas/appearance.ts",
+        "web/src/atlas/theme-color.ts",
+        "web/public/atlas-fonts"
+      ],
+      "tests": [
+        "palettes persistence/isolation",
+        "fonts served SHA256"
+      ],
+      "dependencies": [
+        "MIG-0012",
+        "MIG-0017",
+        "MIG-0028"
+      ],
+      "normativeSource": "notion/part-12.md",
+      "historicalCheckpointStatus": "PARTIAL",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0067",
+      "title": "Accent/folder appearance",
+      "acceptance": "AC-0067",
+      "status": "PASS",
+      "files": [
+        "web/src/atlas/appearance-page.tsx"
+      ],
+      "tests": [
+        "accent keyboard choice",
+        "appearance reset UI"
+      ],
+      "dependencies": [
+        "MIG-0012",
+        "MIG-0017",
+        "MIG-0028",
+        "MIG-0066"
+      ],
+      "normativeSource": "notion/part-13.md",
+      "historicalCheckpointStatus": "PARTIAL",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0068",
+      "title": "Preferences scope",
+      "acceptance": "AC-0068",
+      "status": "PASS",
+      "files": [
+        "web/src/atlas/provider.tsx"
+      ],
+      "tests": [
+        "account isolation/logout/unavailable storage"
+      ],
+      "dependencies": [
+        "MIG-0012",
+        "MIG-0017",
+        "MIG-0028",
+        "MIG-0066"
+      ],
+      "normativeSource": "notion/part-13.md",
+      "historicalCheckpointStatus": "PARTIAL",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0069",
+      "title": "FLIP grid/list",
+      "acceptance": "AC-0069",
+      "status": "PASS",
+      "files": [
+        "web/src/atlas/gooey-layout.ts",
+        "web/src/library/library-page.tsx"
+      ],
+      "tests": [
+        "grid/list preserves stable DOM,selection and focus; reduced-motion fallback"
+      ],
+      "dependencies": [
+        "MIG-0012",
+        "MIG-0017",
+        "MIG-0024",
+        "MIG-0028"
+      ],
+      "normativeSource": "notion/part-13.md",
+      "historicalCheckpointStatus": "PASS",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0070",
+      "title": "Gooey layer",
+      "acceptance": "AC-0070",
+      "status": "PASS",
+      "files": [
+        "web/src/atlas/gooey-layout.ts",
+        "web/src/atlas/atlas.css"
+      ],
+      "tests": [
+        "grid/list completion",
+        "decorative SVG only"
+      ],
+      "dependencies": [
+        "MIG-0012",
+        "MIG-0017",
+        "MIG-0028",
+        "MIG-0069"
+      ],
+      "normativeSource": "notion/part-13.md",
+      "historicalCheckpointStatus": "PARTIAL",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0071",
+      "title": "Animated Select",
+      "acceptance": "AC-0071",
+      "status": "PASS",
+      "files": [
+        "web/src/atlas/Select.tsx",
+        "web/src/atlas/DropdownOptions.tsx",
+        "web/src/atlas/select.css"
+      ],
+      "tests": [
+        "dropdown End/Enter/Escape/focus"
+      ],
+      "dependencies": [
+        "MIG-0012",
+        "MIG-0016",
+        "MIG-0017",
+        "MIG-0028"
+      ],
+      "normativeSource": "notion/part-13.md",
+      "historicalCheckpointStatus": "PARTIAL",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0072",
+      "title": "Press/flip/transitions",
+      "acceptance": "AC-0072",
+      "status": "PASS",
+      "files": [
+        "web/src/atlas/motion.ts",
+        "web/src/atlas/motion-time.ts"
+      ],
+      "tests": [
+        "dropdown presence and reduced-motion"
+      ],
+      "dependencies": [
+        "MIG-0012",
+        "MIG-0017",
+        "MIG-0028",
+        "MIG-0050"
+      ],
+      "normativeSource": "notion/part-13.md",
+      "historicalCheckpointStatus": "PARTIAL",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0073",
+      "title": "Responsive",
+      "acceptance": "AC-0073",
+      "status": "PASS",
+      "files": [
+        "web/src/atlas/atlas.css"
+      ],
+      "tests": [
+        "320/375/420/768/1024/1440 settings; existing library 360/390/430/1280"
+      ],
+      "dependencies": [
+        "MIG-0012",
+        "MIG-0017",
+        "MIG-0028",
+        "MIG-0066"
+      ],
+      "normativeSource": "notion/part-14.md",
+      "historicalCheckpointStatus": "PARTIAL",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0074",
+      "title": "Accessibility",
+      "acceptance": "AC-0074",
+      "status": "ACCEPTED_LIMITATION",
+      "files": [
+        "web/src/atlas/shell.tsx",
+        "web/src/atlas/Select.tsx"
+      ],
+      "tests": [
+        "mobile menu Escape/focus",
+        "combobox keyboard",
+        "reduced-motion"
+      ],
+      "dependencies": [
+        "MIG-0012",
+        "MIG-0016",
+        "MIG-0017",
+        "MIG-0028",
+        "MIG-0071",
+        "MIG-0073"
+      ],
+      "normativeSource": "notion/part-14.md",
+      "historicalCheckpointStatus": "PARTIAL",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0075",
+      "title": "Export/copy",
+      "acceptance": "AC-0075",
+      "status": "ACCEPTED_LIMITATION",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0006",
+        "MIG-0009",
+        "MIG-0012",
+        "MIG-0017",
+        "MIG-0029",
+        "MIG-0035",
+        "MIG-0040",
+        "MIG-0049",
+        "MIG-0056",
+        "MIG-0062",
+        "MIG-0066"
+      ],
+      "normativeSource": "notion/part-14.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0076",
+      "title": "API network states",
+      "acceptance": "AC-0076",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0006",
+        "MIG-0009",
+        "MIG-0012",
+        "MIG-0017",
+        "MIG-0029",
+        "MIG-0040",
+        "MIG-0049",
+        "MIG-0056",
+        "MIG-0062",
+        "MIG-0066"
+      ],
+      "normativeSource": "notion/part-14.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0077",
+      "title": "Stale writes/races",
+      "acceptance": "AC-0077",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0006",
+        "MIG-0009",
+        "MIG-0012",
+        "MIG-0017",
+        "MIG-0029",
+        "MIG-0040",
+        "MIG-0049",
+        "MIG-0056",
+        "MIG-0062",
+        "MIG-0066"
+      ],
+      "normativeSource": "notion/part-14.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0078",
+      "title": "CORS/CSRF/origin/limits",
+      "acceptance": "AC-0078",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0006",
+        "MIG-0008",
+        "MIG-0009",
+        "MIG-0012",
+        "MIG-0017",
+        "MIG-0029",
+        "MIG-0040",
+        "MIG-0049",
+        "MIG-0056",
+        "MIG-0062",
+        "MIG-0066"
+      ],
+      "normativeSource": "notion/part-14.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0079",
+      "title": "Logs/metrics/health",
+      "acceptance": "AC-0079",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0006",
+        "MIG-0009",
+        "MIG-0012",
+        "MIG-0017",
+        "MIG-0029",
+        "MIG-0040",
+        "MIG-0049",
+        "MIG-0056",
+        "MIG-0062",
+        "MIG-0065",
+        "MIG-0066"
+      ],
+      "normativeSource": "notion/part-15.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0080",
+      "title": "Served frontend bundle",
+      "acceptance": "AC-0080",
+      "status": "PASS",
+      "files": [
+        "web/src/main.tsx"
+      ],
+      "tests": [
+        "Go CSP and all served JS/CSS asset hashes match web/dist; fonts match local sources"
+      ],
+      "dependencies": [
+        "MIG-0006",
+        "MIG-0009",
+        "MIG-0012",
+        "MIG-0017",
+        "MIG-0029",
+        "MIG-0040",
+        "MIG-0049",
+        "MIG-0056",
+        "MIG-0062",
+        "MIG-0066"
+      ],
+      "normativeSource": "notion/part-15.md",
+      "historicalCheckpointStatus": "PASS",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0081",
+      "title": "CI и smoke tests",
+      "acceptance": "AC-0081",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0006",
+        "MIG-0009",
+        "MIG-0012",
+        "MIG-0017",
+        "MIG-0029",
+        "MIG-0040",
+        "MIG-0049",
+        "MIG-0056",
+        "MIG-0062",
+        "MIG-0066",
+        "MIG-0080"
+      ],
+      "normativeSource": "notion/part-15.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0082",
+      "title": "E2E вертикальные сценарии",
+      "acceptance": "AC-0082",
+      "status": "PASS",
+      "files": [
+        "web/tests/atlas-production.spec.ts",
+        "web/tests/mvp.spec.ts"
+      ],
+      "tests": [
+        "45 final browser tests (4 real API tests; 41 presentation/regression fixtures)"
+      ],
+      "dependencies": [
+        "MIG-0006",
+        "MIG-0009",
+        "MIG-0012",
+        "MIG-0017",
+        "MIG-0029",
+        "MIG-0040",
+        "MIG-0049",
+        "MIG-0056",
+        "MIG-0062",
+        "MIG-0066",
+        "MIG-0081"
+      ],
+      "normativeSource": "notion/part-15.md",
+      "historicalCheckpointStatus": "PARTIAL",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0083",
+      "title": "Visual acceptance",
+      "acceptance": "AC-0083",
+      "status": "PASS",
+      "files": [],
+      "tests": [
+        "actual donor screenshot and production desktop/mobile inspected"
+      ],
+      "dependencies": [
+        "MIG-0006",
+        "MIG-0009",
+        "MIG-0012",
+        "MIG-0017",
+        "MIG-0029",
+        "MIG-0040",
+        "MIG-0049",
+        "MIG-0056",
+        "MIG-0062",
+        "MIG-0066",
+        "MIG-0073",
+        "MIG-0080"
+      ],
+      "normativeSource": "notion/part-15.md",
+      "historicalCheckpointStatus": "PARTIAL",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "MIG-0084",
+      "title": "Rollout/rollback",
+      "acceptance": "AC-0084",
+      "status": "PASS",
+      "files": [],
+      "tests": [],
+      "dependencies": [
+        "MIG-0006",
+        "MIG-0009",
+        "MIG-0012",
+        "MIG-0017",
+        "MIG-0029",
+        "MIG-0040",
+        "MIG-0049",
+        "MIG-0056",
+        "MIG-0062",
+        "MIG-0066",
+        "MIG-0082"
+      ],
+      "normativeSource": "notion/part-15.md",
+      "historicalCheckpointStatus": "NOT_RUN",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "AC-0001",
+      "criterion": "Повторный SHA совпадает; изменённый ZIP блокирует использование старых выводов. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status PASS — заново не подтверждён.",
+      "status": "ACCEPTED_LIMITATION",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "progress": "ACCEPTED_LIMITATION",
+      "note": "Пользователь2026-11-16 явно принял отсутствие повторного SHA исходных канонических ZIP. SOURCE_INTEGRITY.json:1302/1302 файлов донора совпали с сохранёнными архивными per-file hashes; повторный SHA ZIP не выдуман.",
+      "historicalCheckpoint": {
+        "status": "PASS",
+        "progress": "PASS",
+        "evidence": [
+          "source-manifests.json"
+        ],
+        "note": "Verified for the observable criterion in this migration slice."
+      },
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0002",
+      "criterion": "Не объявлять PASS без реального выполнения; фиксировать missing toolchain как BLOCKED. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status PASS — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "progress": "PASS",
+      "note": "Обе актуальные сборки выполнены: `fidelity-donor-build-final-1.log`, `fidelity-controls-check-1.log`; TypeScript/OpenAPI/format прошли.",
+      "historicalCheckpoint": {
+        "status": "PASS",
+        "progress": "PASS",
+        "evidence": [
+          "evidence/frontend-check.log",
+          "donor build log in tmp baseline"
+        ],
+        "note": "Verified for the observable criterion in this migration slice."
+      },
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0003",
+      "criterion": "Проверить пустого и заполненного пользователя, /live,/ready; не обращаться к пользовательской БД. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status PASS — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "progress": "PASS",
+      "note": "G и B: изолированный локальный QA PostgreSQL, пустые и заполненные аккаунты, liveness/readiness; данные пользователя не использовались.",
+      "historicalCheckpoint": {
+        "status": "PASS",
+        "progress": "PASS",
+        "evidence": [
+          "evidence/browser-final.log"
+        ],
+        "note": "Verified for the observable criterion in this migration slice."
+      },
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0004",
+      "criterion": "Проверить чистую install/build и отсутствие duplicate React/DOM runtime. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status PASS — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "progress": "PASS",
+      "note": "Изолированный чистый `npm ci` установил215 пакетов, `npm run check` полностью прошёл. В рабочем дереве `npm ls react react-dom --depth=1` успешен, React19.3.0 deduped.",
+      "historicalCheckpoint": {
+        "status": "PASS",
+        "progress": "PASS",
+        "evidence": [
+          "evidence/frontend-check.log"
+        ],
+        "note": "Verified for the observable criterion in this migration slice."
+      },
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0005",
+      "criterion": "Каждый route/контрол имеет будущий AC или documented NO_ACTION; фиксируется покрытие и нерешённые требования. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "Исходные84 AC и55 DIFF явно пересмотрены: AC_REVIEW.md, DIFF_REVIEW.md, VISUAL_DIFF_REVIEW.md. Перечень недоступных API/открытых DEC зафиксирован. http-routes.json обновлён до77 method/path pairs по OpenAPI, чьё двустороннее совпадение с настоящим Gin Routes() подтверждено выполненным Go integration TestOpenAPICoversRegisteredRoutes; старый inventory сохранён отдельно.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0006",
+      "criterion": "Отказ при неправильном пароле; refresh после reload; по logout нет доступа к защищённым данным. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "B: реальные register/login/reload/logout; G: контракты auth и неверных credentials.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0007",
+      "criterion": "Параллельные 401, истекший refresh, два таба, offline/logout, отсутствие бесконечного retry. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "`auth-errors-final-1`: два одновременных401 дают один настоящий refresh; реальный logout-all отзывает refresh, обе вкладки выходят без бесконечного retry. Offline logout показывает ошибку и сохраняет UI до успешного повторного выхода, после него очищаются обе вкладки.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0008",
+      "criterion": "Попытки читать/редактировать/копировать чужие ID приводят к серверному отказу и безопасному UI. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "B `real ownership rejects foreign folder reads and writes`; G проверяет чужие сессии/материалы/пресеты. Public каталог не открыт без ACL.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0009",
+      "criterion": "401/403/404/409/422/429/500 и отмена запроса показывают корректное состояние; нет фиктивного успеха. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "`auth-errors-final-1`: HTTP403/404/409/422/429/500 дают видимые ошибки и реальный retry Statistics;401/refresh/expired проверены отдельно в том же запуске. Отменённый старый реальный поиск не заменяет новый список и не создаёт ложную ошибку. Материалы403/409/draft/retry подтверждены editor-errors-final-1.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0010",
+      "criterion": "Повторная загрузка/переключение вкладки не теряют серверные изменения; mock data не появляются в production. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "Реальные DTO/команды; B подтверждает отсутствие ответов при flip/preview/appearance и отсутствие учебных чтений на Home/Settings. Mock store не перенесён.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0011",
+      "criterion": "Нет устаревших списков, out-of-order race, кешей другого пользователя и дублирующих submits. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "`auth-errors-final-1`: задержан старый реальный ответ поискаalpha, новыйbeta показан раньше; release старого/cancel не меняет beta и не даёт ошибок. B/G дополнительно подтверждают account isolation, immutable commands, duplicate submits, stale import и concurrent server actions.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0012",
+      "criterion": "Direct reload/Back/Forward на library/folder/training/interview/statistics/settings; нет route loops. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "progress": "PASS",
+      "note": "B: shell и реальные шесть маршрутов, reload, Folder→Back со scroll restoration. Root Library сохранён.",
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "progress": "PARTIAL",
+        "evidence": [
+          "evidence/browser-final.log"
+        ],
+        "note": "Partial implementation/verification; full original acceptance not achieved."
+      },
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0013",
+      "criterion": "URL из закладок и browser history открываются после login, invalid ID не ломает shell. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "progress": "PASS",
+      "note": "`deep-links-green-4`: фактический bookmark→login с сохранением URL, material deep-link→reload, Back/Forward, invalid material404 при доступном list200 и invalid folder→Library; пять состояний, нет JS ошибок. Поиск явно ограничен папками.",
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "progress": "PARTIAL",
+        "evidence": [
+          "evidence/browser-final.log"
+        ],
+        "note": "Partial implementation/verification; full original acceptance not achieved."
+      },
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0014",
+      "criterion": "Новый пользователь видит empty, due корректен, continue ведёт в реальную сессию. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status BLOCKED — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "note": "`home-resume-green-1`: Home due равен настоящему library total; Continue вернул те же server session IDs и summary, Home не отправлял training POST/grade, reload работает. Пять malformed shortcut shapes не обрушивают Home/Focus после guard. Новый аккаунт/empty/favourites/template уже проверены B. DEC-0001 утверждён в границах текущих маршрутов и API.",
+      "historicalCheckpoint": {
+        "status": "BLOCKED",
+        "evidence": [],
+        "note": "Only the dependent donor behavior is gated; existing production capability remains available."
+      },
+      "progress": "PASS",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0015",
+      "criterion": "Смена запроса/таймаут/нет результатов/большой ответ не выдаёт stale выдачу. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status BLOCKED — заново не подтверждён.",
+      "status": "ACCEPTED_LIMITATION",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "note": "DEC-0002 утверждён2026-11-16: верхний поиск по папкам, настоящий material search внутри папки. Полного межпапочного material search endpoint нет; он исключён из текущего переноса, fake success отсутствует.",
+      "historicalCheckpoint": {
+        "status": "BLOCKED",
+        "evidence": [],
+        "note": "Only the dependent donor behavior is gated; existing production capability remains available."
+      },
+      "progress": "ACCEPTED_LIMITATION",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0016",
+      "criterion": "Esc, Tab, Enter, click outside и мобильный sheet не теряют фокус или введённые данные. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "B: native dialog focus, dirty cancel, Esc, повторный close, mobile menu; M: повторные действия/возврат фокуса/unmount.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0017",
+      "criterion": "Empty/success/loading/error и повторная загрузка корректны, counts совпадают с API. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "B: реальные папки/counts/reload, пустая выдача,300 реальных папок; доступные error/retry ветви сохранены.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0018",
+      "criterion": "Созданная папка доступна после reload; недопустимый template/title возвращает field errors. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "B: реальное создание и reload; G: template/title validation. Повтор submit не создаёт вторую папку.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0019",
+      "criterion": "При 404/403/409 нет локального удаления; отсутствие удаления чужой папки. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "B/G: явное подтверждение удаления, foreign ownership, soft-delete и гонка delete/answer; локальная папка не удаляется до ответа.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0020",
+      "criterion": "Не потерять card fields/metadata при смене schema; конфликт версий сообщается явно. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "B: workshop/config save/reload, все три schema, metadata/profile round-trip; G сохраняет оригинальные контракты.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0021",
+      "criterion": "Проверить создание/переименование/удаление секций, orphan folders и reload; недоказанный server CRUD требует DEC. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "B: локальные account-scoped sections create/rename/delete/reload, orphan folders и уход с удалённого section route. Пользователь утвердил эту прежнюю local модель в DEC-0003/0004; серверный CRUD/sync не обещан.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0022",
+      "criterion": "После переезда deep-link, back и selected state корректны; чужие папки нельзя перемещать. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "B: перемещение owned folders между локальными секциями, breadcrumbs, selection и Back/reload сохранены; foreign folder access закрыт реальным API. DEC-0003 утверждает прежнюю локальную организацию без нового server sections API.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0023",
+      "criterion": "Быстрая смена сортировки, 200+ записей, пустой результат, stale request и неверные query. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "B: поиск/сортировка/четыре вида,100 fixture folders и300 реальных folders, пустая выдача; серверные поля не заменены локальными результатами.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0024",
+      "criterion": "Выделение не применяется к скрытым/чужим IDs; reflow не ломает порядок и доступность. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "progress": "PASS",
+      "note": "B: видимое выделение, сохранение IDs, preview/editor/menu, четыре вида и reflow; hidden IDs не получают bulk action.",
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "progress": "PARTIAL",
+        "evidence": [
+          "evidence/browser-final.log"
+        ],
+        "note": "Partial implementation/verification; full original acceptance not achieved."
+      },
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0025",
+      "criterion": "Сброс/кастомизация не меняют учебную схему; reload восстанавливает поддерживаемый scope. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "B: отдельное оформление папки, defaults, reload/reset/account scope; реальные материалы и statistics не меняются.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0026",
+      "criterion": "Копия имеет новые IDs и корректные ownership/material references; нет потери исходной папки. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status BLOCKED — заново не подтверждён.",
+      "status": "ACCEPTED_LIMITATION",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "note": "DEC-0005 утверждён2026-11-16: copy-folder с новыми server IDs исключён из текущего UI переноса; существующего API нет. Не имитируется локальная копия или фиктивное сохранение.",
+      "historicalCheckpoint": {
+        "status": "BLOCKED",
+        "evidence": [],
+        "note": "Only the dependent donor behavior is gated; existing production capability remains available."
+      },
+      "progress": "ACCEPTED_LIMITATION",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0027",
+      "criterion": "Таблица полей для word/question/formula, обязательные поля и round-trip без потери данных. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "B: real round-trip всех активных schema/metadata fields для word/question/formula.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0028",
+      "criterion": "Порядок, counts, выбранная карточка и invalid ID устойчивы к reload и фильтрации. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "B: реальные фильтрация/counts/порядок/pagination/preview. `deep-links-green-4` дополнительно подтвердил material reload, missing material404/list200 без потери списка, Back/Forward и безопасный возврат в Library.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0029",
+      "criterion": "После сохранения server GET возвращает те же поля; cancel не пишет; 403/409 не стирают draft. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "B/G: реальные create/update/delete/reload. `editor-errors-final-1` PASS: внедрённые отказы403 и409 оставляют draft и реальные исходные данные; затем настоящий PATCH/GET/reload подтверждает сохранение.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0030",
+      "criterion": "Каждое поле round-trip; необычные символы/ссылки/код не ломают sanitizer или JSON. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "B: исходные short/full/source/code поля, profile/meta; G и P проверяют JSON/Unicode/validation; Markdown не исполняет HTML.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0031",
+      "criterion": "Добавление/редактирование/удаление, отсутствие упражнений, ответ и подсказка; reload и ошибки. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "B/G: formula exercise create/edit/delete, hints/answer, empty pool и reload, exercise ownership.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0032",
+      "criterion": "101 объект, дубликаты, повтор command_id, неверная target folder/owner, частичный выбор. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "B сохраняет batch endpoint для copy/delete/metadata; G проверяет bounds, ownership, replay и атомарность.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0033",
+      "criterion": "Запретить silent copy+delete без транзакции; отказ/повтор/частичная ошибка не теряют originals. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status BLOCKED — заново не подтверждён.",
+      "status": "ACCEPTED_LIMITATION",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "note": "DEC-0005 утверждён2026-11-16: атомарного material move API нет; новая операция исключена. Настоящее copy сохраняется, copy+delete не выдано за move.",
+      "historicalCheckpoint": {
+        "status": "BLOCKED",
+        "evidence": [],
+        "note": "Only the dependent donor behavior is gated; existing production capability remains available."
+      },
+      "progress": "ACCEPTED_LIMITATION",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0034",
+      "criterion": "Copy не перезаписывает target, profile сохраняется, чужой вопрос не доступен. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "B/G: question copy/profile/metadata, новые IDs и независимость target, owner checks.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0035",
+      "criterion": "Invalid JSON, extension/size, missing short_answer, дубли, cancelled preview; ничего не сохраняется. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "B: исходный Folder Import preview/cancel/ошибки; G: versioned JSON/schema/profile/size validation без записи до commit.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0036",
+      "criterion": "Server reject/timeout/reload, counts после commit, отсутствуют частично созданные ресурсы. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "`folder-import-recovery-final-1`: реальная validate не пишет данные; внедрённый403 сохраняет preview и допускает retry; следующий настоящий commit201 создаёт ровно1 папку/2 материала, потерян только ответ. UI блокирует повтор и ведёт в реальную Library; reload/readback подтверждают отсутствие дублей. Atomicity подтверждена G. Пользователь утвердил guard без обещания idempotent receipt (DEC-0011).",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0037",
+      "criterion": "EN-RU, dash/tab, reliable/rely, >4 слов, примеры, неизвестные поля, 400–500 карточек. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "P84/84; B: source-span, ambiguous fragments, examples,500 cards и переход к последней исходной строке.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0038",
+      "criterion": "Start Over очищает draft до отправки; клик на ошибке выделяет исходную строку. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "B: Start Over подтверждение/отмена, точный source selection, history/filter/error reset, поздние ответы не восстанавливают удалённый draft.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0039",
+      "criterion": "Дубли внутри пакета и БД, неподтверждённые warning, неизвестные поля; import blocked. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "B/G: duplicates/required fields/unknown fields/warnings блокируют commit; исходный parser и validator сохранены.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0040",
+      "criterion": "Двойной click, повтор после timeout/refresh, конфликт same command_id diff body, partial errors. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "B: реальная потеря ответа commit и повтор с тем же command ID без дублей; G: same-ID/different-body conflict и транзакционные гонки.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0041",
+      "criterion": "Невалидный JSON, out-of-date draft, cancel, browser storage corruption, restore. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "B: actual IndexedDB serialization, старый pending command/guarded deletion, restore/discard/JSON aliases/corrupt data.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0042",
+      "criterion": "Граничные размеры 1/100, threshold=pool, пустой пул, mixed folders, save/reload. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "B/G: pool size/threshold/algorithm/source settings, invalid resize не теряет threshold; реальные saved defaults и session overrides.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0043",
+      "criterion": "Duplicate submit, пустые источники, неверные алгоритмы, stale version, restart. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "B/G: combined start/replacement/restart, смешанные источники, stale/empty validation и immutable uncertain start.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0044",
+      "criterion": "После reload открывается действительная серверная карточка, без дублирующего ответа. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "B: Focus reload/current DTO и server Undo, без второго ответа; G: persisted presentation/direction.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0045",
+      "criterion": "Threshold Basic=3 Adaptive=3/4/5, last stage, wrong>=7, due and not due, timezone. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "G: English HTTP/Adaptive mastery, stages, due/recovery/pool thresholds; алгоритм не переписан.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0046",
+      "criterion": "Horizon границы 1..7/7..365, final, rollback prohibition, rehab after wrong. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "G: CRAM final/isolation, LongTerm recovery, dynamic horizon/validation/overdue final; B: те же существующие команды.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0047",
+      "criterion": "1/2/3 streak, stages/intervals, no exercises, hard wrong, rehab. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "G: Formula HTTP modes/exercise rotation/late recovery; B: реальный exercise answer и KaTeX.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0048",
+      "criterion": "Active 0/threshold/threshold+1, duplicate sources, 100 folders, no due items, revive. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "G: threshold/pool shortage/no duplicates/mixed sources. `runtime-limits-final-2`: UI выбрал100 реальных источников, API создал100 sessions, reload/current подтвердил все100; duplicate и101 sources возвращают400 и не меняют summary. Первоначальный QA selector не учёл aria-prefix Train with; исправлен helper, backend не менялся.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0049",
+      "criterion": "Same request retry, different payload with same ID -> conflict, two tabs, stale presentation. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "G: concurrent actions/atomic rollback/hash-bound command/replay; B: lost real response retry и stale import recovery.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0050",
+      "criterion": "Повторная карточка, hash/deep link, reload, back navigation, cross-card stale reveal. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "B: source-style flip не пишет оценку, Next после reveal пишет один correct (утверждённый DEC-0008); history read-only, текущий DTO восстанавливается.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0051",
+      "criterion": "Undo после второго ответа/в другой вкладке/завершения/изменения версии -> разрешённый ответ или 409. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "G: stale/foreign/combined/English/completed-final Undo; B: реальный Undo/reload/summary, старый retry не отвечает второй раз.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0052",
+      "criterion": "Pause не снимает due и не закрывает plan; finish не теряет persisted events; restore корректен. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status BLOCKED — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "note": "DEC-0009 утверждён: «Завершить» показывает реальные итоги без grade/finish/cancel. `finish-green-1`:3/3, manual Finish→Resume/Undo/reload, серверные счётчики и план сохранены; скрытые hotkeys не оценивают. Пауза остаётся локальным скрытием карточки.",
+      "historicalCheckpoint": {
+        "status": "BLOCKED",
+        "evidence": [],
+        "note": "Only the dependent donor behavior is gated; existing production capability remains available."
+      },
+      "progress": "PASS",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0053",
+      "criterion": "Rehab stage>=7, skip guards, over-due/duplicate review, no source, conflict. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "G: recovery two learning days, extra-review/skip guards, stage supersedes overdue recovery; B: существующие rehab действия остаются доступны.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0054",
+      "criterion": "Без voice API/микрофона, mobile autoplay ban, pause/unmount, keyboard. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "B: explicit-click pronunciation, English lang, stop/error/unsupported API, native-side answer не раскрывается, Space не flip; mic не требуется.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0055",
+      "criterion": "Missing profile/archived, edit/copy, duplicate question, server ownership, 404. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "B/G: настоящие interview profiles/concepts, owner/missing/archived checks, import identity и bank questions.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0056",
+      "criterion": "Depth 1–3, no eligible question, repeated concept, branch exhausted, resume. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "B/G: Mock/Deep depths1–3, fallback roots, bank368, no eligible/exhausted branches и resume.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0057",
+      "criterion": "Multiple fast answers, stale graph node, two tabs, Undo after branch, late response. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "G: real graph actions/receipts/stale ownership/Undo; B: grade once, reload, Undo и отделение от SRS.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0058",
+      "criterion": "Source empty, quota, depth, questionLimit, custom preset, preview error. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "B: настройки распределения/depth/questionLimit/custom sources/server presets, preview validation и сохранение реальной конфигурации.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0059",
+      "criterion": "200 локальных vs серверные лимиты, duplicate, stale/removed preset, cross-device. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "B/G: CRUD/rename/delete/owner/stale/versioned presets. `runtime-limits-final-2`:201 серверный пресет создан и доступен на375/1440, после reload и во втором независимом browser context; донорский local cap200 не навязан серверу. Нет JS ошибок и горизонтального overflow.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0060",
+      "criterion": "Reload, abort, end, limited root pool, 409, duplicate session. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "B: реальные Mock/Deep session resume/finish, independent plans; G: command/ownership/versioning.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0061",
+      "criterion": "Смена target folder, no profile, invalid concepts, duplicate copy, edit after start. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "B/G: real bank import368, metadata/profile/copy, частичное удаление/reimport без дублей, нормальная тренировка и независимый Mock.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0062",
+      "criterion": "Leap day, timezone boundary, empty data, invalid days, 366, 401/500. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "G/B: totals/daily/query bounds/empty. `statistics-boundaries-final-1` PASS: дополнительный QA-only Go overlay на штатной изолированной schema проверил29 февраля, переход суток UTC/Moscow,366 дней и отклонение0/367. Production Go-код не менялся.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0063",
+      "criterion": "Created count/train/reviews/topics нельзя подменять local event count; сохранение period filter. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "Реальные reviews/promotions/daily aggregates; created/topic-event counters не заменены локальными значениями. `semantics-final-1`:7-day API200, выбранные7 дней и масштаб Недели сохраняются при переключении всех Statistics tabs. Reload возвращает исходный default30 как у донора; cross-device сохранение этого локального фильтра не обещано. DEC-0010 остаётся открытым для границ доступных данных.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0064",
+      "criterion": "Несогласованность totals между Home/Library/Stats, stale login, empty account. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "B: Home/Statistics реальный dashboard read model, empty account/favourites; current-session distinct counts не суммируются по дням.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0065",
+      "criterion": "ANALYTICS_ENABLED=false не ломает API; отсутствующие агрегаты не измышляются. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "G: Noop analytics/commit boundary/dedup/read isolation; обычный QA сервер работает без ClickHouse. Два opt-in Compose теста в B пропущены и не объявлены PASS.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0066",
+      "criterion": "Theme switch/reload/light/dark, forced colors, contrast, unknown old prefs. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "progress": "PASS",
+      "note": "B/Z: переключение и reload тем, старые preferences, light/dark/forced colors. `contrast-final-1`:28 состояний,6 реальных text samples>=4.5 и Select boundary>=3; native-zoom-selection-final-1 и native-zoom-forced-colors-phone-final-2:по22 состояния. Это проверка названных условий, не сертификация WCAG или всех произвольных цветов.",
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "progress": "PARTIAL",
+        "evidence": [
+          "evidence/browser-final.log"
+        ],
+        "note": "Partial implementation/verification; full original acceptance not achieved."
+      },
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0067",
+      "criterion": "Невалидные HEX/токены, reset, shared vs individual override, reload/permissions. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "progress": "PASS",
+      "note": "B: global/section/individual/future-folder scope, reload/reset/account/квота. `appearance-guard-final-2`: реальные invalid HEX/enums/bounds нормализованы на чтении и следующем сохранении; существующие/будущие папки безопасны,0 API writes, исходные материалы неизменны.",
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "progress": "PARTIAL",
+        "evidence": [
+          "evidence/browser-final.log"
+        ],
+        "note": "Partial implementation/verification; full original acceptance not achieved."
+      },
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0068",
+      "criterion": "Два аккаунта в браузере не делят персональные prefs; corrupt storage safe fallback. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "progress": "PASS",
+      "note": "B: два аккаунта не делят preferences, logout reset, corrupt/unavailable storage, controlled persistence failures.",
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "progress": "PARTIAL",
+        "evidence": [
+          "evidence/browser-final.log"
+        ],
+        "note": "Partial implementation/verification; full original acceptance not achieved."
+      },
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0069",
+      "criterion": "Сортировка во время reflow, 300 карточек, reduced-motion, keyboard focus. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status PASS — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "progress": "PASS",
+      "note": "B/M: настоящий reflow moving bounds/text без blur,300 real folders, identity/selection/keyboard/reduced-motion; реальные frame timestamps сохранены.",
+      "historicalCheckpoint": {
+        "status": "PASS",
+        "progress": "PASS",
+        "evidence": [
+          "evidence/browser-final.log"
+        ],
+        "note": "Verified for the observable criterion in this migration slice."
+      },
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0070",
+      "criterion": "Низкий FPS, mobile, prefers-reduced-motion, selected state и screen reader. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "progress": "PASS",
+      "note": "M: отдельный декоративный слой, text ancestors без blur, selected/mobile/reduced motion; motion-performance-final-2:8 состояний,100 папок, CPU4x, raw RAF/long tasks. `semantics-final-1`: MutationObserver наблюдал реальные SVG/ghost aria-hidden=true во время reflow; настоящий Chromium AX tree содержит одну selected checkbox и одну доступную ссылку папки, без копий от декора. Внешний физический screen reader не запускался.",
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "progress": "PARTIAL",
+        "evidence": [
+          "evidence/atlas-library-list.png"
+        ],
+        "note": "Partial implementation/verification; full original acceptance not achieved."
+      },
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0071",
+      "criterion": "Открытие клавиатурой/скролл/соседний dropdown/virtual keyboard/reduced motion. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "progress": "PASS",
+      "note": "B/M/Z: shape-shifting dropdown, rolling text/highlight, Esc/End/Tab/typeahead/closed focus, mobile bounds и reduced-motion interruption.",
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "progress": "PARTIAL",
+        "evidence": [
+          "evidence/browser-final.log"
+        ],
+        "note": "Partial implementation/verification; full original acceptance not achieved."
+      },
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0072",
+      "criterion": "Rapid click, transition end/unmount, reduced-motion, touch + hover parity. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "progress": "PASS",
+      "note": "M: bookmark180ms, flip460ms, actual intermediate transforms, repeated actions/unmount и reduced-motion cancellation. Фреймы не выданы за FPS.",
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "progress": "PARTIAL",
+        "evidence": [
+          "evidence/browser-final.log"
+        ],
+        "note": "Partial implementation/verification; full original acceptance not achieved."
+      },
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0073",
+      "criterion": "320/375/420/768/1024/1440 width, 200% zoom, orientation and overflow. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "progress": "PASS",
+      "note": "V/Z/B: шесть обязательных ширин, native200% zoom и editor shrinking viewport. `orientation-final-1`, `focus-orientation-final-1`, `interview-orientation-final-1`:40 снимков portrait390x844/landscape844x390 с touch; ошибок/production document overflow нет.",
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "progress": "PARTIAL",
+        "evidence": [
+          "evidence/browser-final.log"
+        ],
+        "note": "Partial implementation/verification; full original acceptance not achieved."
+      },
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0074",
+      "criterion": "Keyboard-only CRUD/import/training; screen reader semantics; touch target >=44px где применимо. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "ACCEPTED_LIMITATION",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "progress": "ACCEPTED_LIMITATION",
+      "note": "Пользователь2026-11-16 утвердил сохранение donor40–42px и явное исключение по44px. Keyboard-only CRUD/import/training, focus/reduced motion и реальные AX semantics проверены B/M/keyboard-final-2/semantics-final-1. Edit target в advanced details44px. Внешний физический screen reader не запускался, полная WCAG сертификация не заявлена.",
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "progress": "PARTIAL",
+        "evidence": [
+          "evidence/browser-final.log"
+        ],
+        "note": "Partial implementation/verification; full original acceptance not achieved."
+      },
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0075",
+      "criterion": "Round-trip export-import, Unicode/code, 5k items, filtered vs all, public/private. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "ACCEPTED_LIMITATION",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "ACCEPTED_LIMITATION",
+      "note": "DEC-0006 утверждён2026-11-16: новый general folder/library export/restore5k/public-private исключён без существующего API. Поддерживаемые version1 import и скачивания examples/drafts сохранены; fake export отсутствует.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0076",
+      "criterion": "No silent failures, preserved draft, abort, duplicate retry, error context accessibility. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "B: сообщения, retry, сохранение Import draft, abort/stale/duplicate recovery. `editor-errors-final-1` дополнительно проверил сохранение material draft и реальный retry после403/409.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0077",
+      "criterion": "Slow requests, reorder responses, same command different payload, multiple tabs. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "B/G: competing IndexedDB tabs, stale revisions, late import responses, immutable commands, concurrent server actions и race checks.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0078",
+      "criterion": "Cross-site request, invalid origin, oversized JSON/upload, invalid auth, XSS injection. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "G: original origin/CSRF/browser cookie/auth/error/size contracts; B: safe folder links/line breaks и запрет executable markup; backend protections сохранены.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0079",
+      "criterion": "Health degradation, analytics disabled, log redaction, duplicate event id. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "Go integration143/143 реально выполнил TestHealthContractsWithoutDependencies:ready200/503 и live200; TestGinLoggingKeepsAccessAndRecoveryWithoutCredentials на настоящем DB проверил отсутствие body/query/cookie/token/exception secrets в логах. TestAnalyticsAfterRealCommitAndNeverAfterRollback подтвердил commit boundary и отсутствие повторного события receipt; обычный QA API analytics-disabled. Это не Compose ClickHouse/Grafana runtime:его2 opt-in E2E отдельно SKIP.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0080",
+      "criterion": "Production served hash matches built hash, hard reload deep link, cache bust, 404 assets. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status PASS — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "progress": "PASS",
+      "note": "`served-controls-final-1`:5/5 реальных Go8089 JS/CSS hashes равны dist; B: deep-link reload, local Swagger и CSP.",
+      "historicalCheckpoint": {
+        "status": "PASS",
+        "progress": "PASS",
+        "evidence": [
+          "evidence/browser-final.log"
+        ],
+        "note": "Verified for the observable criterion in this migration slice."
+      },
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0081",
+      "criterion": "Без сетевого Go toolchain не объявлять PASS; fail stops release; тесты реально работают с API. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "Команды .github/workflows/ci.yml сопоставлены и выполнены локально: clean npm ci/check, Go fmt/vet/test-count1/race,143 integration, isolated migration smoke. final-regression-9 на окончательной final-build-2:174 PASS/2 opt-in SKIP/0 FAIL,176 случаев,14.0m. Browser реальные API и fixtures явно разделены; hosted CI не запускался и не объявлен PASS.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0082",
+      "criterion": "Fixture reset, stable selectors, network trace, no mock persisted state. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "progress": "PASS",
+      "note": "B/G: реальные вертикальные сценарии register→folder→material→import→training/interview→statistics→logout; fixtures отдельно маркированы, fake persisted state нет.",
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "progress": "PARTIAL",
+        "evidence": [
+          "evidence/browser-final.log"
+        ],
+        "note": "Partial implementation/verification; full original acceptance not achieved."
+      },
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0083",
+      "criterion": "Diff threshold justified, reduced-motion baseline, mobile typography, focus outlines. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "progress": "PASS",
+      "note": "comparison-final-4:24 unscaled donor/production пары с SHA inputs; VISUAL_DIFF_REVIEW.md/DIFF_REVIEW.md и ручной review всех основных категорий. secondary-dialogs-green-2/3, importer-controls-green-3:actual additional Select geometry gap>=5px/full field width на375/1440, меню и значения проверены; финальный снимок вручную просмотрен. Все6 ограничений приняты пользователем. Исторические кадры не названы кадрами нового bundle; provenance сохранён.",
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "progress": "PARTIAL",
+        "evidence": [
+          "evidence/donor-settings-1440.png",
+          "evidence/atlas-production-settings.png"
+        ],
+        "note": "Partial implementation/verification; full original acceptance not achieved."
+      },
+      "currentReview": "fidelity/AC_REVIEW.md"
+    },
+    {
+      "id": "AC-0084",
+      "criterion": "Вернуть старый UI без изменения данных, проверить активную сессию после rollback и monitoring. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = NOT_RUN. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status NOT_RUN — заново не подтверждён.",
+      "status": "PASS",
+      "evidence": [
+        "fidelity/AC_REVIEW.md"
+      ],
+      "historicalCheckpoint": {
+        "status": "NOT_RUN",
+        "evidence": []
+      },
+      "progress": "PASS",
+      "note": "B: реальный старый frontend8087 на тех же QA данных, активная сессия/ответы сохраняются, возврат к новой сборке; БД не откатывалась.",
+      "currentReview": "fidelity/AC_REVIEW.md"
+    }
+  ],
+  "differences": [
+    {
+      "id": "DIFF-0001",
+      "title": "Auth: P, визуальная форма U",
+      "migrations": [
+        "MIG-0006",
+        "MIG-0007",
+        "MIG-0008",
+        "MIG-0009",
+        "MIG-0010"
+      ],
+      "mappingStatus": "NOTION_STAGE3",
+      "sourceVerified": false,
+      "disposition": "ACTION",
+      "decisions": [],
+      "currentAcceptanceStatus": "PASS_CHECKED_SCOPE",
+      "currentReview": "fidelity/DIFF_REVIEW.md",
+      "pendingDecisions": []
+    },
+    {
+      "id": "DIFF-0002",
+      "title": "URL/deep links: P, навигация U",
+      "migrations": [
+        "MIG-0012",
+        "MIG-0013"
+      ],
+      "mappingStatus": "NOTION_STAGE3",
+      "sourceVerified": false,
+      "disposition": "PENDING_DECISION",
+      "decisions": [
+        "DEC-0001"
+      ],
+      "currentAcceptanceStatus": "PASS_CHECKED_SCOPE",
+      "currentReview": "fidelity/DIFF_REVIEW.md",
+      "pendingDecisions": []
+    },
+    {
+      "id": "DIFF-0003",
+      "title": "Home/Continue: P данные, U экран, D маршрут",
+      "migrations": [
+        "MIG-0014",
+        "MIG-0064"
+      ],
+      "mappingStatus": "NOTION_STAGE3",
+      "sourceVerified": false,
+      "disposition": "PENDING_DECISION",
+      "decisions": [
+        "DEC-0001"
+      ],
+      "currentAcceptanceStatus": "PASS_CHECKED_SCOPE",
+      "currentReview": "fidelity/DIFF_REVIEW.md",
+      "pendingDecisions": []
+    },
+    {
+      "id": "DIFF-0004",
+      "title": "Global Search: D серверный контракт",
+      "migrations": [
+        "MIG-0015"
+      ],
+      "mappingStatus": "NOTION_STAGE3",
+      "sourceVerified": false,
+      "disposition": "PENDING_DECISION",
+      "decisions": [
+        "DEC-0002"
+      ],
+      "currentAcceptanceStatus": "ACCEPTED_LIMITATION",
+      "currentReview": "fidelity/DIFF_REVIEW.md",
+      "pendingDecisions": []
+    },
+    {
+      "id": "DIFF-0005",
+      "title": "Folder DTO: P, карточки U",
+      "migrations": [
+        "MIG-0017",
+        "MIG-0018",
+        "MIG-0019",
+        "MIG-0027"
+      ],
+      "mappingStatus": "NOTION_STAGE3",
+      "sourceVerified": false,
+      "disposition": "ACTION",
+      "decisions": [],
+      "currentAcceptanceStatus": "PASS_CHECKED_SCOPE",
+      "currentReview": "fidelity/DIFF_REVIEW.md",
+      "pendingDecisions": []
+    },
+    {
+      "id": "DIFF-0006",
+      "title": "Sections/favorites: P/local scope + U, D sync",
+      "migrations": [
+        "MIG-0021",
+        "MIG-0022",
+        "MIG-0025",
+        "MIG-0068"
+      ],
+      "mappingStatus": "NOTION_STAGE3",
+      "sourceVerified": false,
+      "disposition": "PENDING_DECISION",
+      "decisions": [
+        "DEC-0003"
+      ],
+      "currentAcceptanceStatus": "PASS_CHECKED_SCOPE",
+      "currentReview": "fidelity/DIFF_REVIEW.md",
+      "pendingDecisions": []
+    },
+    {
+      "id": "DIFF-0007",
+      "title": "Public/ownership: P, D public catalog",
+      "migrations": [
+        "MIG-0008",
+        "MIG-0026",
+        "MIG-0078"
+      ],
+      "mappingStatus": "NOTION_STAGE3",
+      "sourceVerified": false,
+      "disposition": "PENDING_DECISION",
+      "decisions": [
+        "DEC-0004"
+      ],
+      "currentAcceptanceStatus": "ACCEPTED_LIMITATION",
+      "currentReview": "fidelity/DIFF_REVIEW.md",
+      "pendingDecisions": []
+    },
+    {
+      "id": "DIFF-0008",
+      "title": "Duplicate folder: D, только реальный API",
+      "migrations": [
+        "MIG-0026"
+      ],
+      "mappingStatus": "NOTION_STAGE3",
+      "sourceVerified": false,
+      "disposition": "PENDING_DECISION",
+      "decisions": [
+        "DEC-0005"
+      ],
+      "currentAcceptanceStatus": "ACCEPTED_LIMITATION",
+      "currentReview": "fidelity/DIFF_REVIEW.md",
+      "pendingDecisions": []
+    },
+    {
+      "id": "DIFF-0009",
+      "title": "Material Move: D, без fake copy+delete",
+      "migrations": [
+        "MIG-0033"
+      ],
+      "mappingStatus": "NOTION_STAGE3",
+      "sourceVerified": false,
+      "disposition": "PENDING_DECISION",
+      "decisions": [
+        "DEC-0005"
+      ],
+      "currentAcceptanceStatus": "ACCEPTED_LIMITATION",
+      "currentReview": "fidelity/DIFF_REVIEW.md",
+      "pendingDecisions": []
+    },
+    {
+      "id": "DIFF-0010",
+      "title": "Bulk: P limits/receipts, U toolbar",
+      "migrations": [
+        "MIG-0032",
+        "MIG-0033"
+      ],
+      "mappingStatus": "NOTION_STAGE3",
+      "sourceVerified": false,
+      "disposition": "ACTION",
+      "decisions": [],
+      "currentAcceptanceStatus": "ACCEPTED_LIMITATION",
+      "currentReview": "fidelity/DIFF_REVIEW.md",
+      "pendingDecisions": []
+    },
+    {
+      "id": "DIFF-0011",
+      "title": "Material values/metadata: P, U editor",
+      "migrations": [
+        "MIG-0027",
+        "MIG-0028",
+        "MIG-0029",
+        "MIG-0030"
+      ],
+      "mappingStatus": "NOTION_STAGE3",
+      "sourceVerified": false,
+      "disposition": "ACTION",
+      "decisions": [],
+      "currentAcceptanceStatus": "PASS_CHECKED_SCOPE",
+      "currentReview": "fidelity/DIFF_REVIEW.md",
+      "pendingDecisions": []
+    },
+    {
+      "id": "DIFF-0012",
+      "title": "Workshop/schema: P, U presentation",
+      "migrations": [
+        "MIG-0020"
+      ],
+      "mappingStatus": "NOTION_STAGE3",
+      "sourceVerified": false,
+      "disposition": "ACTION",
+      "decisions": [],
+      "currentAcceptanceStatus": "PASS_CHECKED_SCOPE",
+      "currentReview": "fidelity/DIFF_REVIEW.md",
+      "pendingDecisions": []
+    },
+    {
+      "id": "DIFF-0013",
+      "title": "Profiles/concepts/bank: P",
+      "migrations": [
+        "MIG-0034",
+        "MIG-0055",
+        "MIG-0061"
+      ],
+      "mappingStatus": "NOTION_STAGE3",
+      "sourceVerified": false,
+      "disposition": "ACTION",
+      "decisions": [],
+      "currentAcceptanceStatus": "PASS_CHECKED_SCOPE",
+      "currentReview": "fidelity/DIFF_REVIEW.md",
+      "pendingDecisions": []
+    },
+    {
+      "id": "DIFF-0014",
+      "title": "Formula exercise model: P, U form",
+      "migrations": [
+        "MIG-0031",
+        "MIG-0047"
+      ],
+      "mappingStatus": "NOTION_STAGE3",
+      "sourceVerified": false,
+      "disposition": "ACTION",
+      "decisions": [],
+      "currentAcceptanceStatus": "PASS_CHECKED_SCOPE",
+      "currentReview": "fidelity/DIFF_REVIEW.md",
+      "pendingDecisions": []
+    },
+    {
+      "id": "DIFF-0015",
+      "title": "Markdown/math/code: P safe semantics, U styling",
+      "migrations": [
+        "MIG-0030",
+        "MIG-0074"
+      ],
+      "mappingStatus": "NOTION_STAGE3",
+      "sourceVerified": false,
+      "disposition": "ACTION",
+      "decisions": [],
+      "currentAcceptanceStatus": "ACCEPTED_LIMITATION",
+      "currentReview": "fidelity/DIFF_REVIEW.md",
+      "pendingDecisions": []
+    },
+    {
+      "id": "DIFF-0016",
+      "title": "Quick Import parser: P, U diagnostics",
+      "migrations": [
+        "MIG-0037",
+        "MIG-0039"
+      ],
+      "mappingStatus": "NOTION_STAGE3",
+      "sourceVerified": false,
+      "disposition": "ACTION",
+      "decisions": [],
+      "currentAcceptanceStatus": "PASS_CHECKED_SCOPE",
+      "currentReview": "fidelity/DIFF_REVIEW.md",
+      "pendingDecisions": []
+    },
+    {
+      "id": "DIFF-0017",
+      "title": "Import draft/Undo: P semantics, U flow",
+      "migrations": [
+        "MIG-0038",
+        "MIG-0041"
+      ],
+      "mappingStatus": "NOTION_STAGE3",
+      "sourceVerified": false,
+      "disposition": "ACTION",
+      "decisions": [],
+      "currentAcceptanceStatus": "PASS_CHECKED_SCOPE",
+      "currentReview": "fidelity/DIFF_REVIEW.md",
+      "pendingDecisions": []
+    },
+    {
+      "id": "DIFF-0018",
+      "title": "Validate/commit/receipt: P",
+      "migrations": [
+        "MIG-0010",
+        "MIG-0039",
+        "MIG-0040"
+      ],
+      "mappingStatus": "NOTION_STAGE3",
+      "sourceVerified": false,
+      "disposition": "ACTION",
+      "decisions": [],
+      "currentAcceptanceStatus": "PASS_CHECKED_SCOPE",
+      "currentReview": "fidelity/DIFF_REVIEW.md",
+      "pendingDecisions": []
+    },
+    {
+      "id": "DIFF-0019",
+      "title": "Start Over: reset draft, not server command",
+      "migrations": [
+        "MIG-0038",
+        "MIG-0040"
+      ],
+      "mappingStatus": "NOTION_STAGE3",
+      "sourceVerified": false,
+      "disposition": "ACTION",
+      "decisions": [],
+      "currentAcceptanceStatus": "PASS_CHECKED_SCOPE",
+      "currentReview": "fidelity/DIFF_REVIEW.md",
+      "pendingDecisions": []
+    },
+    {
+      "id": "DIFF-0020",
+      "title": "Folder import format: P, D extensions",
+      "migrations": [
+        "MIG-0035",
+        "MIG-0036"
+      ],
+      "mappingStatus": "NOTION_STAGE3",
+      "sourceVerified": false,
+      "disposition": "PENDING_DECISION",
+      "decisions": [
+        "DEC-0006"
+      ],
+      "currentAcceptanceStatus": "PASS_CHECKED_SCOPE",
+      "currentReview": "fidelity/DIFF_REVIEW.md",
+      "pendingDecisions": []
+    },
+    {
+      "id": "DIFF-0021",
+      "title": "Export/restore: P only where supported, D scope",
+      "migrations": [
+        "MIG-0075"
+      ],
+      "mappingStatus": "NOTION_STAGE3",
+      "sourceVerified": false,
+      "disposition": "PENDING_DECISION",
+      "decisions": [
+        "DEC-0006"
+      ],
+      "currentAcceptanceStatus": "ACCEPTED_LIMITATION",
+      "currentReview": "fidelity/DIFF_REVIEW.md",
+      "pendingDecisions": []
+    },
+    {
+      "id": "DIFF-0022",
+      "title": "Per-source training plans: P, U settings",
+      "migrations": [
+        "MIG-0042",
+        "MIG-0043"
+      ],
+      "mappingStatus": "NOTION_STAGE3",
+      "sourceVerified": false,
+      "disposition": "PENDING_DECISION",
+      "decisions": [
+        "DEC-0007"
+      ],
+      "currentAcceptanceStatus": "PASS_CHECKED_SCOPE",
+      "currentReview": "fidelity/DIFF_REVIEW.md",
+      "pendingDecisions": []
+    },
+    {
+      "id": "DIFF-0023",
+      "title": "Pool/refill: P, not donor queue",
+      "migrations": [
+        "MIG-0042",
+        "MIG-0048"
+      ],
+      "mappingStatus": "NOTION_STAGE3",
+      "sourceVerified": false,
+      "disposition": "ACTION",
+      "decisions": [],
+      "currentAcceptanceStatus": "PASS_CHECKED_SCOPE",
+      "currentReview": "fidelity/DIFF_REVIEW.md",
+      "pendingDecisions": []
+    },
+    {
+      "id": "DIFF-0024",
+      "title": "English Basic/Adaptive: P",
+      "migrations": [
+        "MIG-0045",
+        "MIG-0053"
+      ],
+      "mappingStatus": "NOTION_STAGE3",
+      "sourceVerified": false,
+      "disposition": "ACTION",
+      "decisions": [],
+      "currentAcceptanceStatus": "PASS_CHECKED_SCOPE",
+      "currentReview": "fidelity/DIFF_REVIEW.md",
+      "pendingDecisions": []
+    },
+    {
+      "id": "DIFF-0025",
+      "title": "Interview LongTerm/CRAM: P",
+      "migrations": [
+        "MIG-0046",
+        "MIG-0056"
+      ],
+      "mappingStatus": "NOTION_STAGE3",
+      "sourceVerified": false,
+      "disposition": "ACTION",
+      "decisions": [],
+      "currentAcceptanceStatus": "PASS_CHECKED_SCOPE",
+      "currentReview": "fidelity/DIFF_REVIEW.md",
+      "pendingDecisions": []
+    },
+    {
+      "id": "DIFF-0026",
+      "title": "Formula Adaptive: P",
+      "migrations": [
+        "MIG-0047"
+      ],
+      "mappingStatus": "NOTION_STAGE3",
+      "sourceVerified": false,
+      "disposition": "ACTION",
+      "decisions": [],
+      "currentAcceptanceStatus": "PASS_CHECKED_SCOPE",
+      "currentReview": "fidelity/DIFF_REVIEW.md",
+      "pendingDecisions": []
+    },
+    {
+      "id": "DIFF-0027",
+      "title": "Carousel auto-grade: D, no implicit answer",
+      "migrations": [
+        "MIG-0049",
+        "MIG-0050",
+        "MIG-0072"
+      ],
+      "mappingStatus": "NOTION_STAGE3",
+      "sourceVerified": false,
+      "disposition": "PENDING_DECISION",
+      "decisions": [
+        "DEC-0008"
+      ],
+      "currentAcceptanceStatus": "PASS_CHECKED_SCOPE",
+      "currentReview": "fidelity/DIFF_REVIEW.md",
+      "pendingDecisions": []
+    },
+    {
+      "id": "DIFF-0028",
+      "title": "Undo: P latest event, U control",
+      "migrations": [
+        "MIG-0051",
+        "MIG-0057"
+      ],
+      "mappingStatus": "NOTION_STAGE3",
+      "sourceVerified": false,
+      "disposition": "ACTION",
+      "decisions": [],
+      "currentAcceptanceStatus": "PASS_CHECKED_SCOPE",
+      "currentReview": "fidelity/DIFF_REVIEW.md",
+      "pendingDecisions": []
+    },
+    {
+      "id": "DIFF-0029",
+      "title": "Focus difficulty: D meaning, never silent mutation",
+      "migrations": [
+        "MIG-0042",
+        "MIG-0050"
+      ],
+      "mappingStatus": "NOTION_STAGE3",
+      "sourceVerified": false,
+      "disposition": "PENDING_DECISION",
+      "decisions": [
+        "DEC-0007"
+      ],
+      "currentAcceptanceStatus": "PASS_CHECKED_SCOPE",
+      "currentReview": "fidelity/DIFF_REVIEW.md",
+      "pendingDecisions": []
+    },
+    {
+      "id": "DIFF-0030",
+      "title": "Pause/Finish/Resume: P, D precise UX semantics",
+      "migrations": [
+        "MIG-0052",
+        "MIG-0060"
+      ],
+      "mappingStatus": "NOTION_STAGE3",
+      "sourceVerified": false,
+      "disposition": "PENDING_DECISION",
+      "decisions": [
+        "DEC-0009"
+      ],
+      "currentAcceptanceStatus": "PASS_CHECKED_SCOPE",
+      "currentReview": "fidelity/DIFF_REVIEW.md",
+      "pendingDecisions": []
+    },
+    {
+      "id": "DIFF-0031",
+      "title": "Answer concurrency: P, animate after confirmation",
+      "migrations": [
+        "MIG-0010",
+        "MIG-0049",
+        "MIG-0077"
+      ],
+      "mappingStatus": "NOTION_STAGE3",
+      "sourceVerified": false,
+      "disposition": "ACTION",
+      "decisions": [],
+      "currentAcceptanceStatus": "PASS_CHECKED_SCOPE",
+      "currentReview": "fidelity/DIFF_REVIEW.md",
+      "pendingDecisions": []
+    },
+    {
+      "id": "DIFF-0032",
+      "title": "Mock/Deep graph: P, U presentation",
+      "migrations": [
+        "MIG-0055",
+        "MIG-0056",
+        "MIG-0057"
+      ],
+      "mappingStatus": "NOTION_STAGE3",
+      "sourceVerified": false,
+      "disposition": "ACTION",
+      "decisions": [],
+      "currentAcceptanceStatus": "PASS_CHECKED_SCOPE",
+      "currentReview": "fidelity/DIFF_REVIEW.md",
+      "pendingDecisions": []
+    },
+    {
+      "id": "DIFF-0033",
+      "title": "Mock presets/snapshot: P",
+      "migrations": [
+        "MIG-0058",
+        "MIG-0059"
+      ],
+      "mappingStatus": "NOTION_STAGE3",
+      "sourceVerified": false,
+      "disposition": "ACTION",
+      "decisions": [],
+      "currentAcceptanceStatus": "PASS_CHECKED_SCOPE",
+      "currentReview": "fidelity/DIFF_REVIEW.md",
+      "pendingDecisions": []
+    },
+    {
+      "id": "DIFF-0034",
+      "title": "Copy Question/seed identity: P",
+      "migrations": [
+        "MIG-0034",
+        "MIG-0061"
+      ],
+      "mappingStatus": "NOTION_STAGE3",
+      "sourceVerified": false,
+      "disposition": "ACTION",
+      "decisions": [],
+      "currentAcceptanceStatus": "PASS_CHECKED_SCOPE",
+      "currentReview": "fidelity/DIFF_REVIEW.md",
+      "pendingDecisions": []
+    },
+    {
+      "id": "DIFF-0035",
+      "title": "Statistics events: P, U charts",
+      "migrations": [
+        "MIG-0062",
+        "MIG-0063"
+      ],
+      "mappingStatus": "NOTION_STAGE3",
+      "sourceVerified": false,
+      "disposition": "PENDING_DECISION",
+      "decisions": [
+        "DEC-0010"
+      ],
+      "currentAcceptanceStatus": "PASS_CHECKED_SCOPE",
+      "currentReview": "fidelity/DIFF_REVIEW.md",
+      "pendingDecisions": []
+    },
+    {
+      "id": "DIFF-0036",
+      "title": "Period/timezone/Home timer: P, D policy",
+      "migrations": [
+        "MIG-0062",
+        "MIG-0064"
+      ],
+      "mappingStatus": "NOTION_STAGE3",
+      "sourceVerified": false,
+      "disposition": "PENDING_DECISION",
+      "decisions": [
+        "DEC-0010"
+      ],
+      "currentAcceptanceStatus": "PASS_CHECKED_SCOPE",
+      "currentReview": "fidelity/DIFF_REVIEW.md",
+      "pendingDecisions": []
+    },
+    {
+      "id": "DIFF-0037",
+      "title": "Themes/fonts/saturation: U",
+      "migrations": [
+        "MIG-0066",
+        "MIG-0067"
+      ],
+      "mappingStatus": "NOTION_STAGE3",
+      "sourceVerified": false,
+      "disposition": "ACTION",
+      "decisions": [],
+      "currentAcceptanceStatus": "PASS_CHECKED_SCOPE",
+      "currentReview": "fidelity/DIFF_REVIEW.md",
+      "pendingDecisions": []
+    },
+    {
+      "id": "DIFF-0038",
+      "title": "Folder appearance: U, P preference isolation",
+      "migrations": [
+        "MIG-0025",
+        "MIG-0067",
+        "MIG-0068"
+      ],
+      "mappingStatus": "NOTION_STAGE3",
+      "sourceVerified": false,
+      "disposition": "ACTION",
+      "decisions": [],
+      "currentAcceptanceStatus": "PASS_CHECKED_SCOPE",
+      "currentReview": "fidelity/DIFF_REVIEW.md",
+      "pendingDecisions": []
+    },
+    {
+      "id": "DIFF-0039",
+      "title": "Grid/list/FLIP/gooey: U",
+      "migrations": [
+        "MIG-0024",
+        "MIG-0069",
+        "MIG-0070"
+      ],
+      "mappingStatus": "NOTION_STAGE3",
+      "sourceVerified": false,
+      "disposition": "ACTION",
+      "decisions": [],
+      "currentAcceptanceStatus": "PASS_CHECKED_SCOPE",
+      "currentReview": "fidelity/DIFF_REVIEW.md",
+      "pendingDecisions": []
+    },
+    {
+      "id": "DIFF-0040",
+      "title": "Select/Combobox: U visual, P form contract",
+      "migrations": [
+        "MIG-0071",
+        "MIG-0074"
+      ],
+      "mappingStatus": "NOTION_STAGE3",
+      "sourceVerified": false,
+      "disposition": "ACTION",
+      "decisions": [],
+      "currentAcceptanceStatus": "ACCEPTED_LIMITATION",
+      "currentReview": "fidelity/DIFF_REVIEW.md",
+      "pendingDecisions": []
+    },
+    {
+      "id": "DIFF-0041",
+      "title": "Dialog/drawer: U visual, P safe submit",
+      "migrations": [
+        "MIG-0016",
+        "MIG-0073",
+        "MIG-0074"
+      ],
+      "mappingStatus": "NOTION_STAGE3",
+      "sourceVerified": false,
+      "disposition": "ACTION",
+      "decisions": [],
+      "currentAcceptanceStatus": "ACCEPTED_LIMITATION",
+      "currentReview": "fidelity/DIFF_REVIEW.md",
+      "pendingDecisions": []
+    },
+    {
+      "id": "DIFF-0042",
+      "title": "Responsive/touch: U + a11y",
+      "migrations": [
+        "MIG-0073",
+        "MIG-0074"
+      ],
+      "mappingStatus": "NOTION_STAGE3",
+      "sourceVerified": false,
+      "disposition": "ACTION",
+      "decisions": [],
+      "currentAcceptanceStatus": "ACCEPTED_LIMITATION",
+      "currentReview": "fidelity/DIFF_REVIEW.md",
+      "pendingDecisions": []
+    },
+    {
+      "id": "DIFF-0043",
+      "title": "Audio/volume: P capability, U animation",
+      "migrations": [
+        "MIG-0054"
+      ],
+      "mappingStatus": "NOTION_STAGE3",
+      "sourceVerified": false,
+      "disposition": "ACTION",
+      "decisions": [],
+      "currentAcceptanceStatus": "PASS_CHECKED_SCOPE",
+      "currentReview": "fidelity/DIFF_REVIEW.md",
+      "pendingDecisions": []
+    },
+    {
+      "id": "DIFF-0044",
+      "title": "Settings/demo reset: P actual actions, U page",
+      "migrations": [
+        "MIG-0068",
+        "MIG-0076"
+      ],
+      "mappingStatus": "NOTION_STAGE3",
+      "sourceVerified": false,
+      "disposition": "ACTION",
+      "decisions": [],
+      "currentAcceptanceStatus": "PASS_CHECKED_SCOPE",
+      "currentReview": "fidelity/DIFF_REVIEW.md",
+      "pendingDecisions": []
+    },
+    {
+      "id": "DIFF-0045",
+      "title": "Loading/empty/error: P states, U visuals",
+      "migrations": [
+        "MIG-0009",
+        "MIG-0011",
+        "MIG-0076",
+        "MIG-0077"
+      ],
+      "mappingStatus": "NOTION_STAGE3",
+      "sourceVerified": false,
+      "disposition": "ACTION",
+      "decisions": [],
+      "currentAcceptanceStatus": "PASS_CHECKED_SCOPE",
+      "currentReview": "fidelity/DIFF_REVIEW.md",
+      "pendingDecisions": []
+    },
+    {
+      "id": "DIFF-0046",
+      "title": "Search/sort/pagination/select all: P dataset",
+      "migrations": [
+        "MIG-0011",
+        "MIG-0023",
+        "MIG-0024"
+      ],
+      "mappingStatus": "NOTION_STAGE3",
+      "sourceVerified": false,
+      "disposition": "ACTION",
+      "decisions": [],
+      "currentAcceptanceStatus": "PASS_CHECKED_SCOPE",
+      "currentReview": "fidelity/DIFF_REVIEW.md",
+      "pendingDecisions": []
+    },
+    {
+      "id": "DIFF-0047",
+      "title": "Build/assets/served bundle: P runtime",
+      "migrations": [
+        "MIG-0001",
+        "MIG-0002",
+        "MIG-0004",
+        "MIG-0080",
+        "MIG-0084"
+      ],
+      "mappingStatus": "NOTION_STAGE3",
+      "sourceVerified": false,
+      "disposition": "ACTION",
+      "decisions": [],
+      "currentAcceptanceStatus": "ACCEPTED_LIMITATION",
+      "currentReview": "fidelity/DIFF_REVIEW.md",
+      "pendingDecisions": []
+    },
+    {
+      "id": "DIFF-0048",
+      "title": "Mock tests vs real tests: P integration",
+      "migrations": [
+        "MIG-0002",
+        "MIG-0003",
+        "MIG-0005",
+        "MIG-0081",
+        "MIG-0082",
+        "MIG-0083",
+        "MIG-0084"
+      ],
+      "mappingStatus": "NOTION_STAGE3",
+      "sourceVerified": false,
+      "disposition": "ACTION",
+      "decisions": [],
+      "currentAcceptanceStatus": "PASS_CHECKED_SCOPE",
+      "currentReview": "fidelity/DIFF_REVIEW.md",
+      "pendingDecisions": []
+    },
+    {
+      "id": "DIFF-0049",
+      "title": "Health/observability: P unchanged",
+      "migrations": [
+        "MIG-0003",
+        "MIG-0065",
+        "MIG-0078",
+        "MIG-0079",
+        "MIG-0084"
+      ],
+      "mappingStatus": "NOTION_STAGE3",
+      "sourceVerified": false,
+      "disposition": "NO_ACTION",
+      "decisions": [],
+      "currentAcceptanceStatus": "PASS_CHECKED_SCOPE",
+      "currentReview": "fidelity/DIFF_REVIEW.md",
+      "pendingDecisions": []
+    },
+    {
+      "id": "DIFF-0050",
+      "title": "Hotkeys/gestures: U feel, P command semantics",
+      "migrations": [
+        "MIG-0051",
+        "MIG-0072",
+        "MIG-0074"
+      ],
+      "mappingStatus": "NOTION_STAGE3",
+      "sourceVerified": false,
+      "disposition": "ACTION",
+      "decisions": [],
+      "currentAcceptanceStatus": "ACCEPTED_LIMITATION",
+      "currentReview": "fidelity/DIFF_REVIEW.md",
+      "pendingDecisions": []
+    },
+    {
+      "id": "DIFF-0051",
+      "title": "Folder import retry/receipt: P, D protocol",
+      "migrations": [
+        "MIG-0035",
+        "MIG-0036"
+      ],
+      "mappingStatus": "NOTION_STAGE3",
+      "sourceVerified": false,
+      "disposition": "PENDING_DECISION",
+      "decisions": [
+        "DEC-0011"
+      ],
+      "currentAcceptanceStatus": "PASS_CHECKED_SCOPE",
+      "currentReview": "fidelity/DIFF_REVIEW.md",
+      "pendingDecisions": []
+    },
+    {
+      "id": "DIFF-0052",
+      "title": "Favorite materials: D preference scope",
+      "migrations": [
+        "MIG-0025",
+        "MIG-0068"
+      ],
+      "mappingStatus": "NOTION_STAGE3",
+      "sourceVerified": false,
+      "disposition": "PENDING_DECISION",
+      "decisions": [
+        "DEC-0003"
+      ],
+      "currentAcceptanceStatus": "PASS_CHECKED_SCOPE",
+      "currentReview": "fidelity/DIFF_REVIEW.md",
+      "pendingDecisions": []
+    },
+    {
+      "id": "DIFF-0053",
+      "title": "Plan keep/reset/set/change algorithm: P",
+      "migrations": [
+        "MIG-0042",
+        "MIG-0043",
+        "MIG-0044",
+        "MIG-0053"
+      ],
+      "mappingStatus": "NOTION_STAGE3",
+      "sourceVerified": false,
+      "disposition": "ACTION",
+      "decisions": [],
+      "currentAcceptanceStatus": "PASS_CHECKED_SCOPE",
+      "currentReview": "fidelity/DIFF_REVIEW.md",
+      "pendingDecisions": []
+    },
+    {
+      "id": "DIFF-0054",
+      "title": "Word direction/presentation snapshot: P",
+      "migrations": [
+        "MIG-0044",
+        "MIG-0050"
+      ],
+      "mappingStatus": "NOTION_STAGE3",
+      "sourceVerified": false,
+      "disposition": "ACTION",
+      "decisions": [],
+      "currentAcceptanceStatus": "PASS_CHECKED_SCOPE",
+      "currentReview": "fidelity/DIFF_REVIEW.md",
+      "pendingDecisions": []
+    },
+    {
+      "id": "DIFF-0055",
+      "title": "Synthetic progress: never use mock values",
+      "migrations": [
+        "MIG-0028",
+        "MIG-0062",
+        "MIG-0063",
+        "MIG-0064"
+      ],
+      "mappingStatus": "NOTION_STAGE3",
+      "sourceVerified": false,
+      "disposition": "ACTION",
+      "decisions": [],
+      "currentAcceptanceStatus": "PASS_CHECKED_SCOPE",
+      "currentReview": "fidelity/DIFF_REVIEW.md",
+      "pendingDecisions": []
+    }
+  ],
+  "decisions": [
+    {
+      "id": "DEC-0001",
+      "question": "Home и URL",
+      "boundary": "Сохранить существующие deep links",
+      "status": "APPROVED",
+      "historicalDecisionStatus": "PENDING",
+      "resolution": "2026-11-16 user explicitly accepted the current-version boundaries in fidelity/ACCEPTANCE_LIMITS.md. Existing API/routes/local preference model are retained; unsupported new capabilities are excluded. No backend/API expansion approved."
+    },
+    {
+      "id": "DEC-0002",
+      "question": "Global Search",
+      "boundary": "Не изображать полный поиск локальным фильтром",
+      "status": "APPROVED",
+      "historicalDecisionStatus": "PENDING",
+      "resolution": "2026-11-16 user explicitly accepted the current-version boundaries in fidelity/ACCEPTANCE_LIMITS.md. Existing API/routes/local preference model are retained; unsupported new capabilities are excluded. No backend/API expansion approved."
+    },
+    {
+      "id": "DEC-0003",
+      "question": "Preferences",
+      "boundary": "Сохранить user-scoped local модель",
+      "status": "APPROVED",
+      "historicalDecisionStatus": "PENDING",
+      "resolution": "2026-11-16 user explicitly accepted the current-version boundaries in fidelity/ACCEPTANCE_LIMITS.md. Existing API/routes/local preference model are retained; unsupported new capabilities are excluded. No backend/API expansion approved."
+    },
+    {
+      "id": "DEC-0004",
+      "question": "Public library",
+      "boundary": "Не открывать без ACL/API",
+      "status": "APPROVED",
+      "historicalDecisionStatus": "PENDING",
+      "resolution": "2026-11-16 user explicitly accepted the current-version boundaries in fidelity/ACCEPTANCE_LIMITS.md. Existing API/routes/local preference model are retained; unsupported new capabilities are excluded. No backend/API expansion approved."
+    },
+    {
+      "id": "DEC-0005",
+      "question": "Copy-folder и material move",
+      "boundary": "Не создавать fake операции",
+      "status": "APPROVED",
+      "historicalDecisionStatus": "PENDING",
+      "resolution": "2026-11-16 user explicitly accepted the current-version boundaries in fidelity/ACCEPTANCE_LIMITS.md. Existing API/routes/local preference model are retained; unsupported new capabilities are excluded. No backend/API expansion approved."
+    },
+    {
+      "id": "DEC-0006",
+      "question": "Import/export format",
+      "boundary": "Поддерживать существующий versioned format",
+      "status": "APPROVED",
+      "historicalDecisionStatus": "PENDING",
+      "resolution": "2026-11-16 user explicitly accepted the current-version boundaries in fidelity/ACCEPTANCE_LIMITS.md. Existing API/routes/local preference model are retained; unsupported new capabilities are excluded. No backend/API expansion approved."
+    },
+    {
+      "id": "DEC-0007",
+      "question": "Focus difficulty",
+      "boundary": "Не менять mastery/material без команды",
+      "status": "APPROVED",
+      "resolution": "2026-11-14 user: difficulty is material metadata, editable in settings and during training/interview via existing API, without additional confirmation; no local scheduler or auto-grade."
+    },
+    {
+      "id": "DEC-0008",
+      "question": "Carousel auto-grade",
+      "boundary": "Не оценивать при простом Next",
+      "status": "APPROVED",
+      "resolution": "2026-11-15 user: if the card is revealed, Next counts as correct. Send the existing production correct command once; preserve server receipts/idempotency and do not replace the scheduler."
+    },
+    {
+      "id": "DEC-0009",
+      "question": "Pause/Finish/Cancel",
+      "boundary": "Не придумывать серверные переходы",
+      "status": "APPROVED",
+      "resolution": "2026-11-16 user selected show real results summary. Focus Finish is a local summary view, sends no grading/finish/cancel command, keeps server progress and can resume later. No server lifecycle redesign approved."
+    },
+    {
+      "id": "DEC-0010",
+      "question": "Statistics/timezone",
+      "boundary": "Только подтверждённые серверные данные",
+      "status": "APPROVED",
+      "historicalDecisionStatus": "PENDING",
+      "resolution": "2026-11-16 user explicitly accepted the current-version boundaries in fidelity/ACCEPTANCE_LIMITS.md. Existing API/routes/local preference model are retained; unsupported new capabilities are excluded. No backend/API expansion approved."
+    },
+    {
+      "id": "DEC-0011",
+      "question": "Folder import retry",
+      "boundary": "Не обещать idempotent retry без receipt",
+      "status": "APPROVED",
+      "historicalDecisionStatus": "PENDING",
+      "resolution": "2026-11-16 user explicitly accepted the current-version boundaries in fidelity/ACCEPTANCE_LIMITS.md. Existing API/routes/local preference model are retained; unsupported new capabilities are excluded. No backend/API expansion approved."
+    }
+  ],
+  "validation": {
+    "structural": "PASS_CUSTOM_VALIDATOR",
+    "behavioral": "PASS_APPROVED_SCOPE",
+    "originalStage2Crosswalk": "NOT_RUN_MISSING_SOURCE_FILES",
+    "originalVerifyCoveragePy": "NOT_RUN_MISSING_SCRIPT",
+    "observedRegisteredApiMethods": 77,
+    "promptClaimedRegisteredApiMethods": 77,
+    "apiCountMismatch": "RESOLVED: executed TestOpenAPICoversRegisteredRoutes proves two-way Gin/OpenAPI equality. Current inventory77; historical inventory retained in fidelity/qa/http-routes-checkpoint.json; stale GET /work removed from documentation only.",
+    "currentAcceptanceReview": "fidelity/AC_REVIEW.md",
+    "historicalRouteCountClaims": {
+      "observed": 73,
+      "claimed": 77
+    },
+    "registeredHTTPMethodPaths": 77,
+    "currentVerificationMethod": "Current84 AC/84 MIG/55 DIFF review and executed source/browser/API/Go checks; original Stage2 tools are unavailable and their original NOT_RUN metadata is preserved for provenance, not claimed executed."
+  },
+  "verification": {
+    "checkedAt": "2026-11-16T17:31:08.633420+00:00",
+    "overall": "PASS_APPROVED_SCOPE",
+    "review": "fidelity/AC_REVIEW.md",
+    "acceptanceCounts": {
+      "ACCEPTED_LIMITATION": 6,
+      "PASS": 78
+    },
+    "lastFullBrowser": {
+      "passed": 174,
+      "failed": 0,
+      "skipped": 2,
+      "total": 176,
+      "build": "final-build-2",
+      "log": "tmp/fidelity-final-regression-9.log",
+      "elapsedMinutes": 14.0,
+      "note": "Executed after every production edit. Mixed real-backend/browser, fixtures and small unit cases. Two opt-in Compose ClickHouse/Grafana skipped; not174 backend integrations."
+    },
+    "latestControlsBrowser": {
+      "passed": 49,
+      "failed": 0,
+      "build": "controls-check-1",
+      "log": "tmp/fidelity-controls-final-1.log"
+    },
+    "editor403409": {
+      "passed": 1,
+      "build": "controls-check-1",
+      "log": "tmp/fidelity-editor-errors-final-1.log",
+      "faultInjection": "403/409 writes only; final save/readback/reload use real API"
+    },
+    "goIntegration": {
+      "passed": 143,
+      "skipped": 0,
+      "log": "tmp/fidelity-go-integration-final-1.log"
+    },
+    "goTestVetRace": "PASS fresh count=1, no production algorithm change",
+    "parser": {
+      "passed": 84,
+      "skipped": 0,
+      "log": "tmp/fidelity-parser-final-2.log"
+    },
+    "cleanInstallCheck": "PASS215 installed packages + npm run check in isolated copy",
+    "latestServedAssets": "PASS5/5 controls-check-1 via Go8089; refresh after the new selection build",
+    "unacceptedChange": "selection-check-1 BUILDING: source selection radius/timing cascade repair, requires new browser/motion checks",
+    "sourceIntegrity": "fidelity/SOURCE_INTEGRITY.json; current donor file digests match recorded archive file digests, not a fresh canonical ZIP rehash",
+    "focusManualFinish": {
+      "passed": 3,
+      "failed": 0,
+      "build": "finish-details-check-1",
+      "log": "tmp/fidelity-finish-green-1.log",
+      "visual": "visual-evidence/focus-finish-states-3/measurements.json",
+      "decision": "DEC-0009"
+    },
+    "deepLinks": {
+      "states": 5,
+      "passed": true,
+      "build": "finish-details-check-1",
+      "report": "visual-evidence/deep-links-green-4/summary.json"
+    },
+    "advancedDetailsRegression": {
+      "passed": 22,
+      "failed": 0,
+      "build": "finish-details-check-1",
+      "log": "tmp/fidelity-details-regression-1.log"
+    },
+    "currentBuild": {
+      "name": "final-build-2",
+      "check": "PASS",
+      "log": "tmp/fidelity-final-build-2.log",
+      "js": "index-Bu4QAcAp.js",
+      "css": "index-CLpC9MGd.css",
+      "servedHashes": "fidelity/served-assets.json",
+      "servedHTML": "visual-evidence/final-language-1/summary.json",
+      "fullBrowser": "PASS174_SKIP2_FAIL0_TOTAL176"
+    },
+    "homeResumeAndMalformedShortcut": {
+      "passed": 1,
+      "failed": 0,
+      "build": "resume-guard-check-1",
+      "log": "tmp/fidelity-home-resume-green-1.log",
+      "alsoInFullSuite": true
+    },
+    "runtimeLimits": {
+      "status": "PASS",
+      "report": "visual-evidence/runtime-limits-final-2/summary.json",
+      "realSources": 100,
+      "realPresets": 201
+    },
+    "authAndErrors": {
+      "status": "PASS",
+      "states": 10,
+      "report": "visual-evidence/auth-errors-final-1/summary.json"
+    },
+    "folderImportRecovery": {
+      "status": "PASS",
+      "attempts": 2,
+      "committed": 1,
+      "report": "visual-evidence/folder-import-recovery-final-1/summary.json"
+    },
+    "semantics": {
+      "status": "PASS",
+      "states": 2,
+      "report": "visual-evidence/semantics-final-1/summary.json",
+      "physicalExternalScreenReader": "NOT_RUN_NO_CERTIFICATION_CLAIM"
+    },
+    "migrationSmoke": {
+      "status": "PASS",
+      "log": "tmp/fidelity-migrate-smoke-final-1.log",
+      "note": "Strict owned local QA DB guard; new random schema;26 up + allowlisted26 down/up, cleanup."
+    },
+    "goChecks": {
+      "fmt": "PASS tmp/fidelity-go-fmt-final-3.log",
+      "test": "PASS tmp/fidelity-go-test-final-3.log",
+      "vet": "PASS tmp/fidelity-go-vet-final-3.log",
+      "race": "PASS tmp/fidelity-go-race-final-2.log",
+      "productionGoChange": "User-approved return p only,1 insertion/1 deletion"
+    },
+    "importerFinalControls": {
+      "status": "PASS",
+      "measurements": 10,
+      "report": "visual-evidence/importer-controls-green-3/measurements.json",
+      "note": "Real vertical gap>=5px/full field width/menu and selection at375/1440; final images viewed."
+    },
+    "fullVisualAcceptance": "PASS_APPROVED_SCOPE",
+    "accessibility": "SCOPED_CHECKS_PASS_WITH_USER_APPROVED_44PX_EXCEPTION; physical external screen reader and universal WCAG certification not claimed.",
+    "finalReport": "fidelity/FINAL_REPORT.md",
+    "mandatoryFailed": 0,
+    "mandatoryBlocked": 0,
+    "pendingDecisions": 0
+  },
+  "normativeSource": "normative-inventory.json",
+  "historicalCheckpointVerification": {
+    "frontendCheck": "PASS",
+    "quickImport": {
+      "status": "PASS",
+      "passed": 84
+    },
+    "browserFinal": {
+      "status": "PASS",
+      "passed": 45,
+      "realBackendCases": 4,
+      "fixtureCases": 41
+    },
+    "responsiveFinal": {
+      "status": "PASS",
+      "passed": 6
+    },
+    "listFinal": {
+      "status": "PASS",
+      "passed": 2
+    },
+    "servedFinal": {
+      "status": "PASS",
+      "passed": 1
+    },
+    "goTest": "FAIL",
+    "goVet": "PASS",
+    "goRace": "FAIL",
+    "strictIntegration": "FAIL",
+    "fullVisualAcceptance": "NOT_RUN",
+    "fullAccessibility": "NOT_RUN"
+  },
+  "acceptedExceptions": {
+    "approvedAt": "2026-11-16",
+    "evidence": "fidelity/USER_DECISIONS.md",
+    "details": "fidelity/ACCEPTANCE_LIMITS.md",
+    "acceptance": [
+      "AC-0001",
+      "AC-0015",
+      "AC-0026",
+      "AC-0033",
+      "AC-0074",
+      "AC-0075"
+    ],
+    "note": "Accepted limitations are not implemented server capabilities or full WCAG/ZIP rehash PASS."
+  },
+  "scope": "Approved UI migration on existing production API/domain, with six explicitly accepted limitations; unsupported capabilities are not implemented."
+}

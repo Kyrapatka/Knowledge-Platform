@@ -10,6 +10,7 @@ import {
 import { api, errorText, post } from "./api";
 import { useLibrary } from "./library/context";
 import { ErrorBox, Modal, Spinner } from "./ui";
+import { Select } from "./atlas/Select";
 import {
   interviewProfiles,
   interviewLevels,
@@ -128,7 +129,7 @@ export function InterviewProfileFields({
       )}
       <label>
         Status
-        <select
+        <Select
           value={value.status}
           onChange={(e) =>
             onChange({
@@ -140,7 +141,7 @@ export function InterviewProfileFields({
           <option value="draft">Draft</option>
           <option value="ready">Ready to train</option>
           <option value="archived">Archived</option>
-        </select>
+        </Select>
       </label>
       <div className="interview-profile-numbers">
         {(
@@ -171,7 +172,7 @@ export function InterviewProfileFields({
         {(["level_min", "level_max"] as const).map((key) => (
           <label key={key}>
             {key === "level_min" ? "Minimum level" : "Maximum level"}
-            <select
+            <Select
               value={value[key]}
               onChange={(e) => onChange({ ...value, [key]: +e.target.value })}
             >
@@ -180,7 +181,7 @@ export function InterviewProfileFields({
                   {label}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         ))}
       </div>
@@ -307,10 +308,10 @@ export function InterviewBankTools() {
   return (
     <>
       <div className="interview-bank-tools">
-        <button className="button" onClick={() => setOpen("import")}>
+        <button className="btn" onClick={() => setOpen("import")}>
           <Download size={17} /> Import question bank
         </button>
-        <button className="button" onClick={() => setOpen("concepts")}>
+        <button className="btn" onClick={() => setOpen("concepts")}>
           <BookOpen size={17} /> Concept dictionary
         </button>
       </div>
@@ -373,17 +374,44 @@ function ImportQuestionBank({ onClose }: { onClose: () => void }) {
   }
   return (
     <Modal
+      fidelity
       title="Your backend interview bank"
       subtitle="Choose subjects to add to your library."
       onClose={() => {
         if (!busy) onClose();
       }}
       wide
+      footer={
+        !loading && (
+          <>
+            <button
+              type="button"
+              className="btn"
+              disabled={busy}
+              onClick={onClose}
+            >
+              Cancel
+            </button>
+            <button
+              form="interview-bank-import"
+              className="btn primary"
+              disabled={busy || !selected.length}
+            >
+              {busy ? "Importing…" : "Import selected subjects"}
+              <Download size={16} />
+            </button>
+          </>
+        )
+      }
     >
       {loading ? (
         <Spinner label="Loading question bank…" />
       ) : (
-        <form className="form-body" onSubmit={submit}>
+        <form
+          id="interview-bank-import"
+          className="fidelity-secondary-form"
+          onSubmit={submit}
+        >
           <p className="interview-field-help">
             {seed?.question_count || 0} questions across{" "}
             {seed?.domains.length || 0} subjects. They arrive as drafts, ready
@@ -413,23 +441,6 @@ function ImportQuestionBank({ onClose }: { onClose: () => void }) {
             ))}
           </div>
           {error && <ErrorBox error={error} />}
-          <div className="dialog-actions">
-            <button
-              type="button"
-              className="button"
-              disabled={busy}
-              onClick={onClose}
-            >
-              Cancel
-            </button>
-            <button
-              className="button primary"
-              disabled={busy || !selected.length}
-            >
-              {busy ? "Importing…" : "Import selected subjects"}
-              <Download size={16} />
-            </button>
-          </div>
         </form>
       )}
     </Modal>
@@ -513,15 +524,42 @@ function ConceptDictionary({ onClose }: { onClose: () => void }) {
   }
   return (
     <Modal
+      fidelity
       title="Concept dictionary"
       subtitle="Names and aliases used to follow the ideas in your answers."
       onClose={close}
       wide
+      footer={
+        !loading && (
+          <>
+            <button
+              type="button"
+              className="btn"
+              disabled={busy}
+              onClick={close}
+            >
+              Close
+            </button>
+            <button
+              form="concept-dictionary-form"
+              className="btn primary"
+              disabled={busy || !draft || !dirty}
+            >
+              {busy ? "Saving…" : "Save concept"}
+              <Check size={16} />
+            </button>
+          </>
+        )
+      }
     >
       {loading ? (
         <Spinner label="Loading concepts…" />
       ) : (
-        <form className="form-body" onSubmit={save}>
+        <form
+          id="concept-dictionary-form"
+          className="fidelity-secondary-form"
+          onSubmit={save}
+        >
           <label>
             Find a concept
             <input
@@ -532,7 +570,7 @@ function ConceptDictionary({ onClose }: { onClose: () => void }) {
           </label>
           <label>
             Concept
-            <select
+            <Select
               value={draft?.slug || ""}
               onChange={(e) => {
                 if (
@@ -561,7 +599,7 @@ function ConceptDictionary({ onClose }: { onClose: () => void }) {
                     {concept.display_name} · {concept.domain}
                   </option>
                 ))}
-            </select>
+            </Select>
           </label>
           {!concepts.length && (
             <p className="interview-field-help">
@@ -581,7 +619,7 @@ function ConceptDictionary({ onClose }: { onClose: () => void }) {
                   }
                 />
               </label>
-              <div className="form-columns">
+              <div className="form-grid">
                 <label>
                   Domain
                   <input
@@ -617,10 +655,10 @@ function ConceptDictionary({ onClose }: { onClose: () => void }) {
                         }
                       />
                     </label>
-                    <div className="form-columns">
+                    <div className="form-grid">
                       <label>
                         Language
-                        <select
+                        <Select
                           value={value.language}
                           onChange={(e) =>
                             alias(index, { language: e.target.value })
@@ -629,7 +667,7 @@ function ConceptDictionary({ onClose }: { onClose: () => void }) {
                           <option value="any">Any</option>
                           <option value="en">English</option>
                           <option value="ru">Russian</option>
-                        </select>
+                        </Select>
                       </label>
                       <label>
                         Weight
@@ -699,7 +737,7 @@ function ConceptDictionary({ onClose }: { onClose: () => void }) {
                 ))}
                 <button
                   type="button"
-                  className="button"
+                  className="btn"
                   onClick={() =>
                     update({
                       ...draft,
@@ -729,23 +767,6 @@ function ConceptDictionary({ onClose }: { onClose: () => void }) {
               Concept saved
             </p>
           )}
-          <div className="dialog-actions">
-            <button
-              type="button"
-              className="button"
-              disabled={busy}
-              onClick={close}
-            >
-              Close
-            </button>
-            <button
-              className="button primary"
-              disabled={busy || !draft || !dirty}
-            >
-              {busy ? "Saving…" : "Save concept"}
-              <Check size={16} />
-            </button>
-          </div>
         </form>
       )}
     </Modal>

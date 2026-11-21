@@ -1,6 +1,26 @@
 import { test, expect, type Page } from "@playwright/test";
-import { initialConfig } from "../src/fields";
+import { initialConfig } from "../src/fields-config";
 import { defaultPreferences } from "../src/library/preferences";
+import { chooseOption } from "./atlas-select";
+async function libraryAction(page: Page, name: string) {
+  await page
+    .getByRole("button", {
+      name: "Дополнительные действия библиотеки",
+      exact: true,
+    })
+    .click();
+  await page.getByRole("button", { name, exact: true }).click();
+}
+async function openMaterial(page: Page) {
+  await page
+    .locator(".material-row-open")
+    .filter({ hasText: "What is atomicity" })
+    .click();
+  await page
+    .locator('[data-testid="material-preview"]')
+    .getByRole("button", { name: "Открыть", exact: true })
+    .click();
+}
 const key = "knowledge:library-preferences:library-ui";
 const description =
   "Goal:\nExplain the project.\n\nMaterials:\nhttps://example.com/guide\nhttp://example.com/practice\n<script>window.libraryXss=true</script>\n<img src=x onerror=window.libraryXss=true>\n[bad](javascript:alert(1))";
@@ -97,6 +117,27 @@ async function mockLibrary(page: Page, count = 3, expired = false) {
 async function preferences(page: Page) {
   return page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), key);
 }
+test("folder description preserves safe links, line breaks and rejects executable markup", async ({
+  page,
+}) => {
+  await mockLibrary(page);
+  await page.goto("/folders/f0");
+  const desc = page.locator(".folder-description-text");
+  await expect(
+    desc.getByRole("link", { name: "https://example.com/guide", exact: true }),
+  ).toHaveAttribute("target", "_blank");
+  await expect(
+    desc.getByRole("link", {
+      name: "http://example.com/practice",
+      exact: true,
+    }),
+  ).toHaveAttribute("rel", "noopener noreferrer");
+  await expect(desc).toContainText("Goal:\nExplain the project.");
+  await expect(desc.locator('a[href^="javascript:"],script,img')).toHaveCount(
+    0,
+  );
+  expect(await page.evaluate(() => "libraryXss" in window)).toBe(false);
+});
 async function noOverflow(page: Page) {
   expect(
     await page.evaluate(
@@ -116,7 +157,7 @@ for (const width of [360, 390, 430, 1280]) {
     await expect(page.locator(".folder-card")).toHaveCount(50);
     await noOverflow(page);
     await page
-      .getByRole("button", { name: "New section", exact: true })
+      .getByRole("button", { name: "Создать секцию", exact: true })
       .click();
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel("Section name").fill("Interview practice");
@@ -124,47 +165,54 @@ for (const width of [360, 390, 430, 1280]) {
       .getByRole("button", { name: "Save section", exact: true })
       .click();
     await page
+      .locator('[data-folder-card-id="f0"] .folder-menu-trigger')
+      .click();
+    await page
       .getByRole("button", { name: "Customize Collection 00", exact: true })
       .click();
+    await chooseOption(
+      dialog.getByRole("combobox", { name: "Folder section", exact: true }),
+      { label: "Interview practice" },
+    );
     await dialog
-      .getByLabel("Folder section")
-      .selectOption({ label: "Interview practice" });
-    await dialog
-      .getByRole("button", { name: "Color blue", exact: true })
+      .getByRole("button", { name: "Цвет: Синий", exact: true })
       .click();
     await dialog
-      .getByRole("button", { name: "Icon brain", exact: true })
+      .getByRole("button", { name: "Иконка: Знания", exact: true })
       .click();
-    await dialog.getByLabel("Favorite folder").check();
     await noOverflow(page);
     await page.screenshot({ path: info.outputPath(`customize-${width}.png`) });
-    await dialog.getByRole("button", { name: "Save appearance" }).click();
+    await dialog
+      .getByRole("button", { name: "Сохранить оформление", exact: true })
+      .click();
+    await page
+      .getByRole("button", { name: "Favorite Collection 00", exact: true })
+      .click();
     await page.reload();
-    const card = page
-      .getByRole("region", { name: "Favorites", exact: true })
-      .locator(".folder-card")
-      .filter({
-        has: page.getByRole("link", { name: "Collection 00", exact: true }),
-      });
-    await expect(card).toHaveClass(/folder-color-blue/);
+    const card = page.locator('[data-folder-card-id="f0"]');
+    expect((await preferences(page)).folders.f0.atlasAppearance.color).toBe(
+      "blue",
+    );
     await expect(
       card.getByRole("button", {
         name: "Unfavorite Collection 00",
         exact: true,
       }),
     ).toHaveAttribute("aria-pressed", "true");
-    expect((await preferences(page)).folders.f0.icon).toBe("brain");
+    expect((await preferences(page)).folders.f0.atlasAppearance.icon).toBe(
+      "brain",
+    );
     await page.getByLabel("Filter folders").fill("INTERVIEW PRACTICE");
-    await expect(page.locator(".folder-card")).toHaveCount(2);
-    await page.getByRole("tab", { name: "Sections", exact: true }).click();
+    await expect(page.locator(".folder-card")).toHaveCount(1);
+    await libraryAction(page, "Управление секциями");
     await expect(page.locator(".folder-card")).toHaveCount(0);
     await page.getByRole("link", { name: /Interview practice/ }).click();
     await expect(page).toHaveURL(/\/sections\//);
     await expect(page.locator(".folder-card")).toHaveCount(1);
-    await page.getByLabel("Search in section").fill("absent");
+    await page.getByLabel("Filter folders").fill("absent");
     await expect(page.locator(".folder-card")).toHaveCount(0);
-    await page.getByLabel("Search in section").fill("");
-    await page.getByRole("link", { name: "← Sections", exact: true }).click();
+    await page.getByLabel("Filter folders").fill("");
+    await libraryAction(page, "Управление секциями");
     await page
       .getByRole("button", { name: "Edit section Interview practice" })
       .click();
@@ -177,17 +225,16 @@ for (const width of [360, 390, 430, 1280]) {
     await dialog
       .getByRole("button", { name: "Confirm delete section" })
       .click();
-    await page.getByRole("tab", { name: "All folders", exact: true }).click();
-    await expect(page.locator(".folder-card")).toHaveCount(51);
+    await libraryAction(page, "Все папки");
+    await expect(page.locator(".folder-card")).toHaveCount(50);
     await page
-      .getByRole("region", { name: "Favorites", exact: true })
       .getByRole("button", { name: "Unfavorite Collection 00", exact: true })
       .click();
     expect((await preferences(page)).folders.f0.favorite).toBe(false);
     await page
       .getByRole("link", { name: "Collection 00", exact: true })
       .click();
-    const desc = page.locator(".folder-page-heading .folder-description-text");
+    const desc = page.locator(".folder-description-text");
     await expect(
       desc.getByRole("link", {
         name: "https://example.com/guide",
@@ -209,7 +256,7 @@ for (const width of [360, 390, 430, 1280]) {
     await expect(desc.locator('a[href^="javascript:"],script,img')).toHaveCount(
       0,
     );
-    await page.getByRole("button", { name: /What is atomicity/ }).click();
+    await openMaterial(page);
     await dialog
       .getByRole("button", { name: "Copy question", exact: true })
       .click();
@@ -220,9 +267,13 @@ for (const width of [360, 390, 430, 1280]) {
       dialog.getByRole("button", { name: "Copy question", exact: true }),
     ).toBeInViewport();
     await page.keyboard.press("Escape");
-    await expect(dialog).not.toBeVisible();
     await expect(
-      page.getByRole("button", { name: /What is atomicity/ }),
+      page.getByRole("dialog", { name: "Copy question", exact: true }),
+    ).toHaveCount(0);
+    await expect(
+      page
+        .locator('[data-testid="material-preview"]')
+        .getByRole("button", { name: "Открыть", exact: true }),
     ).toBeFocused();
     await page.screenshot({ path: info.outputPath(`folder-${width}.png`) });
     expect(errors).toEqual([]);
@@ -237,7 +288,14 @@ test("Library recently used, folder navigation, Back scroll and auth refresh ret
   await expect(page.locator(".folder-card")).toHaveCount(24);
   expect(fixture.refreshes()).toBe(2);
   expect((await preferences(page)).folders).toEqual({});
-  await page.getByLabel("Favorites first").uncheck();
+  await page
+    .getByRole("button", {
+      name: "Дополнительные действия библиотеки",
+      exact: true,
+    })
+    .click();
+  await page.getByLabel("Сначала избранные", { exact: true }).uncheck();
+  await page.keyboard.press("Escape");
   await page
     .getByRole("link", { name: "Collection 00", exact: true })
     .scrollIntoViewIfNeeded();
@@ -294,7 +352,7 @@ test("Copy dialog default, one-off target, conflict, explicit duplicate and muta
   await page.goto("/folders/f0");
   const dialog = page.getByRole("dialog");
   async function open() {
-    await page.getByRole("button", { name: /What is atomicity/ }).click();
+    await openMaterial(page);
     await dialog
       .getByRole("button", { name: "Copy question", exact: true })
       .click();
@@ -342,7 +400,7 @@ test("Corrupt preferences recover; copy error re-enables submit", async ({
     route.fulfill({ status: 500, json: { error: "internal_error" } }),
   );
   await page.getByRole("link", { name: "Collection 00", exact: true }).click();
-  await page.getByRole("button", { name: /What is atomicity/ }).click();
+  await openMaterial(page);
   const dialog = page.getByRole("dialog");
   await dialog
     .getByRole("button", { name: "Copy question", exact: true })
@@ -378,7 +436,7 @@ test("Deleted default target is pruned before opening Copy", async ({
     },
   );
   await page.goto("/folders/f0");
-  await page.getByRole("button", { name: /What is atomicity/ }).click();
+  await openMaterial(page);
   const dialog = page.getByRole("dialog");
   await dialog
     .getByRole("button", { name: "Copy question", exact: true })
@@ -411,9 +469,9 @@ for (const width of [360, 390, 430]) {
       { key, p },
     );
     await page.goto("/");
-    await expect(page.locator(".folder-card")).toHaveCount(101);
+    await expect(page.locator(".folder-card")).toHaveCount(100);
     await noOverflow(page);
-    await page.getByRole("tab", { name: "Sections", exact: true }).click();
+    await libraryAction(page, "Управление секциями");
     await expect(page.locator(".folder-card")).toHaveCount(0);
     const link = page.getByRole("link", { name: new RegExp("^" + name) });
     await expect(link.locator("strong")).toHaveCSS("text-overflow", "ellipsis");
@@ -421,15 +479,15 @@ for (const width of [360, 390, 430]) {
     await link.focus();
     await link.press("Enter");
     await expect(
-      page.getByRole("heading", { name, exact: true }),
-    ).toBeVisible();
+      page.getByRole("button", { name, exact: true }),
+    ).toHaveAttribute("aria-pressed", "true");
     await expect(page.locator(".folder-card")).toHaveCount(1);
     await noOverflow(page);
     await page
-      .getByRole("button", { name: "Edit section", exact: true })
+      .getByRole("button", { name: `Управление секцией ${name}`, exact: true })
       .click();
-    await page.getByLabel("Section icon").selectOption("brain");
-    await page.getByLabel("Section color").selectOption("purple");
+    await chooseOption(page.getByLabel("Section icon"), "brain");
+    await chooseOption(page.getByLabel("Section color"), "purple");
     await page
       .getByRole("button", { name: "Save section", exact: true })
       .click();
@@ -439,14 +497,17 @@ for (const width of [360, 390, 430]) {
       color: "purple",
     });
     await page
-      .getByRole("button", { name: "Edit section", exact: true })
+      .getByRole("button", { name: `Управление секцией ${name}`, exact: true })
       .click();
     await expect(page.getByRole("dialog")).toBeInViewport();
     await page.keyboard.press("Escape");
     await expect(
-      page.getByRole("button", { name: "Edit section", exact: true }),
+      page.getByRole("button", {
+        name: `Управление секцией ${name}`,
+        exact: true,
+      }),
     ).toBeFocused();
-    await page.getByRole("link", { name: "← Sections", exact: true }).click();
+    await libraryAction(page, "Управление секциями");
     await noOverflow(page);
   });
 }
@@ -468,24 +529,22 @@ for (const width of [390, 1440]) {
     });
     await page.goto("/");
     await page
-      .getByRole("button", { name: "New section", exact: true })
+      .getByRole("button", { name: "Создать секцию", exact: true })
       .click();
     await page.getByLabel("Section name").fill("Bulk group");
     await page
       .getByRole("button", { name: "Save section", exact: true })
       .click();
     await page.getByLabel("Filter folders").fill("Collection 0");
-    await page
-      .getByRole("button", { name: "Select all 10 shown", exact: true })
-      .click();
+    await libraryAction(page, "Выделить все показанные");
     const toolbar = page.getByRole("region", { name: "Folder bulk actions" });
-    await expect(toolbar).toContainText("10 selected");
+    await expect(toolbar).toContainText("Выбрано: 10");
     await toolbar
       .getByRole("button", { name: "Move to section", exact: true })
       .click();
-    await page
-      .getByLabel("Target section")
-      .selectOption({ label: "Bulk group" });
+    await chooseOption(page.getByLabel("Target section"), {
+      label: "Bulk group",
+    });
     await page
       .getByRole("button", { name: "Apply to selected", exact: true })
       .click();
@@ -494,12 +553,16 @@ for (const width of [390, 1440]) {
         (f: any) => f.categoryId,
       ),
     ).toHaveLength(10);
-    await page
-      .getByRole("button", { name: "Select all 10 shown", exact: true })
-      .click();
+    await libraryAction(page, "Выделить все показанные");
     const action = async (name: string, value: string) => {
-      if (width < 600)
-        await toolbar.getByLabel("More folder actions").selectOption(value);
+      if (["favorite", "customize"].includes(value))
+        await chooseOption(
+          toolbar.getByRole("combobox", {
+            name: "More folder actions",
+            exact: true,
+          }),
+          value,
+        );
       else await toolbar.getByRole("button", { name, exact: true }).click();
     };
     await action("Favorite", "favorite");
@@ -508,12 +571,10 @@ for (const width of [390, 1440]) {
         (f: any) => f.favorite,
       ),
     ).toHaveLength(10);
-    await page
-      .getByRole("button", { name: "Select all 10 shown", exact: true })
-      .click();
+    await libraryAction(page, "Выделить все показанные");
     await action("Customize", "customize");
-    await page.getByLabel("Bulk folder color").selectOption("cyan");
-    await page.getByLabel("Bulk folder icon").selectOption("database");
+    await chooseOption(page.getByLabel("Bulk folder color"), "cyan");
+    await chooseOption(page.getByLabel("Bulk folder icon"), "database");
     await page
       .getByRole("button", { name: "Apply to selected", exact: true })
       .click();
@@ -522,15 +583,16 @@ for (const width of [390, 1440]) {
       icon: "database",
       favorite: true,
     });
-    await page
-      .getByRole("button", { name: "Select all 10 shown", exact: true })
-      .click();
+    await libraryAction(page, "Выделить все показанные");
     await toolbar.getByRole("button", { name: "Train", exact: true }).click();
     await expect(
-      page.getByRole("dialog", { name: "Find your focus" }),
+      page.getByRole("dialog", { name: "Настройки тренировки", exact: true }),
     ).toBeVisible();
     await expect(
-      page.getByRole("dialog").getByRole("checkbox", { checked: true }),
+      page
+        .getByRole("dialog")
+        .getByRole("group", { name: "Папки тренировки", exact: true })
+        .getByRole("checkbox", { checked: true }),
     ).toHaveCount(10);
     await page.keyboard.press("Escape");
     await action("Delete", "delete");

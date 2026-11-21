@@ -1,0 +1,736 @@
+{
+  "generatedAt": "2026-11-16T17:15:15.552798+00:00",
+  "note": "Current working code/test/helper files for this migration, not a canonical archive checksum. All existing uncommitted work preserved; no commit/push/deploy. Docs/screenshots listed in their separate manifests. Secrets in ignored tmp excluded.",
+  "files": [
+    {
+      "path": "internal/core/importing/material/validator.go",
+      "gitStatus": "M",
+      "sha256": "980c433282d47e24d243b696c586810967f7c314de7368e37a27bfb01a5eb4ff"
+    },
+    {
+      "path": "web/index.html",
+      "gitStatus": "M",
+      "sha256": "f470c29a9aa90543ab7434ab7b43f7b8b8e8ac72c9d80fdb072bbe3cc593b867"
+    },
+    {
+      "path": "web/playwright.config.ts",
+      "gitStatus": "M",
+      "sha256": "9a64587968529385914b4d22a86ba0ac644cd6b7cdaa9ba761a9603648d0ecae"
+    },
+    {
+      "path": "web/src/App.tsx",
+      "gitStatus": "M",
+      "sha256": "91af20dcb857b57f19a17882f62818a66f15f973355a5e53771e695036a4ff94"
+    },
+    {
+      "path": "web/src/atlas/appearance-page.tsx",
+      "gitStatus": "M",
+      "sha256": "21ef9b2d0f8fdc4e8f4b89d7995f747b377fcbd292eda12b64304c51e6bc21a3"
+    },
+    {
+      "path": "web/src/atlas/appearance.ts",
+      "gitStatus": "M",
+      "sha256": "9a062f78b7c3608253be2001f57ab422f3a8dc4dce5c957307b6dd627a8d726d"
+    },
+    {
+      "path": "web/src/atlas/atlas.css",
+      "gitStatus": "M",
+      "sha256": "463393535acce34bb8f0206cbc8b35d7d9f2171c09e2fcda69ee6a2d4bb91645"
+    },
+    {
+      "path": "web/src/atlas/completion.css",
+      "gitStatus": "M",
+      "sha256": "d54824d475011b4f89e5289bb6f81591bad7dfc7cfa588e4adac2d1ebf879c69"
+    },
+    {
+      "path": "web/src/atlas/folder-preview.tsx",
+      "gitStatus": "M",
+      "sha256": "60801e7bd2c16cccc39567244696fa8a2f4b9d55cb2a50445fd5c83d78fdb3b2"
+    },
+    {
+      "path": "web/src/atlas/folder-style.ts",
+      "gitStatus": "M",
+      "sha256": "9fedba2fb707adc10e03f8267e6db3455880a81e6e12d06ba3e7985eccd45ec9"
+    },
+    {
+      "path": "web/src/atlas/gooey-layout.ts",
+      "gitStatus": "M",
+      "sha256": "28b76cdfe5dc02d619d4886ea55bec73ffe3f60032f6b05767ae34ac94455124"
+    },
+    {
+      "path": "web/src/atlas/home.tsx",
+      "gitStatus": "M",
+      "sha256": "bc773045dcc294603ad6e59aa13d932925ceb12487159ce90be8dc4ac660f6d7"
+    },
+    {
+      "path": "web/src/atlas/material-difficulty.tsx",
+      "gitStatus": "M",
+      "sha256": "358613473523b9d05d6e14a0e587296cd8d7feb08cc706a01d291e00191d6ab7"
+    },
+    {
+      "path": "web/src/atlas/material-workspace.tsx",
+      "gitStatus": "M",
+      "sha256": "6233558ca12764f5ddeebf7f488f32fba9831fdeb48fd159ac97218fe76486a8"
+    },
+    {
+      "path": "web/src/atlas/provider.tsx",
+      "gitStatus": "M",
+      "sha256": "443046dd3eeb6cd2a5ac4cece0772bab9d390a8692e3b9bf3b5cbfd74c871fb6"
+    },
+    {
+      "path": "web/src/atlas/shell.tsx",
+      "gitStatus": "M",
+      "sha256": "52deb87126d2549ee91d76e2c5ccc71e9490d513168ce47d46fca62ea90da8aa"
+    },
+    {
+      "path": "web/src/auth.tsx",
+      "gitStatus": "M",
+      "sha256": "be5d92f23c87b2b9c47fea4455bb22ab202da4309a12a4e3f8b8467876d3254e"
+    },
+    {
+      "path": "web/src/editors.tsx",
+      "gitStatus": "M",
+      "sha256": "fac5d7af135f6ebd8bce0bb57fa16eca3426327c5d226efd42ec429c4b23c52c"
+    },
+    {
+      "path": "web/src/example.tsx",
+      "gitStatus": "M",
+      "sha256": "ebd9964398ac73d90b6a217a4a58d82b2793b0db58b114fccf016ec3b7bad78b"
+    },
+    {
+      "path": "web/src/features/quick-import/components/card-editor.tsx",
+      "gitStatus": "M",
+      "sha256": "d3890ae8a26b87047300da074aa6e36d9f540c348c812d2e3c978d1813d7dabc"
+    },
+    {
+      "path": "web/src/features/quick-import/components/import-footer.tsx",
+      "gitStatus": "M",
+      "sha256": "dd90b9a06171e818c9fffe7bed85afb71aed2ae42fc53aa404ce07f7bc7ba625"
+    },
+    {
+      "path": "web/src/features/quick-import/components/input-step.tsx",
+      "gitStatus": "M",
+      "sha256": "c3c2cd545c90c24bc2fd47c66985e0185e1b4b0fcef8f79bf2d1da9c3f347ca3"
+    },
+    {
+      "path": "web/src/features/quick-import/components/quick-import.tsx",
+      "gitStatus": "M",
+      "sha256": "075fc2c6ed249790203686f4100f2c8b59a7b874a6395ff2555d9d66a16b4752"
+    },
+    {
+      "path": "web/src/features/quick-import/components/review-step.tsx",
+      "gitStatus": "M",
+      "sha256": "24d4cfa8e6a8befc97e8723cf03e11a60c0111782137f8f8f33d81bfe802a597"
+    },
+    {
+      "path": "web/src/fields.tsx",
+      "gitStatus": "M",
+      "sha256": "f0d331e76e17d1e2258ec7791ef7ff6da0a0a8b6db3fcec01355e7c5e3fc30bf"
+    },
+    {
+      "path": "web/src/import-folder.tsx",
+      "gitStatus": "M",
+      "sha256": "52b4ee8af459b7034c1b46928f910c39ebc1ed3d3ef671edcecf1f71a4ab4a33"
+    },
+    {
+      "path": "web/src/interview-editor.tsx",
+      "gitStatus": "M",
+      "sha256": "808b65d9659cf1804683ee0109fa187b89ce5fe1c271a01c268b391dcabb430d"
+    },
+    {
+      "path": "web/src/interview.tsx",
+      "gitStatus": "M",
+      "sha256": "fcf556ad7eacaadd6971ace6372f09fe683e351f0b2be6e99de16cdf065dcd22"
+    },
+    {
+      "path": "web/src/library/appearance.tsx",
+      "gitStatus": "M",
+      "sha256": "fb42eea9999f241854d465de9f9f5d96625d033487063cd7a6cf2cab63545898"
+    },
+    {
+      "path": "web/src/library/category-dialog.tsx",
+      "gitStatus": "M",
+      "sha256": "1e248a5f59c783a3f344174f93689fc59917a58eff63fcc41b2c7056a02f1bf5"
+    },
+    {
+      "path": "web/src/library/copy-dialog.tsx",
+      "gitStatus": "M",
+      "sha256": "95fd198eab5d3b9d87e4a26aa7c2eed34ece7be86cdb8c9c3d9d21940e403e78"
+    },
+    {
+      "path": "web/src/library/customize-dialog.tsx",
+      "gitStatus": "M",
+      "sha256": "872722dff16b8c913b379e96cde086b97a870297839dabeaa30153d4984ff01b"
+    },
+    {
+      "path": "web/src/library/folder-bulk-actions.tsx",
+      "gitStatus": "M",
+      "sha256": "c045f59af36a2d81b6612e807c0e0555becfa7ac7482e69f814f40364d2f5086"
+    },
+    {
+      "path": "web/src/library/folder-card.tsx",
+      "gitStatus": "M",
+      "sha256": "99bc3f9c7e5fefc00ce45b1140143eae9e4d067d458893200213ce86c7dc7aa3"
+    },
+    {
+      "path": "web/src/library/folder-page.tsx",
+      "gitStatus": "M",
+      "sha256": "76bdf1da1d6645e6da04f38fb6f2c0bcc888665cb908e76172b59881fc1c239b"
+    },
+    {
+      "path": "web/src/library/library-page.tsx",
+      "gitStatus": "M",
+      "sha256": "b986804450054d16bcb2e20fa056bcfae0a085ec7f4df6eb7bac2b8bcb250cb5"
+    },
+    {
+      "path": "web/src/library/material-bulk-actions.tsx",
+      "gitStatus": "M",
+      "sha256": "38b8922201ebc8b38f55c552836a4bb885337921baacfb776b5c14d7943c9213"
+    },
+    {
+      "path": "web/src/library/preferences.ts",
+      "gitStatus": "M",
+      "sha256": "7178edc4173c7b6ffab71ea40ddb0967c40094e73f519578a974b41db63f51b8"
+    },
+    {
+      "path": "web/src/library/sections.tsx",
+      "gitStatus": "M",
+      "sha256": "3566ff2f25df9a3ecc1e90fa6f3841c76d2cb59305f3631ce4f5f520c6ceebd0"
+    },
+    {
+      "path": "web/src/library/use-library-scroll.ts",
+      "gitStatus": "M",
+      "sha256": "5d69d5d945913416b507000260ad77e97fa53b4d0fc1228daab549bd8135a2b8"
+    },
+    {
+      "path": "web/src/main.tsx",
+      "gitStatus": "M",
+      "sha256": "0c3544cd4f64d110a2e8ccbe261cd71903bbc032b3669ec89eab8f6acc8712d8"
+    },
+    {
+      "path": "web/src/mock-setup.tsx",
+      "gitStatus": "M",
+      "sha256": "d9c3a66b82f0f075d04b2cea63ffd34d826f376cf152fc804417bc848cc89995"
+    },
+    {
+      "path": "web/src/settings.tsx",
+      "gitStatus": "M",
+      "sha256": "0351efd5655e1c9674f62f2a3b01cf605c3478094f62dd0fc8dde95cf0f94d9f"
+    },
+    {
+      "path": "web/src/statistics.tsx",
+      "gitStatus": "M",
+      "sha256": "ba141620a6a67ca11bcbfac6dfbc13633ffbf55d4457e6f8b62beb332234ed7e"
+    },
+    {
+      "path": "web/src/training.tsx",
+      "gitStatus": "M",
+      "sha256": "24aca7e25238061cbc90443470a117613bc1346ffaf925ef47a41cd9e085dcb2"
+    },
+    {
+      "path": "web/src/types.ts",
+      "gitStatus": "M",
+      "sha256": "b75e203a5cdfadfe12f7536275f025036d339f69ec47e87f31477a6035ac83ba"
+    },
+    {
+      "path": "web/src/ui.tsx",
+      "gitStatus": "M",
+      "sha256": "dc9e139be83686db4fd783172d32727a1c4e2638638b3346f7e39382cef68a2c"
+    },
+    {
+      "path": "web/tests/atlas-completion.spec.ts",
+      "gitStatus": "M",
+      "sha256": "ac1e98b8d8e51994698008ff0d7aceb643a130d6da7f23c06c7db7533a50dd0f"
+    },
+    {
+      "path": "web/tests/atlas-migration.spec.ts",
+      "gitStatus": "M",
+      "sha256": "ad2c74835e173486b5c63958a9706bb41d19d70b4c293a650fc896a14554db3e"
+    },
+    {
+      "path": "web/tests/atlas-production.spec.ts",
+      "gitStatus": "M",
+      "sha256": "89267b24762c50f774a919cc68a1e633a3dc61448267c2617ba20ad66bba1742"
+    },
+    {
+      "path": "web/tests/atlas-rollback.spec.ts",
+      "gitStatus": "M",
+      "sha256": "6476ca4638c92e66df4c1108d2cf12865ef15e340373d2159c95224360a1fedb"
+    },
+    {
+      "path": "web/tests/interview-bank.spec.ts",
+      "gitStatus": "M",
+      "sha256": "ad0f44683ada1ad6905e8f161c769e27eb2acb11d4b4c47ef18eb4bd3cd2884f"
+    },
+    {
+      "path": "web/tests/interview-normal.spec.ts",
+      "gitStatus": "M",
+      "sha256": "db3cc9c67d1ca99f3c054dcd1af8fc6a4e531409865a65cc94b3fa6853dfd4d2"
+    },
+    {
+      "path": "web/tests/interview-responsive.spec.ts",
+      "gitStatus": "M",
+      "sha256": "31bc150327d7b58b81b7820e83a65dc75ea16ced3be29e2a582bd2a20a3f43ef"
+    },
+    {
+      "path": "web/tests/library-copy.spec.ts",
+      "gitStatus": "M",
+      "sha256": "3731c26e74f495abf404da6e7f44aaf1f4eb598627671b97b4b49019dd18e557"
+    },
+    {
+      "path": "web/tests/library-ui.spec.ts",
+      "gitStatus": "M",
+      "sha256": "1ba25c693d3b834a44d2a393ee51a6149697311f11bcda35cef57288a7096278"
+    },
+    {
+      "path": "web/tests/mobile-collection-recall.spec.ts",
+      "gitStatus": "M",
+      "sha256": "e1feedc4ce755232fc9b3f05e7795fac5a1bb6f68188695f1657b8aebb31bfad"
+    },
+    {
+      "path": "web/tests/mobile-editor-speech.spec.ts",
+      "gitStatus": "M",
+      "sha256": "6d534c5bef91e2e62372800dc0317baac9100431cedcff9201820256363363c1"
+    },
+    {
+      "path": "web/tests/mock-interview.spec.ts",
+      "gitStatus": "M",
+      "sha256": "530b8127f0c22aad38466401c393d6d591e908fb3e32be3b15e245dbff4dc9ed"
+    },
+    {
+      "path": "web/tests/mock-presets.spec.ts",
+      "gitStatus": "M",
+      "sha256": "b16c2036a66ff80f4cbf588bdb663a2638571f8cf1eebd52c77180046af158a1"
+    },
+    {
+      "path": "web/tests/mvp.spec.ts",
+      "gitStatus": "M",
+      "sha256": "3e4332e9fe51ac73fdf53d3b6f123687336b68f6d5602b5dabd2d2ab0e46909d"
+    },
+    {
+      "path": "web/tests/pool-and-mock.spec.ts",
+      "gitStatus": "M",
+      "sha256": "446a7517b5c6ca406eb231fa60ec2e564b3b2b53eef24c79ab036ec1e4aae69e"
+    },
+    {
+      "path": "web/tests/quick-import-fixture.ts",
+      "gitStatus": "M",
+      "sha256": "4c8cb626f2c1a9425003369b45fef06f8361b86b9d2a75abe9e79f8a4eec146f"
+    },
+    {
+      "path": "web/tests/quick-import-start-again.spec.ts",
+      "gitStatus": "M",
+      "sha256": "00a3ad05a03ca5b37ea1951eb036fb61ab77cffc5aee3479fff4e8cd1088c84b"
+    },
+    {
+      "path": "web/tests/quick-import-ux.spec.ts",
+      "gitStatus": "M",
+      "sha256": "9af2dae53a034340cb5d092d9698c139da03fe06133f97bce4a15ea2f1a01fa1"
+    },
+    {
+      "path": "web/tests/quick-import.spec.ts",
+      "gitStatus": "M",
+      "sha256": "a7e3e0fcf44958421b0c249d7c0fef3cc7fdcd5293202a6aefb06e316ae645ee"
+    },
+    {
+      "path": "web/tests/refinement.spec.ts",
+      "gitStatus": "M",
+      "sha256": "9cf38254bccf349f5f2ffd52ac584ec97d9301b6bc9f308299b2462b06d9ffb6"
+    },
+    {
+      "path": "web/tests/seed-reimport.spec.ts",
+      "gitStatus": "M",
+      "sha256": "6e70319bb3e27f8a1c485ff0155b4d38f6a27a6acfe54853071e5a99960e4d58"
+    },
+    {
+      "path": "web/tests/uuid.spec.ts",
+      "gitStatus": "M",
+      "sha256": "ce6950c9aba4eb7922d1597be8be2d6207d99d6d1bf2db2d55cd89ff28e6da9b"
+    },
+    {
+      "path": "web/scripts/atlas-appearance-guard.mjs",
+      "gitStatus": "??",
+      "sha256": "a208441898a62cf9f687f11d35443bc77ba0946a96d52e627773e4e55d6728c3"
+    },
+    {
+      "path": "web/scripts/atlas-auth-errors.mjs",
+      "gitStatus": "??",
+      "sha256": "8191ab88e1dc962caf99e0ed8f582456b2f193afe671d7c746fd91d7d096dc64"
+    },
+    {
+      "path": "web/scripts/atlas-comparison-artifacts.ps1",
+      "gitStatus": "??",
+      "sha256": "b001f83675e511983fce32720529245102e497c8d9b069289c3026b2e2d6ba0c"
+    },
+    {
+      "path": "web/scripts/atlas-contrast.mjs",
+      "gitStatus": "??",
+      "sha256": "bf2c57a5e44920c845262d77329a636b092802e262599cdb723609daa9fdd5e3"
+    },
+    {
+      "path": "web/scripts/atlas-deep-links.mjs",
+      "gitStatus": "??",
+      "sha256": "10e3875c82e249b7801f085f7675dfc1c03a2cc4f437e94438f890987df425b4"
+    },
+    {
+      "path": "web/scripts/atlas-fidelity-capture.mjs",
+      "gitStatus": "??",
+      "sha256": "7bcb19c190fbf8479a469c9712046841bdebba52875c2fa2b833e90af3235eec"
+    },
+    {
+      "path": "web/scripts/atlas-fidelity-motion.mjs",
+      "gitStatus": "??",
+      "sha256": "1f7e7d6738298332cefb8a90f3da9da9672e1e723dadbaa502f85a7d14929922"
+    },
+    {
+      "path": "web/scripts/atlas-final-language.mjs",
+      "gitStatus": "??",
+      "sha256": "1b0567f657a7b75c9368658e19ba9704480d41304ea16d7d982ec110e53c3085"
+    },
+    {
+      "path": "web/scripts/atlas-focus-capture.mjs",
+      "gitStatus": "??",
+      "sha256": "9325c7b2985c65700eda9b78bbf6490af5f4a8c69ab515d6b8fee2e769c6f0ca"
+    },
+    {
+      "path": "web/scripts/atlas-folder-import-capture.mjs",
+      "gitStatus": "??",
+      "sha256": "5e922acb745cf660fa98db6b357b5fb828a81db2bdf13817810ca24274b97c3a"
+    },
+    {
+      "path": "web/scripts/atlas-folder-import-recovery.mjs",
+      "gitStatus": "??",
+      "sha256": "063e1ad49d7923814dadf424429be387a5d9e8a89348d23df6cef977006c8e5a"
+    },
+    {
+      "path": "web/scripts/atlas-home-motion.mjs",
+      "gitStatus": "??",
+      "sha256": "0cec9664e99b43eef9d9ed69a71d01b626550a8b7f3fd8389c09008236d639fa"
+    },
+    {
+      "path": "web/scripts/atlas-importer-capture.mjs",
+      "gitStatus": "??",
+      "sha256": "325fefbb90e515a0cc6cf9cccf803b9686fec73a9e32d3bbf80ee7d82f55f6e1"
+    },
+    {
+      "path": "web/scripts/atlas-interview-capture.mjs",
+      "gitStatus": "??",
+      "sha256": "8df887e08a8667a4a769961816d55207c02e4849e282c6e3690bd18ba1fc0dee"
+    },
+    {
+      "path": "web/scripts/atlas-motion-performance.mjs",
+      "gitStatus": "??",
+      "sha256": "b016da2547891e4ec561d6a0df8426d592017e1a385ecc1f6e4c9c4d06c0d9d3"
+    },
+    {
+      "path": "web/scripts/atlas-motion-tokens.mjs",
+      "gitStatus": "??",
+      "sha256": "c35b2df7c8f54d047ae33e77eb94538678767773bc1c0e48cfe66a202b1ec29a"
+    },
+    {
+      "path": "web/scripts/atlas-native-zoom.mjs",
+      "gitStatus": "??",
+      "sha256": "cdf7ca77c6de6737c52193ee806a4aeddbf75fb9fe314b9e4da5c6902a29ca1d"
+    },
+    {
+      "path": "web/scripts/atlas-route-inventory.mjs",
+      "gitStatus": "??",
+      "sha256": "ae5be7a9959063372940f28645dc9c9476d79d7a5cdfc91a827db73ee1e81666"
+    },
+    {
+      "path": "web/scripts/atlas-runtime-limits.mjs",
+      "gitStatus": "??",
+      "sha256": "f5948708a5ce50735864ccd62e4d874ce37c9050ae0d0dfe57888315833b3c14"
+    },
+    {
+      "path": "web/scripts/atlas-secondary-dialogs.mjs",
+      "gitStatus": "??",
+      "sha256": "63f71c7fb808cc21c6e7dbb36bb2611d846351a904bd46e5ab65384aafb95f6d"
+    },
+    {
+      "path": "web/scripts/atlas-semantics.mjs",
+      "gitStatus": "??",
+      "sha256": "da8d262066ac69dd1941538212983f2e63d3dfcbfdff10ed69bff94134a09743"
+    },
+    {
+      "path": "web/scripts/atlas-served-assets.mjs",
+      "gitStatus": "??",
+      "sha256": "6e823d810151f3e2ca02fde8281400924495e7f11133b46a56cee77f4f2c72aa"
+    },
+    {
+      "path": "web/scripts/atlas-shared-motion.mjs",
+      "gitStatus": "??",
+      "sha256": "34bbf764781cf63264e10b027a5bb3671cd4be0522fdfb1034abeb30d9d2238a"
+    },
+    {
+      "path": "web/scripts/atlas-sync-traceability.mjs",
+      "gitStatus": "??",
+      "sha256": "b8bced61433b84d1186a7045e2e74658414466ad504665796e3ea088956167ff"
+    },
+    {
+      "path": "web/scripts/atlas-workspace-diagnostics.mjs",
+      "gitStatus": "??",
+      "sha256": "9ba65378f59af8c1c090f43c4399629aba943258a4215a2d9af7debaa320efa1"
+    },
+    {
+      "path": "web/scripts/extract-atlas-library.mjs",
+      "gitStatus": "??",
+      "sha256": "3e3d10b247fc1257d737775c4ab8cf24ecb0e5383ecdb8d8853ac280c6b98934"
+    },
+    {
+      "path": "web/src/atlas/AppearanceStandards.tsx",
+      "gitStatus": "??",
+      "sha256": "8609953b1ea300b51daddf9b1330cfe1d6e6dd84ed350a0aa480a01b00bea297"
+    },
+    {
+      "path": "web/src/atlas/Combobox.tsx",
+      "gitStatus": "??",
+      "sha256": "d59d8c94659afbda61890aee8a8ecf8eab88e1769ef797321b4d17e7036b8c16"
+    },
+    {
+      "path": "web/src/atlas/DataValue.tsx",
+      "gitStatus": "??",
+      "sha256": "f637b04605d7f77a3a8ff5fb2872ac859bd12f77ee7fa2fe9dff8144505a0fab"
+    },
+    {
+      "path": "web/src/atlas/FocusContextMenu.tsx",
+      "gitStatus": "??",
+      "sha256": "746e07d006acb25e22a875285fe92a46e2a712e2fa6e903a6ff37971bc88b00b"
+    },
+    {
+      "path": "web/src/atlas/FolderAppearance.tsx",
+      "gitStatus": "??",
+      "sha256": "a27dfe5693a52fd38377d07c69f720fdf4026b203f1743a72a6c420983b524e9"
+    },
+    {
+      "path": "web/src/atlas/HomeHelp.tsx",
+      "gitStatus": "??",
+      "sha256": "dd711976145a4d5c32ea50e51d302a7b23eec0169d479b53f77c1e27930a545b"
+    },
+    {
+      "path": "web/src/atlas/IntensityInput.tsx",
+      "gitStatus": "??",
+      "sha256": "9e6f48f40303dfc1fef89f2d5127e2a855035549ec60e1b89220ab9717b80993"
+    },
+    {
+      "path": "web/src/atlas/SearchField.tsx",
+      "gitStatus": "??",
+      "sha256": "c6d231dbea756991aa0e96df0dab604a91f807c2093c23fcbfa45a4b30190b14"
+    },
+    {
+      "path": "web/src/atlas/Segmented.tsx",
+      "gitStatus": "??",
+      "sha256": "21aff28db4a83014a7f73715a229ff62bf823057edb39ac8182915b5fe1729c9"
+    },
+    {
+      "path": "web/src/atlas/SoftWindText.tsx",
+      "gitStatus": "??",
+      "sha256": "d594083a3bf8fa813fc519e03f50a7fbd086e3e2f4c74cb2274b0fcb259e3d9e"
+    },
+    {
+      "path": "web/src/atlas/SupplementaryCarousel.tsx",
+      "gitStatus": "??",
+      "sha256": "4a5e44eb1c72344821612d478a5ac9a845f73fff364fbab9a63a7231f3c6b45d"
+    },
+    {
+      "path": "web/src/atlas/ThemeControls.tsx",
+      "gitStatus": "??",
+      "sha256": "502de7d8229fd131141877c76823c392bec1a39dff88ff6d11fc58441dd7077d"
+    },
+    {
+      "path": "web/src/atlas/TiltPreview.tsx",
+      "gitStatus": "??",
+      "sha256": "eec2718aed4dc059e11163982f82586302c7a29c422e6bc8dbe1a4485329a50e"
+    },
+    {
+      "path": "web/src/atlas/TrainingAnswerSections.tsx",
+      "gitStatus": "??",
+      "sha256": "a14a6aaa3fabcd8621ffc1149e13dd5420a7d07509fb830c2cb4b3c353442e5e"
+    },
+    {
+      "path": "web/src/atlas/TrainingAudio.tsx",
+      "gitStatus": "??",
+      "sha256": "4724beee0f10b41e742deccdd77fdf4b582893185fcb7cacd8ba1c4675cf2c69"
+    },
+    {
+      "path": "web/src/atlas/focus-adapter.css",
+      "gitStatus": "??",
+      "sha256": "90584687d757ed7e4586bc18d21ea21395219d8f1bf3a64e8c695a42acde7c10"
+    },
+    {
+      "path": "web/src/atlas/focus-experience.tsx",
+      "gitStatus": "??",
+      "sha256": "315a26a32abdf0534558097900b797c71c8020cc849f9c128dff4c548c848aa4"
+    },
+    {
+      "path": "web/src/atlas/focus-motion.ts",
+      "gitStatus": "??",
+      "sha256": "efc9ab2dcf6a356f0e49387facda01b78297d62b755b5a9f77a9f1e994fba869"
+    },
+    {
+      "path": "web/src/atlas/focus-summary.tsx",
+      "gitStatus": "??",
+      "sha256": "6c52ec7a97f7cfb6e3fe79a975f059c870ed1b658223c9ec0e5a073ba33d8a95"
+    },
+    {
+      "path": "web/src/atlas/folder-appearance.ts",
+      "gitStatus": "??",
+      "sha256": "4531b60e06e7779bf60e7e653e5fda21e7ad3a7987cb7665ed061d516fda10a7"
+    },
+    {
+      "path": "web/src/atlas/folder-card-preview.tsx",
+      "gitStatus": "??",
+      "sha256": "84af9899c1912ff00c1df29d3bc29c9ad340a2f2332b0f7be2990e16d7ba23ac"
+    },
+    {
+      "path": "web/src/atlas/folder-color-v6.ts",
+      "gitStatus": "??",
+      "sha256": "26259fe7bdc04c9be9bf24da8c2c18938695b9766cfa48006e9929ad18257b86"
+    },
+    {
+      "path": "web/src/atlas/home-chart.tsx",
+      "gitStatus": "??",
+      "sha256": "2929e3569d8da2942dc9349293f715166a5eb552ff67b719df3bfee6274b0b2f"
+    },
+    {
+      "path": "web/src/atlas/import-adapter.css",
+      "gitStatus": "??",
+      "sha256": "097de35677e95fd9dc511c9dfe0834c4b93697cbaf735269340724384eadc9aa"
+    },
+    {
+      "path": "web/src/atlas/interview-adapter.css",
+      "gitStatus": "??",
+      "sha256": "50ee71c2fcbe11e5caccfd9035d5a53f211e42b5df6d78c32077732092d39a72"
+    },
+    {
+      "path": "web/src/atlas/interview-config-fields.tsx",
+      "gitStatus": "??",
+      "sha256": "19428da940747d8e267cbc4c1e4e4ad9d86a28bc37f0d2050d919f2be78e8afc"
+    },
+    {
+      "path": "web/src/atlas/interview-run-view.tsx",
+      "gitStatus": "??",
+      "sha256": "333994ff38a1843ce7c8b2a695470cb6095d03f73848f3d72034d15cc0abccd3"
+    },
+    {
+      "path": "web/src/atlas/interview-setup-view.tsx",
+      "gitStatus": "??",
+      "sha256": "06effe433a079a465b45bc0029a73c3d327bdc0a636d8e8cd11893e95a9eeae2"
+    },
+    {
+      "path": "web/src/atlas/library-adapter.css",
+      "gitStatus": "??",
+      "sha256": "fa7095d7c6efc51bc05dc181b6e1af170bdcbe49ef8dfe68ef06dfc1a4062159"
+    },
+    {
+      "path": "web/src/atlas/library-donor.css",
+      "gitStatus": "??",
+      "sha256": "23e5e80fdd0ac9df9c3d2e3fc836d132d6ee5f3b7de235e22d5a68bdbfa0ef8a"
+    },
+    {
+      "path": "web/src/atlas/material-content.tsx",
+      "gitStatus": "??",
+      "sha256": "8870e65c1ed332a28453e89158e07ec14ba1c661b28b1cce919f08aa454f11ea"
+    },
+    {
+      "path": "web/src/atlas/material-preview.tsx",
+      "gitStatus": "??",
+      "sha256": "c852f63f99d028193a2fdb34379d517911ea95d19665406bbfd4a986354c6c93"
+    },
+    {
+      "path": "web/src/atlas/micro-feedback.ts",
+      "gitStatus": "??",
+      "sha256": "bc8c6f8d129e953f05863a7bbfa2a98bc60d107e1d6af5f7ac03da9daecd1c4e"
+    },
+    {
+      "path": "web/src/atlas/motion-tokens.css",
+      "gitStatus": "??",
+      "sha256": "ef096da846063c45ec65d15c18d1515fe86bc59e8e640464c8e09bdbaad694ab"
+    },
+    {
+      "path": "web/src/atlas/segmented.css",
+      "gitStatus": "??",
+      "sha256": "bcc2ab0337cdc9cc60e2291bfaa5f71a3a8e9ebc3525399077fa770b9900eea3"
+    },
+    {
+      "path": "web/src/atlas/settings-adapter.css",
+      "gitStatus": "??",
+      "sha256": "917735237161aeddda9908071b5fa12a3229e3513081bcbad64c2cbb2704450f"
+    },
+    {
+      "path": "web/src/atlas/shell-fidelity.css",
+      "gitStatus": "??",
+      "sha256": "32515c9ba0343329a39956920e80bfe24f339257878faaf84a49618cfb5b59e7"
+    },
+    {
+      "path": "web/src/atlas/soft-wind.css",
+      "gitStatus": "??",
+      "sha256": "9cc7e021145b00c83a89a53e2a31043034b60053a94e12c8903c4c0c405baca9"
+    },
+    {
+      "path": "web/src/atlas/statistics-adapter.css",
+      "gitStatus": "??",
+      "sha256": "9fa1ef352305d5484e6fd15e70143ac3fd3e010909932c27dff5c8efe22cab16"
+    },
+    {
+      "path": "web/src/atlas/statistics-chart.tsx",
+      "gitStatus": "??",
+      "sha256": "f97ec4dd55418f85325928a11159d13e82e98024f3ef09ba7e6f2f9ce46e0a1b"
+    },
+    {
+      "path": "web/src/atlas/statistics-periods.tsx",
+      "gitStatus": "??",
+      "sha256": "3ad961f6789873088cb04e813835d728307cd3cadf14913cb4d2d226535b00cb"
+    },
+    {
+      "path": "web/src/atlas/training-config-fields.tsx",
+      "gitStatus": "??",
+      "sha256": "762c88e7bab82888e6031e397d687f6c4d6821a72970f7fcb2dba67d0194eb98"
+    },
+    {
+      "path": "web/src/atlas/training-presets.tsx",
+      "gitStatus": "??",
+      "sha256": "d95798645ca12361ee950f970c41744bf64771c893cf78ad7528f04d07f340a6"
+    },
+    {
+      "path": "web/src/atlas/workspace-adapter.css",
+      "gitStatus": "??",
+      "sha256": "67ef720c2cdab1d52323987b55f24176a0c42833c8730772455845e607f1f613"
+    },
+    {
+      "path": "web/src/fields-config.ts",
+      "gitStatus": "??",
+      "sha256": "4c101974b8d2ff88756d8bfad36078037416474dc4d8333ca3c6ca9b49aafe0e"
+    },
+    {
+      "path": "web/src/training-state.ts",
+      "gitStatus": "??",
+      "sha256": "9d793647893c530e72418dbc3bffcc834cd5976e8d96f2d4af3ca7c9f9afc1ce"
+    },
+    {
+      "path": "web/tests/atlas-fidelity-interactions.spec.ts",
+      "gitStatus": "??",
+      "sha256": "458c7676a282cb047556a5d8fee5660ad529dfbbe11cb798034f450442637398"
+    },
+    {
+      "path": "web/tests/atlas-final-quality.spec.ts",
+      "gitStatus": "??",
+      "sha256": "3c1e8deea9f34ff8faf622877498caf40e7d07fa2aa6e617ba6eee6fe3ff8217"
+    },
+    {
+      "path": "web/tests/atlas-keyboard-flow.spec.ts",
+      "gitStatus": "??",
+      "sha256": "ac8fff16765c266806fbd084ee96567975e24480d426faa448da3c1ae8754f5f"
+    },
+    {
+      "path": "web/tests/atlas-modal-motion.spec.ts",
+      "gitStatus": "??",
+      "sha256": "ae10f20d993b081da255fc6d2d49d4dbc539d4c69ffd2472beb4f34be3847b61"
+    },
+    {
+      "path": "web/tests/atlas-select.ts",
+      "gitStatus": "??",
+      "sha256": "a1d9270132381efda6eed9254be18c9fd120d78d1f5f32b387fbe84d37f53f4b"
+    }
+  ]
+}

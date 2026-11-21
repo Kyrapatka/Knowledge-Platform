@@ -48,6 +48,10 @@ test("problem navigation opens Advanced and focuses its server-invalid field", a
     page.getByText("invalid_topic", { exact: true }),
   ).not.toBeVisible();
   await field.fill("Fruit");
+  // Fixing the last issue removes this card from the Issues filter.
+  await page.getByRole("button", { name: "All 1", exact: true }).click();
+  await page.getByText("Advanced", { exact: true }).click();
+  await expect(field).toHaveValue("Fruit");
   await expect(field).not.toHaveAttribute("aria-invalid", "true");
   await expect(
     page.getByRole("button", { name: "Issues 0", exact: true }),

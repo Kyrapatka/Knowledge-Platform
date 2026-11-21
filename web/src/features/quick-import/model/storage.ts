@@ -213,6 +213,23 @@ export async function deleteDraft(
   expectedRevision?: number | null,
   confirmedCommandId?: string,
 ): Promise<void> {
+  return removeDraft(key, expectedRevision, confirmedCommandId);
+}
+
+/** Only call after the user explicitly confirms abandoning local recovery. */
+export function discardDraft(
+  key: string,
+  expectedRevision: number | null,
+): Promise<void> {
+  return removeDraft(key, expectedRevision, undefined, true);
+}
+
+async function removeDraft(
+  key: string,
+  expectedRevision?: number | null,
+  confirmedCommandId?: string,
+  explicitDiscard = false,
+): Promise<void> {
   const database = await db();
   return new Promise((resolve, reject) => {
     const tx = database.transaction("drafts", "readwrite");
@@ -221,13 +238,18 @@ export async function deleteDraft(
     let failure: unknown;
     request.onsuccess = () => {
       try {
-        const current = request.result as SavedDraft | undefined;
+        const stored = request.result as SavedDraft | undefined;
+        const current =
+          explicitDiscard && stored && !retained(stored, Date.now())
+            ? undefined
+            : stored;
         if (
           expectedRevision !== undefined &&
           (current ? (current.revision ?? 0) : null) !== expectedRevision
         )
           throw new DraftConflictError();
         if (
+          !explicitDiscard &&
           current?.draft?.pending &&
           current.draft.pending.command_id !== confirmedCommandId
         )

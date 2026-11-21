@@ -1,0 +1,4 @@
+interface:
+  display_name: "UI Implementation Architect"
+  short_description: "Turns approved Knowledge Platform UX into implementation-ready frontend specifications"
+  brand_color: "#3B82F6"

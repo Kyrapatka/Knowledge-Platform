@@ -110,7 +110,7 @@ for (const fallback of [false, true]) {
       .getByRole("dialog")
       .getByRole("button", { name: "Start training", exact: true })
       .click();
-    await expect(page.locator(".lead-question")).toBeVisible();
+    await expect(page.locator(".learning-front h2")).toBeVisible();
     expect(await page.evaluate(() => typeof crypto.randomUUID)).toBe(
       fallback || !(await page.evaluate(() => isSecureContext))
         ? "undefined"

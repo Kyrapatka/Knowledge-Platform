@@ -1,0 +1,93 @@
+Here is the result of "fetch" for the Page with URL https://app.notion.com/p/41856bf1d0388117b795e667c254298a as of 2026-11-14T17:33:21.442Z:
+<page url="https://app.notion.com/p/41856bf1d0388117b795e667c254298a">
+<ancestor-path></ancestor-path>
+<properties>
+{"title":"Часть 10 — MIG-0049…MIG-0054"}
+</properties>
+<iconMetadata>null</iconMetadata>
+<content>
+### MIG-0049 — Транзакционный ответ карточки и conflict recovery
+
+- <b>Статус/приоритет/срез:</b> checkpoint <code>NOT_RUN</code>; <code>P0</code>; G6 / FOCUS+TRAINING; <b>новый runtime результат:</b> <code>NOT_RUN</code>.
+- <b>Связи:</b> DIFF-0027, DIFF-0031; <code>AC-0049</code>; blockers: <b>PENDING</b> DEC-0008. <b>Зависимости:</b> MIG-0009, MIG-0010, MIG-0017, MIG-0028, MIG-0042, MIG-0044, MIG-0045. Mapping: <code>STAGE2_CANDIDATE</code>.
+- <b>Current code evidence:</b> production: <code>web/src/training.tsx:522</code>, <code>internal/core/training/service/action.go:25</code>, <code>internal/core/training/service/action.go:46</code>, <code>internal/core/training/service/action.go:85</code>. Donor: <code>src/training-ledger.ts:165</code>, <code>src/training-ledger.ts:177</code>, <code>src/TrainingExperience.tsx:69</code>, <code>src/store.tsx:267</code>. Source bounds checked, behavior needs call-chain review.
+- <b>Цель / пользовательский исход:</b> Связать Remember/Don't remember с presentation\_id, expected\_version, command\_id, серверный receipt; блокировать неавторизованный повтор.
+- <b>Checkpoint gap:</b> Донорская navigation/auto-grade семантика не подключена. Future carousel должен разделять navigation и answer; DEC-0008 pending.; Server answer/receipt/concurrency unchanged, donor animations не связаны с server confirmation; нельзя отмечать завершённым. (классы Stage2 presentation: <code>NOT_PORTED_OR_NO_NEW_UI</code>; не runtime доказательство).
+- <b>Порядок реализации:</b> <b>IMPLEMENT & TEST</b>: новый UI-срез для этого checkpoint не подтверждён; выполнить полный тестируемый vertical integration, а не mock screenshot. Перенести Focus flip/card/toolbar/color/motion, привязать к server current/plan/scheduler/receipts и строгой последовательности команда→подтверждение→анимация; local carousel не начисляет знания.
+- <b>Неприкосновенно в production:</b> Server action requires command\_id, presentation\_id, expected\_version; duplicate receipt vs conflict 409.
+- <b>RED → GREEN:</b> RED: \<= threshold boundary, Basic/Adaptive/rehab, duplicate action, stale version, Undo latest, pause, no auto-grade. GREEN: persisted stage/due неизменны относительно baseline.
+- <b>Конкретный отрицательный сценарий:</b> Same request retry, different payload with same ID -> conflict, two tabs, stale presentation. Кроме того — 401/403, empty/loading, cancel/reload, retry/double-submit, stale response, mobile keyboard и <code>prefers-reduced-motion</code> по применимости.
+- <b>AC-0049 / наблюдаемый pass-fail:</b> Same request retry, different payload with same ID -> conflict, two tabs, stale presentation. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = <code>NOT_RUN</code>. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status <code>NOT_RUN</code> — заново не подтверждён.
+- <b>Rollback:</b> Вернуть legacy Training view, сохранить планы/этапы/receipt/event history; не сбрасывать прогресс.
+
+### MIG-0050 — Синхронизировать revealed/flip и server current
+
+- <b>Статус/приоритет/срез:</b> checkpoint <code>NOT_RUN</code>; <code>P0</code>; G6 / FOCUS+TRAINING; <b>новый runtime результат:</b> <code>NOT_RUN</code>.
+- <b>Связи:</b> DIFF-0027, DIFF-0029, DIFF-0054; <code>AC-0050</code>; blockers: <b>PENDING</b> DEC-0007, DEC-0008. <b>Зависимости:</b> MIG-0009, MIG-0010, MIG-0017, MIG-0028, MIG-0042, MIG-0049. Mapping: <code>STAGE2_CANDIDATE</code>.
+- <b>Current code evidence:</b> production: <code>web/src/training.tsx:522</code>, <code>internal/core/training/service/action.go:25</code>, <code>web/src/types.ts:74</code>, <code>internal/core/training/service/pool.go:248</code>, <code>internal/core/training/algorithm/english.go:49</code>. Donor: <code>src/training-ledger.ts:165</code>, <code>src/training-ledger.ts:177</code>, <code>src/TrainingExperience.tsx:69</code>, <code>src/model.ts:493</code>. Source bounds checked, behavior needs call-chain review.
+- <b>Цель / пользовательский исход:</b> Оставить локальный flip/read sections/scroll без записи progress; per-attempt UI state чистить при смене server presentation.
+- <b>Checkpoint gap:</b> Донорская navigation/auto-grade семантика не подключена. Future carousel должен разделять navigation и answer; DEC-0008 pending.; Донор difficulty-фильтр не внедрён, подмена его материал-сложностью запрещена; DEC-0007 pending.; Production word-direction/presentation snapshot неизменён; donor TrainingExperience не интегрирован. (классы Stage2 presentation: <code>NOT_PORTED_OR_NO_NEW_UI</code>; не runtime доказательство).
+- <b>Порядок реализации:</b> <b>IMPLEMENT & TEST</b>: новый UI-срез для этого checkpoint не подтверждён; выполнить полный тестируемый vertical integration, а не mock screenshot. Перенести Focus flip/card/toolbar/color/motion, привязать к server current/plan/scheduler/receipts и строгой последовательности команда→подтверждение→анимация; local carousel не начисляет знания.
+- <b>Неприкосновенно в production:</b> Server action requires command\_id, presentation\_id, expected\_version; duplicate receipt vs conflict 409.
+- <b>RED → GREEN:</b> RED: \<= threshold boundary, Basic/Adaptive/rehab, duplicate action, stale version, Undo latest, pause, no auto-grade. GREEN: persisted stage/due неизменны относительно baseline.
+- <b>Конкретный отрицательный сценарий:</b> Повторная карточка, hash/deep link, reload, back navigation, cross-card stale reveal. Кроме того — 401/403, empty/loading, cancel/reload, retry/double-submit, stale response, mobile keyboard и <code>prefers-reduced-motion</code> по применимости.
+- <b>AC-0050 / наблюдаемый pass-fail:</b> Повторная карточка, hash/deep link, reload, back navigation, cross-card stale reveal. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = <code>NOT_RUN</code>. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status <code>NOT_RUN</code> — заново не подтверждён.
+- <b>Rollback:</b> Вернуть legacy Training view, сохранить планы/этапы/receipt/event history; не сбрасывать прогресс.
+
+### MIG-0051 — Перенести Undo на разрешённый server Undo endpoint
+
+- <b>Статус/приоритет/срез:</b> checkpoint <code>NOT_RUN</code>; <code>P0</code>; G6 / FOCUS+TRAINING; <b>новый runtime результат:</b> <code>NOT_RUN</code>.
+- <b>Связи:</b> DIFF-0028, DIFF-0050; <code>AC-0051</code>; blockers: нет решения, блокирующего всю задачу. <b>Зависимости:</b> MIG-0009, MIG-0010, MIG-0017, MIG-0028, MIG-0042, MIG-0049. Mapping: <code>STAGE2_CANDIDATE</code>.
+- <b>Current code evidence:</b> production: <code>internal/core/training/service/undo.go:21</code>, <code>internal/core/training/service/undo.go:44</code>, <code>web/src/training.tsx:585</code>, <code>web/src/training.tsx:601</code>, <code>web/src/speech.tsx:95</code>. Donor: <code>src/training-ledger.ts:145</code>, <code>src/training-ledger.ts:219</code>, <code>src/store.tsx:291</code>, <code>src/Sessions.tsx:215</code>. Source bounds checked, behavior needs call-chain review.
+- <b>Цель / пользовательский исход:</b> Проверить серверную допустимость последнего действия, CAS и undo receipt; не воспроизводить весь demo ledger поверх backend.
+- <b>Checkpoint gap:</b> Серверный Undo latest-event неизменён; donor локальный replay не перенесён.; Donor Training hotkeys/gestures не подключены к серверным commands; нужно определить семантику и защиту от повторного action. (классы Stage2 presentation: <code>NOT_PORTED_OR_NO_NEW_UI</code>; не runtime доказательство).
+- <b>Порядок реализации:</b> <b>IMPLEMENT & TEST</b>: новый UI-срез для этого checkpoint не подтверждён; выполнить полный тестируемый vertical integration, а не mock screenshot. Перенести Focus flip/card/toolbar/color/motion, привязать к server current/plan/scheduler/receipts и строгой последовательности команда→подтверждение→анимация; local carousel не начисляет знания.
+- <b>Неприкосновенно в production:</b> Undo server checks last event, version and graph variant; local replay cannot mutate DB.
+- <b>RED → GREEN:</b> RED: \<= threshold boundary, Basic/Adaptive/rehab, duplicate action, stale version, Undo latest, pause, no auto-grade. GREEN: persisted stage/due неизменны относительно baseline.
+- <b>Конкретный отрицательный сценарий:</b> Undo после второго ответа/в другой вкладке/завершения/изменения версии -> разрешённый ответ или 409. Кроме того — 401/403, empty/loading, cancel/reload, retry/double-submit, stale response, mobile keyboard и <code>prefers-reduced-motion</code> по применимости.
+- <b>AC-0051 / наблюдаемый pass-fail:</b> Undo после второго ответа/в другой вкладке/завершения/изменения версии -> разрешённый ответ или 409. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = <code>NOT_RUN</code>. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status <code>NOT_RUN</code> — заново не подтверждён.
+- <b>Rollback:</b> Вернуть legacy Training view, сохранить планы/этапы/receipt/event history; не сбрасывать прогресс.
+
+### MIG-0052 — Определить semantics Pause/Resume/Finish
+
+- <b>Статус/приоритет/срез:</b> checkpoint <code>BLOCKED</code>; <code>P1</code>; G6 / FOCUS+TRAINING; <b>новый runtime результат:</b> <code>NOT_RUN</code>.
+- <b>Связи:</b> DIFF-0030; <code>AC-0052</code>; blockers: <b>PENDING</b> DEC-0009. <b>Зависимости:</b> MIG-0009, MIG-0010, MIG-0017, MIG-0028, MIG-0042, MIG-0044. Mapping: <code>STAGE2_CANDIDATE</code>.
+- <b>Current code evidence:</b> production: <code>web/src/training.tsx:402</code>, <code>web/src/training.tsx:435</code>, <code>internal/core/training/handler/handler.go:54</code>. Donor: <code>src/store.tsx:316</code>, <code>src/store.tsx:356</code>, <code>src/training-persistence.ts:118</code>. Source bounds checked, behavior needs call-chain review.
+- <b>Цель / пользовательский исход:</b> Разделить паузу интерфейса от server session lifecycle, согласовать exit/finish/cancel; API менять только по решению.
+- <b>Checkpoint gap:</b> Новые Pause/Finish/Resume переходы не внедрены; pending DEC-0009. Существующие серверные команды сохранены. (классы Stage2 presentation: <code>NOT_PORTED_OR_NO_NEW_UI</code>; не runtime доказательство).
+- <b>Порядок реализации:</b> <b>SAFE SUBSCOPE ONLY</b>: реализовать независимую UI-композицию и поддержанные API действия; не вводить unsupported durable transitions. Неподтверждённую часть оставить PENDING и не выставлять полный AC PASS. Перенести Focus flip/card/toolbar/color/motion, привязать к server current/plan/scheduler/receipts и строгой последовательности команда→подтверждение→анимация; local carousel не начисляет знания.
+- <b>Неприкосновенно в production:</b> Не смешивать UI paused with persisted session status; manual finish and cancel semantics require decision.
+- <b>RED → GREEN:</b> RED: \<= threshold boundary, Basic/Adaptive/rehab, duplicate action, stale version, Undo latest, pause, no auto-grade. GREEN: persisted stage/due неизменны относительно baseline.
+- <b>Конкретный отрицательный сценарий:</b> Pause не снимает due и не закрывает plan; finish не теряет persisted events; restore корректен. Кроме того — 401/403, empty/loading, cancel/reload, retry/double-submit, stale response, mobile keyboard и <code>prefers-reduced-motion</code> по применимости.
+- <b>AC-0052 / наблюдаемый pass-fail:</b> Pause не снимает due и не закрывает plan; finish не теряет persisted events; restore корректен. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = <code>NOT_RUN</code>. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status <code>BLOCKED</code> — заново не подтверждён.
+- <b>Rollback:</b> Вернуть legacy Training view, сохранить планы/этапы/receipt/event history; не сбрасывать прогресс.
+
+### MIG-0053 — Показ раннего повтора и реабилитации
+
+- <b>Статус/приоритет/срез:</b> checkpoint <code>NOT_RUN</code>; <code>P0</code>; G6 / FOCUS+TRAINING; <b>новый runtime результат:</b> <code>NOT_RUN</code>.
+- <b>Связи:</b> DIFF-0024, DIFF-0053; <code>AC-0053</code>; blockers: нет решения, блокирующего всю задачу. <b>Зависимости:</b> MIG-0009, MIG-0010, MIG-0017, MIG-0028, MIG-0042, MIG-0045, MIG-0048. Mapping: <code>STAGE2_CANDIDATE</code>.
+- <b>Current code evidence:</b> production: <code>internal/core/training/algorithm/english.go:47</code>, <code>internal/core/training/model/recovery.go:22</code>, <code>internal/core/training/model/schedule.go:7</code>, <code>internal/core/training/service/change.go:19</code>, <code>web/src/settings.tsx:69</code>. Donor: <code>src/model.ts:503</code>, <code>src/training-ledger.ts:205</code>, <code>src/model.ts:4</code>, <code>src/TrainingSettingsV52.tsx:201</code>. Source bounds checked, behavior needs call-chain review.
+- <b>Цель / пользовательский исход:</b> Показывать реальные состояния early/rehab/skip/restore по серверным данным; не добавлять карточки локально в очередь.
+- <b>Checkpoint gap:</b> English scheduler сохранён; donor progression не перенесён. Focus/flip визуально не завершён.; Планы keep/reset/set и change algorithm неизменны; UI donor не мигрирован. Не менять алгоритм ради прохождения CRAM теста. (классы Stage2 presentation: <code>NOT_PORTED_OR_NO_NEW_UI</code>; не runtime доказательство).
+- <b>Порядок реализации:</b> <b>IMPLEMENT & TEST</b>: новый UI-срез для этого checkpoint не подтверждён; выполнить полный тестируемый vertical integration, а не mock screenshot. Перенести Focus flip/card/toolbar/color/motion, привязать к server current/plan/scheduler/receipts и строгой последовательности команда→подтверждение→анимация; local carousel не начисляет знания.
+- <b>Неприкосновенно в production:</b> Rehabilitation and early review chosen server algorithm; no client-added due items.
+- <b>RED → GREEN:</b> RED: \<= threshold boundary, Basic/Adaptive/rehab, duplicate action, stale version, Undo latest, pause, no auto-grade. GREEN: persisted stage/due неизменны относительно baseline.
+- <b>Конкретный отрицательный сценарий:</b> Rehab stage>=7, skip guards, over-due/duplicate review, no source, conflict. Кроме того — 401/403, empty/loading, cancel/reload, retry/double-submit, stale response, mobile keyboard и <code>prefers-reduced-motion</code> по применимости.
+- <b>AC-0053 / наблюдаемый pass-fail:</b> Rehab stage>=7, skip guards, over-due/duplicate review, no source, conflict. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = <code>NOT_RUN</code>. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status <code>NOT_RUN</code> — заново не подтверждён.
+- <b>Rollback:</b> Вернуть legacy Training view, сохранить планы/этапы/receipt/event history; не сбрасывать прогресс.
+
+### MIG-0054 — Speech и audio на карточках с безопасными fallback
+
+- <b>Статус/приоритет/срез:</b> checkpoint <code>NOT_RUN</code>; <code>P2</code>; G6 / FOCUS+TRAINING; <b>новый runtime результат:</b> <code>NOT_RUN</code>.
+- <b>Связи:</b> DIFF-0043; <code>AC-0054</code>; blockers: нет решения, блокирующего всю задачу. <b>Зависимости:</b> MIG-0009, MIG-0010, MIG-0017, MIG-0028, MIG-0042, MIG-0050. Mapping: <code>STAGE2_CANDIDATE</code>.
+- <b>Current code evidence:</b> production: <code>web/src/speech.tsx:35</code>, <code>web/src/speech.tsx:65</code>. Donor: <code>src/TrainingAudio.tsx:28</code>, <code>src/TrainingAudio.tsx:115</code>, <code>src/TrainingAudio.tsx:145</code>. Source bounds checked, behavior needs call-chain review.
+- <b>Цель / пользовательский исход:</b> Вынести browser speech в presentation layer, permissions/unsupported/muted modes; серверного progress от речи не создавать.
+- <b>Checkpoint gap:</b> Speech/TTS production без изменений; donor TrainingAudio и volume animation не перенесены. (классы Stage2 presentation: <code>NOT_PORTED_OR_NO_NEW_UI</code>; не runtime доказательство).
+- <b>Порядок реализации:</b> <b>IMPLEMENT & TEST</b>: новый UI-срез для этого checkpoint не подтверждён; выполнить полный тестируемый vertical integration, а не mock screenshot. Перенести Focus flip/card/toolbar/color/motion, привязать к server current/plan/scheduler/receipts и строгой последовательности команда→подтверждение→анимация; local carousel не начисляет знания.
+- <b>Неприкосновенно в production:</b> Speech/audio browser-only feature, no speech-to-progress server side effect without approval.
+- <b>RED → GREEN:</b> RED: \<= threshold boundary, Basic/Adaptive/rehab, duplicate action, stale version, Undo latest, pause, no auto-grade. GREEN: persisted stage/due неизменны относительно baseline.
+- <b>Конкретный отрицательный сценарий:</b> Без voice API/микрофона, mobile autoplay ban, pause/unmount, keyboard. Кроме того — 401/403, empty/loading, cancel/reload, retry/double-submit, stale response, mobile keyboard и <code>prefers-reduced-motion</code> по применимости.
+- <b>AC-0054 / наблюдаемый pass-fail:</b> Без voice API/микрофона, mobile autoplay ban, pause/unmount, keyboard. Oracle: server GET/DB fixture (если durable), текущий браузерный DOM+network trace (если UI), unit/contract tests (если static). PASS только при наблюдении; test source без запуска = <code>NOT_RUN</code>. Проверка реальным API/DB после reload для durable data; для pure visual — browser DOM + screenshot/video + keyboard/reduced motion. Предыдущий AC status <code>NOT_RUN</code> — заново не подтверждён.
+- <b>Rollback:</b> Вернуть legacy Training view, сохранить планы/этапы/receipt/event history; не сбрасывать прогресс.
+</content>
+</page>

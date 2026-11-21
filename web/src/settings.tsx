@@ -7,6 +7,7 @@ import type { SavedTraining } from "./training";
 import type { Folder, Plan } from "./types";
 import { algorithmNames } from "./types";
 import { ErrorBox, Modal, Spinner } from "./ui";
+import { Select } from "./atlas/Select";
 
 export const defaultThreshold = (key: string, size: number) =>
   key.startsWith("interview") ? 3 : key.startsWith("english") ? 5 : size - 1;
@@ -168,28 +169,55 @@ export function PlanSettings({
   }
   return (
     <Modal
+      fidelity
       title="Learning settings"
       subtitle={folder.title}
       onClose={() => {
         if (!busy) onClose();
       }}
+      footer={
+        !loading && (
+          <>
+            <button
+              type="button"
+              className="btn"
+              onClick={onClose}
+              disabled={busy}
+            >
+              Cancel
+            </button>
+            <button
+              form="learning-plan-settings"
+              className="btn primary"
+              disabled={busy || !validPool(pool, threshold)}
+            >
+              {busy ? "Saving…" : "Save settings"}
+              <Check size={16} />
+            </button>
+          </>
+        )
+      }
     >
-      <form className="form-body" onSubmit={save}>
+      <form
+        id="learning-plan-settings"
+        className="fidelity-secondary-form"
+        onSubmit={save}
+      >
         {loading ? (
           <Spinner />
         ) : (
           <>
             <label>
               Learning algorithm
-              <select value={key} onChange={(e) => changeKey(e.target.value)}>
+              <Select value={key} onChange={(e) => changeKey(e.target.value)}>
                 {algorithmsFor(folder).map((k) => (
                   <option key={k} value={k}>
                     {algorithmNames[k]}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
-            <div className="form-columns">
+            <div className="form-grid">
               <label>
                 Pool size
                 <input
@@ -242,12 +270,12 @@ export function PlanSettings({
             {plan?.status === "active" && !trackChanged ? (
               <label>
                 Existing progress
-                <select value={mode} onChange={(e) => setMode(e.target.value)}>
+                <Select value={mode} onChange={(e) => setMode(e.target.value)}>
                   <option value="keep">
                     Keep progress and apply the updated plan
                   </option>
                   <option value="reset">Reset progress to stage 1</option>
-                </select>
+                </Select>
               </label>
             ) : (
               <p className="info-note">
@@ -263,23 +291,6 @@ export function PlanSettings({
               </p>
             )}
             {error && <ErrorBox error={error} />}
-            <div className="dialog-actions">
-              <button
-                type="button"
-                className="button"
-                onClick={onClose}
-                disabled={busy}
-              >
-                Cancel
-              </button>
-              <button
-                className="button primary"
-                disabled={busy || !validPool(pool, threshold)}
-              >
-                {busy ? "Saving…" : "Save settings"}
-                <Check size={16} />
-              </button>
-            </div>
           </>
         )}
       </form>

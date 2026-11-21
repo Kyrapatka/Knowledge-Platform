@@ -1,8 +1,22 @@
 import { test, expect, type Page } from "@playwright/test";
 import { defaultGraphConfig } from "../src/interview-types";
-import { initialConfig } from "../src/fields";
+import { initialConfig } from "../src/fields-config";
 import { defaultPreferences } from "../src/library/preferences";
 import type { MockPreset } from "../src/mock-setup";
+import { chooseOption } from "./atlas-select";
+const presetCheck = (page: Page, name: string) =>
+  page
+    .locator(".preset-row")
+    .filter({ has: page.getByText(name, { exact: true }) })
+    .getByRole("checkbox");
+async function openPresets(page: Page) {
+  if (
+    !(await page
+      .locator("details.presets")
+      .evaluate((node: HTMLDetailsElement) => node.open))
+  )
+    await page.locator("details.presets > summary").click();
+}
 async function fixture(page: Page) {
   const folders = ["Go Core", "Concurrency", "PostgreSQL", "Pet Project"].map(
     (title, i) => ({
@@ -240,8 +254,9 @@ async function create(
   ids: string[],
   settings = false,
 ) {
+  await openPresets(page);
   await page
-    .getByRole("button", { name: "+ Create preset", exact: true })
+    .getByRole("button", { name: "Create preset", exact: true })
     .click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Name", { exact: true }).fill(name);
@@ -263,15 +278,21 @@ test("presets persist, session overrides stay temporary, save/reset and multiple
   await page.goto("/interview");
   await create(page, "Go Theory", ["Go Core", "Concurrency"], true);
   await create(page, "Database", ["Concurrency", "PostgreSQL"]);
-  await page.getByRole("checkbox", { name: "Go Theory", exact: true }).check();
+  await presetCheck(page, "Go Theory").check();
   await expect(page.getByLabel("Questions", { exact: true })).toHaveValue("20");
   await page.getByLabel("Questions", { exact: true }).fill("30");
   await page
-    .getByRole("combobox", { name: "Interview mode", exact: true })
-    .selectOption("deep");
-  await page.getByLabel("Depth level").selectOption("2");
+    .getByRole("group", { name: "Режим интервью", exact: true })
+    .getByRole("button", { name: "Deep", exact: true })
+    .click();
+  await page
+    .getByRole("group", { name: "Глубина интервью", exact: true })
+    .getByRole("button", { name: "2", exact: true })
+    .click();
   await expect(
-    page.getByText("Unsaved session changes", { exact: true }),
+    page.getByText("Параметры занятия изменены. Пресет пока не обновлён.", {
+      exact: true,
+    }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Start Mock", exact: true }).click();
   await expect.poll(() => f.starts.length).toBe(1);
@@ -283,28 +304,38 @@ test("presets persist, session overrides stay temporary, save/reset and multiple
     localStorage.removeItem("knowledge:interview:preset-tests"),
   );
   await page.reload();
-  await page.getByRole("checkbox", { name: "Go Theory", exact: true }).check();
+  await openPresets(page);
+  await presetCheck(page, "Go Theory").check();
   await expect(page.getByLabel("Questions", { exact: true })).toHaveValue("20");
   await page.getByLabel("Questions", { exact: true }).fill("30");
-  await page.getByRole("button", { name: "Save changes to preset" }).click();
+  await page
+    .getByRole("button", { name: "Сохранить изменения в пресет", exact: true })
+    .click();
   await expect.poll(() => f.presets()[0].settings?.question_limit).toBe(30);
   await page.reload();
-  await page.getByRole("checkbox", { name: "Go Theory", exact: true }).check();
+  await openPresets(page);
+  await presetCheck(page, "Go Theory").check();
   await expect(page.getByLabel("Questions", { exact: true })).toHaveValue("30");
   await page.getByLabel("Questions", { exact: true }).fill("40");
-  await page.getByRole("button", { name: "Reset to preset defaults" }).click();
+  await page
+    .getByRole("button", { name: "Сбросить параметры", exact: true })
+    .click();
   await expect(page.getByLabel("Questions", { exact: true })).toHaveValue("30");
-  await page.getByRole("checkbox", { name: "Database", exact: true }).check();
+  await presetCheck(page, "Database").check();
   await expect(page.getByLabel("Questions", { exact: true })).toHaveValue("24");
   await expect(
-    page.getByText("3 folders selected", { exact: true }),
-  ).toBeVisible();
+    page
+      .locator(".plan-row")
+      .filter({ hasText: "Выбрано папок" })
+      .locator("strong"),
+  ).toHaveText("3");
   await expect(
-    page.getByRole("button", { name: "Save changes to preset" }),
+    page.getByRole("button", {
+      name: "Сохранить изменения в пресет",
+      exact: true,
+    }),
   ).toHaveCount(0);
-  await expect(
-    page.getByText(/Saved preset settings are not combined/),
-  ).toBeVisible();
+  await expect(page.getByText(/Их параметры не смешиваются/)).toBeVisible();
   await page.getByRole("button", { name: "Start Mock", exact: true }).click();
   expect(f.starts[1].preset_ids).toEqual(["p1", "p2"]);
   expect(f.starts[1].config.question_limit).toBe(24);
@@ -315,7 +346,10 @@ test("selector indeterminate, search, edit, duplicate, rename and delete", async
   const f = await fixture(page);
   await page.goto("/interview");
   await create(page, "Go Theory", ["Go Core"]);
-  await page.getByLabel("Actions for Go Theory").selectOption("edit");
+  await chooseOption(
+    page.getByRole("combobox", { name: "Actions for Go Theory", exact: true }),
+    "edit",
+  );
   const dialog = page.getByRole("dialog");
   await expect(
     dialog.getByRole("checkbox", { name: "Select section Go", exact: true }),
@@ -337,20 +371,28 @@ test("selector indeterminate, search, edit, duplicate, rename and delete", async
   await expect
     .poll(() => f.presets()[0].folder_ids)
     .toEqual(["f0", "f1", "f3"]);
-  await page.getByLabel("Actions for Go Theory").selectOption("duplicate");
-  await expect(
-    page.getByRole("checkbox", { name: "Go Theory (copy)", exact: true }),
-  ).toBeVisible();
-  await page.getByLabel("Actions for Go Theory (copy)").selectOption("rename");
+  await chooseOption(
+    page.getByRole("combobox", { name: "Actions for Go Theory", exact: true }),
+    "duplicate",
+  );
+  await expect(presetCheck(page, "Go Theory (copy)")).toBeVisible();
+  await chooseOption(
+    page.getByRole("combobox", {
+      name: "Actions for Go Theory (copy)",
+      exact: true,
+    }),
+    "rename",
+  );
   await dialog.getByLabel("Name", { exact: true }).fill("Practice");
   await dialog
     .getByRole("button", { name: "Save preset", exact: true })
     .click();
   page.once("dialog", (d) => d.accept());
-  await page.getByLabel("Actions for Practice").selectOption("delete");
-  await expect(
-    page.getByRole("checkbox", { name: "Practice", exact: true }),
-  ).toHaveCount(0);
+  await chooseOption(
+    page.getByRole("combobox", { name: "Actions for Practice", exact: true }),
+    "delete",
+  );
+  await expect(presetCheck(page, "Practice")).toHaveCount(0);
 });
 for (const width of [360, 390, 430])
   test(`mobile selector and manual Mock ${width}`, async ({ page }) => {
@@ -360,19 +402,27 @@ for (const width of [360, 390, 430])
     await page
       .getByRole("button", { name: "Choose folders manually", exact: true })
       .click();
-    await expect(page.getByRole("checkbox", { name: /Go Core/ })).toBeHidden();
-    await page
+    await page.getByText("Поиск и выбор по секциям", { exact: true }).click();
+    const selector = page.getByRole("group", {
+      name: "Choose folders",
+      exact: true,
+    });
+    await expect(
+      selector.getByRole("checkbox", { name: /Go Core/ }),
+    ).toBeHidden();
+    await selector
       .getByRole("button", { name: "Go · 0 selected →", exact: true })
       .click();
-    await page.getByRole("checkbox", { name: /Go Core/ }).check();
-    await page.getByRole("button", { name: "← Sections", exact: true }).click();
-    await page
+    await selector.getByRole("checkbox", { name: /Go Core/ }).check();
+    await selector
+      .getByRole("button", { name: "← Sections", exact: true })
+      .click();
+    await selector
       .getByRole("button", { name: "Без секции · 0 selected →", exact: true })
       .click();
-    await page.getByRole("checkbox", { name: /Pet Project/ }).check();
-    await page.getByRole("button", { name: "Continue →", exact: true }).click();
+    await selector.getByRole("checkbox", { name: /Pet Project/ }).check();
     await expect(
-      page.getByRole("heading", { name: "Session Settings", exact: true }),
+      page.getByRole("heading", { name: "Режим интервью", exact: true }),
     ).toBeVisible();
     expect(
       await page.evaluate(
@@ -396,6 +446,7 @@ test("pool settings preserve threshold on invalid resize and persist after reloa
     .getByRole("link", { name: /Go Core/ })
     .first()
     .click();
+  await page.getByLabel("Настройки папки", { exact: true }).click();
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Pool size", { exact: true }).fill("1");
@@ -414,6 +465,7 @@ test("pool settings preserve threshold on invalid resize and persist after reloa
     refill_threshold: 4,
   });
   await page.reload();
+  await page.getByLabel("Настройки папки", { exact: true }).click();
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   await expect(dialog.getByLabel("Pool size", { exact: true })).toHaveValue(
     "12",
@@ -428,6 +480,7 @@ test("bulk material Mock preserves exact IDs in Deep and never selects folder pr
 }) => {
   const f = await fixture(page);
   await page.goto("/folders/f0");
+  await page.getByRole("button", { name: "Выделение", exact: true }).click();
   await page
     .getByRole("checkbox", { name: "Select Question 0", exact: true })
     .check();
@@ -439,14 +492,19 @@ test("bulk material Mock preserves exact IDs in Deep and never selects folder pr
     .getByRole("button", { name: "Start Mock", exact: true })
     .click();
   await expect(
-    page.getByText("Only the 2 selected questions will participate."),
-  ).toBeVisible();
+    page
+      .locator(".plan-row")
+      .filter({ hasText: "Выбрано вопросов" })
+      .locator("strong"),
+  ).toHaveText("2");
   await page
-    .getByRole("combobox", { name: "Interview mode", exact: true })
-    .selectOption("deep");
+    .getByRole("group", { name: "Режим интервью", exact: true })
+    .getByRole("button", { name: "Deep", exact: true })
+    .click();
   await page
-    .getByRole("combobox", { name: "Depth level", exact: true })
-    .selectOption("3");
+    .getByRole("group", { name: "Глубина интервью", exact: true })
+    .getByRole("button", { name: "3", exact: true })
+    .click();
   await page.getByRole("button", { name: "Start Mock", exact: true }).click();
   await expect.poll(() => f.starts.length).toBe(1);
   expect(f.starts[0].sources).toEqual([
@@ -461,6 +519,14 @@ test("bulk copy metadata and delete keep using the batch endpoint", async ({
   const f = await fixture(page);
   await page.goto("/folders/f0");
   const select = async () => {
+    if (
+      !(await page
+        .getByRole("checkbox", { name: "Select Question 0", exact: true })
+        .isVisible())
+    )
+      await page
+        .getByRole("button", { name: "Выделение", exact: true })
+        .click();
     await page
       .getByRole("checkbox", { name: "Select Question 0", exact: true })
       .check();
@@ -472,7 +538,7 @@ test("bulk copy metadata and delete keep using the batch endpoint", async ({
   const dialog = page.getByRole("dialog");
   await select();
   await toolbar.getByRole("button", { name: "Copy", exact: true }).click();
-  await dialog.getByLabel("Bulk copy target").selectOption("f1");
+  await chooseOption(dialog.getByLabel("Bulk copy target"), "f1");
   await dialog
     .getByRole("button", { name: "Copy materials", exact: true })
     .click();
@@ -490,9 +556,10 @@ test("bulk copy metadata and delete keep using the batch endpoint", async ({
   await dialog
     .getByRole("checkbox", { name: "Change Difficulty", exact: true })
     .check();
-  await dialog
-    .getByLabel("Bulk Difficulty", { exact: true })
-    .selectOption("hard");
+  await chooseOption(
+    dialog.getByLabel("Bulk Difficulty", { exact: true }),
+    "hard",
+  );
   await dialog
     .getByRole("button", { name: "Apply metadata", exact: true })
     .click();
@@ -525,9 +592,9 @@ test("uncertain Mock start retries immutable command and explicit multi settings
   await page.goto("/interview");
   await create(page, "A", ["Go Core"], true);
   await create(page, "B", ["Concurrency"]);
-  await page.getByRole("checkbox", { name: "A", exact: true }).check();
+  await presetCheck(page, "A").check();
   await page.getByLabel("Questions", { exact: true }).fill("30");
-  await page.getByRole("checkbox", { name: "B", exact: true }).check();
+  await presetCheck(page, "B").check();
   await expect(page.getByLabel("Questions", { exact: true })).toHaveValue("30");
   const commands: any[] = [];
   await page.route("**/api/v1/training/mock-interviews", async (route) => {
@@ -544,9 +611,7 @@ test("uncertain Mock start retries immutable command and explicit multi settings
     page.getByRole("button", { name: "Retry start", exact: true }),
   ).toBeVisible();
   await expect(page.getByLabel("Questions", { exact: true })).toBeDisabled();
-  await expect(
-    page.getByRole("checkbox", { name: "A", exact: true }),
-  ).toBeDisabled();
+  await expect(presetCheck(page, "A")).toBeDisabled();
   await page.getByRole("button", { name: "Retry start", exact: true }).click();
   await expect.poll(() => f.starts.length).toBe(1);
   expect(commands[1]).toEqual(commands[0]);
@@ -566,13 +631,14 @@ test("empty and stale presets cannot start", async ({ page }) => {
     last_used_at: null,
   });
   await page.goto("/interview");
-  await expect(page.getByText("1 unavailable folders ignored.")).toBeVisible();
+  await openPresets(page);
   await expect(
-    page.getByRole("button", { name: "Start", exact: true }),
+    page.getByText("Недоступных папок: 1", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Start Mock", exact: true }),
   ).toBeDisabled();
-  await page
-    .getByRole("checkbox", { name: "Removed sources", exact: true })
-    .check();
+  await presetCheck(page, "Removed sources").check();
   await expect(
     page.getByRole("button", { name: "Start Mock", exact: true }),
   ).toBeDisabled();

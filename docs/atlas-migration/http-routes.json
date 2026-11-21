@@ -1,0 +1,322 @@
+{
+  "source": "OpenAPI method/path pairs matched to actual Gin Routes() by the executed TestOpenAPICoversRegisteredRoutes in isolated Go/PostgreSQL integration; no API code changed.",
+  "pathSyntax": "OpenAPI parameter names; the executed Go test normalizes Gin parameters before two-way comparison.",
+  "proof": "tmp/fidelity-go-integration-final-1.log",
+  "routes": [
+    {
+      "method": "POST",
+      "path": "/api/v1/folders/{folderID}/materials/import/validate"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/folders/{folderID}/materials/import"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/training/mock-presets"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/training/mock-presets"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/training/mock-presets/{presetID}"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/training/mock-presets/{presetID}"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/training/mock-presets/{presetID}"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/training/mock-presets/{presetID}/duplicate"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/browser/login"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/browser/logout"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/browser/refresh"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/browser/register"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/login"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/logout"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/logout-all"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/refresh"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/register"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/folders"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/folders"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/folders/import"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/folders/import/validate"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/folders/{folderID}"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/folders/{folderID}"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/folders/{folderID}"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/folders/{folderID}/interview/questions/{materialID}/copy"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/folders/{folderID}/interview/questions/{materialID}/profile"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/folders/{folderID}/interview/questions/{materialID}/profile"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/folders/{folderID}/interview/questions:bulk"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/folders/{folderID}/materials"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/folders/{folderID}/materials"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/folders/{folderID}/materials/{materialID}"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/folders/{folderID}/materials/{materialID}"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/folders/{folderID}/materials/{materialID}"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/folders/{folderID}/training-config"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/folders/{folderID}/training-config"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/folders/{folderID}/workshop"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/interview/concepts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/interview/concepts/{slug}"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/interview/seed"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/interview/seed/import"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/library"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/library/folders/{folderID}/materials"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/materials/{materialID}/exercises"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/materials/{materialID}/exercises"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/materials/{materialID}/exercises/{exerciseID}"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/materials/{materialID}/exercises/{exerciseID}"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/statistics"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/training/combined"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/training/combined/current"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/training/combined/undo"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/training/interview-graph/config"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/training/mock-interviews"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/training/mock-interviews/active"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/training/mock-interviews/preview"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/training/plans"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/training/plans"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/training/plans/{planID}"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/training/plans/{planID}/algorithm"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/training/plans/{planID}/cancel"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/training/plans/{planID}/changes"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/training/plans/{planID}/interview-graph"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/training/plans/{planID}/sessions"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/training/sessions/{sessionID}"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/training/sessions/{sessionID}/actions"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/training/sessions/{sessionID}/cancel"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/training/sessions/{sessionID}/current"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/training/sessions/{sessionID}/finish"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/training/sessions/{sessionID}/materials/{materialID}/progress"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/training/sessions/{sessionID}/materials/{materialID}/skip-rehab"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/training/sessions/{sessionID}/materials/{materialID}/start-final"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/training/sessions/{sessionID}/result"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/training/sessions/{sessionID}/undo"
+    },
+    {
+      "method": "GET",
+      "path": "/health"
+    },
+    {
+      "method": "GET",
+      "path": "/live"
+    },
+    {
+      "method": "GET",
+      "path": "/metrics"
+    },
+    {
+      "method": "GET",
+      "path": "/ready"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/folders/{folderID}/materials/bulk"
+    }
+  ],
+  "historical": "fidelity/qa/http-routes-checkpoint.json",
+  "comparison": {
+    "addedToInventory": [],
+    "removedFromInventory": [
+      "GET /work"
+    ]
+  }
+}

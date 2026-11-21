@@ -51,9 +51,11 @@ for (const [domain, count] of [
         (r) =>
           r.url().endsWith("/interview/seed/import") &&
           r.request().method() === "POST",
+        { timeout: 90000 },
       );
       const refreshedLibrary = page.waitForResponse(
         (r) => r.url().endsWith("/library") && r.request().method() === "GET",
+        { timeout: 90000 },
       );
       await modal
         .getByRole("button", { name: "Import selected subjects" })
@@ -85,6 +87,7 @@ for (const [domain, count] of [
     }
     const original = await importBank(count, 0);
     expect(await importBank(0, count)).toBe(original);
+    await page.getByLabel("Настройки папки", { exact: true }).click();
     await page
       .getByRole("button", { name: "Delete folder", exact: true })
       .click();

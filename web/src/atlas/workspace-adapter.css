@@ -1,0 +1,248 @@
+/* Server-backed additions to the unchanged donor workspace geometry. */
+.atlas-editor-fidelity .fidelity-secondary-form {
+  display: grid;
+  gap: 20px;
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.atlas-editor-fidelity .fidelity-secondary-form > p,
+.atlas-editor-fidelity .fidelity-secondary-form h3 {
+  margin: 0;
+}
+.atlas-editor-fidelity .fidelity-secondary-form label:not(.check-label) {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+.atlas-editor-fidelity .fidelity-secondary-form .interview-seed-domains > label,
+.atlas-editor-fidelity .fidelity-secondary-form label.interview-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.atlas-editor-fidelity .interview-seed-domains > label,
+.atlas-editor-fidelity .interview-profile-fields,
+.atlas-editor-fidelity .interview-alias {
+  background: var(--surface);
+  border-color: var(--line);
+}
+.atlas-editor-fidelity .interview-field-help,
+.atlas-editor-fidelity .interview-seed-domains small,
+.atlas-editor-fidelity .interview-alias legend {
+  color: var(--muted);
+}
+.atlas-editor-fidelity .interview-profile-fields legend,
+.atlas-editor-fidelity .interview-saved {
+  color: var(--accent);
+}
+.atlas-editor-fidelity .fidelity-secondary-form .check-label {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.atlas-editor-fidelity .fidelity-secondary-form .atlas-select {
+  display: block;
+  width: 100%;
+}
+.atlas-editor-fidelity .copy-target {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  text-align: left;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--surface);
+}
+.atlas-editor-fidelity .copy-target small {
+  color: var(--muted);
+}
+.atlas-editor-fidelity .copy-target.selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.atlas-folder-workspace .page-header .folder-description-text {
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+}
+.atlas-folder-workspace .material-v2-row {
+  min-height: 0;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+}
+.atlas-folder-workspace .material-main small {
+  color: var(--muted);
+}
+.atlas-folder-workspace .folder-parent-section a {
+  color: var(--muted);
+  font-size: inherit;
+  text-decoration: none;
+}
+.atlas-folder-workspace .folder-shared-heading .folder-symbol {
+  flex-shrink: 0;
+}
+.atlas-folder-workspace .fidelity-folder-options {
+  position: relative;
+  border: 0;
+  padding: 0;
+}
+.atlas-folder-workspace .fidelity-folder-options > summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  list-style: none;
+  cursor: pointer;
+}
+.atlas-folder-workspace
+  .fidelity-folder-options
+  > summary::-webkit-details-marker {
+  display: none;
+}
+.atlas-folder-workspace .material-row-open {
+  background: none;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  padding: 1px 6px;
+}
+.atlas-folder-workspace .material-main small {
+  line-height: 1.5;
+}
+.atlas-folder-workspace .material-context button {
+  background: none;
+  border: 0;
+  color: var(--text);
+  cursor: pointer;
+}
+.atlas-folder-workspace .material-context button:hover {
+  background: var(--hover);
+}
+.atlas-folder-workspace .material-controls > label > .atlas-select {
+  display: block;
+  width: 100%;
+}
+.atlas-folder-workspace .folder-toolbar-end > .atlas-select {
+  width: 160px;
+  flex-shrink: 0;
+}
+.atlas-folder-workspace .folder-toolbar-end .search-control {
+  min-width: 0;
+}
+.atlas-folder-workspace .preview-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.atlas-folder-workspace .preview-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  justify-content: space-between;
+}
+.atlas-folder-workspace .material-link-error {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 20px;
+  justify-items: start;
+}
+.atlas-folder-workspace .material-content {
+  overflow-wrap: anywhere;
+}
+.atlas-folder-workspace .material-content pre {
+  overflow: auto;
+}
+.atlas-library-fidelity .answer-content .markdown {
+  white-space: normal;
+  line-height: inherit;
+}
+.atlas-library-fidelity .answer-content .markdown > p {
+  margin: 0;
+}
+.atlas-library-fidelity .answer-content .markdown > p + p {
+  margin-top: 1.75em;
+}
+.atlas-editor-fidelity .fidelity-material-form {
+  margin: 0;
+}
+.atlas-editor-fidelity .editor-form label > textarea,
+.atlas-editor-fidelity .editor-form label > input {
+  display: block;
+  width: 100%;
+  margin-top: 7px;
+}
+.atlas-editor-fidelity .editor-form textarea {
+  min-height: 90px;
+  resize: vertical;
+}
+.atlas-editor-fidelity .layer-head > div {
+  min-width: 0;
+}
+.atlas-editor-fidelity .layer-foot {
+  flex-shrink: 0;
+}
+.atlas-editor-fidelity.wide[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.atlas-editor-fidelity.wide > .layer-body {
+  min-height: 0;
+  overflow: auto;
+}
+.atlas-editor-fidelity .folder-editor-form .fidelity-favorite-check {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.atlas-editor-fidelity .folder-fields {
+  display: block;
+}
+.atlas-editor-fidelity .material-details-body {
+  display: grid;
+  gap: 20px;
+  overflow-wrap: anywhere;
+}
+.atlas-editor-fidelity .material-details-body .detail-field {
+  margin: 0;
+}
+.atlas-editor-fidelity .material-details-body .details-heading .btn {
+  min-height: 44px;
+}
+.atlas-editor-fidelity .material-details-progress {
+  padding: 20px;
+}
+.atlas-editor-fidelity .material-details-progress h3 {
+  margin-top: 0;
+}
+.atlas-editor-fidelity .folder-fields .field-settings-row {
+  grid-template-columns: 24px minmax(80px, 1fr) 110px;
+}
+@media (max-width: 700px) {
+  .atlas-editor-fidelity.keyboard-aware.drawer {
+    top: var(--dialog-viewport-offset, 0px);
+    height: var(--dialog-viewport-height, 100dvh);
+    max-height: var(--dialog-viewport-height, 100dvh);
+  }
+  .atlas-editor-fidelity .editor-form textarea {
+    max-height: max(100px, calc(var(--dialog-viewport-height, 100dvh) * 0.32));
+  }
+  .atlas-editor-fidelity input,
+  .atlas-editor-fidelity textarea,
+  .atlas-editor-fidelity select {
+    font-size: 16px;
+  }
+}
+@media (max-width: 700px) {
+  .atlas-folder-workspace .folder-toolbar-end > .atlas-select {
+    width: 100%;
+  }
+  .atlas-folder-workspace .folder-toolbar-end .search-control {
+    width: 100%;
+    max-width: none;
+  }
+}

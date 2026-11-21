@@ -4,6 +4,7 @@ import { ErrorBox, Modal } from "../ui";
 import { createClientUUID } from "../uuid";
 import { colors, icons, type Category } from "./preferences";
 import { useLibraryPreferences } from "./preferences-context";
+import { Select } from "../atlas/Select";
 export function CategoryDialog({
   category,
   onClose,
@@ -58,8 +59,30 @@ export function CategoryDialog({
     }
   }
   return (
-    <Modal title={category ? "Edit section" : "New section"} onClose={onClose}>
-      <form className="form-body" onSubmit={save}>
+    <Modal
+      fidelity
+      title={category ? "Edit section" : "New section"}
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" className="btn" onClick={onClose}>
+            Cancel
+          </button>
+          <button
+            form="section-settings-form"
+            className="btn primary"
+            type="submit"
+          >
+            Save section
+          </button>
+        </>
+      }
+    >
+      <form
+        id="section-settings-form"
+        className="fidelity-secondary-form"
+        onSubmit={save}
+      >
         {error && <ErrorBox error={error} />}
         <label>
           Section name
@@ -73,7 +96,7 @@ export function CategoryDialog({
         </label>
         <label>
           Section icon
-          <select
+          <Select
             aria-label="Section icon"
             value={icon}
             onChange={(e) => setIcon(e.target.value as Category["icon"])}
@@ -83,11 +106,11 @@ export function CategoryDialog({
                 {value}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label>
           Section color
-          <select
+          <Select
             aria-label="Section color"
             value={color}
             onChange={(e) => setColor(e.target.value as Category["color"])}
@@ -97,26 +120,18 @@ export function CategoryDialog({
                 {value}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         {deleting && (
           <div className="error-box" role="alert">
             Delete this section? Its folders will remain in Uncategorized.
           </div>
         )}
-        <div className="dialog-actions">
-          <button type="button" className="button" onClick={onClose}>
-            Cancel
-          </button>
-          <button className="button primary" type="submit">
-            Save section
-          </button>
-        </div>
         {category && (
           <div className="category-danger">
             <button
               type="button"
-              className="button danger-text"
+              className="btn danger"
               onClick={() => {
                 if (!deleting) setDeleting(true);
                 else {

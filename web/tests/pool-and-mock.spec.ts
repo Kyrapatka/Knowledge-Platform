@@ -151,12 +151,17 @@ for (const mode of ["real", "deep"] as const) {
       .click();
     await page.getByRole("checkbox", { name: /Fallback bank/ }).check();
     await page
-      .getByRole("combobox", { name: "Interview mode", exact: true })
-      .selectOption(mode);
+      .getByRole("group", { name: "Режим интервью", exact: true })
+      .getByRole("button", {
+        name: mode[0].toUpperCase() + mode.slice(1),
+        exact: true,
+      })
+      .click();
     if (mode === "deep")
       await page
-        .getByRole("combobox", { name: "Depth level", exact: true })
-        .selectOption("3");
+        .getByRole("group", { name: "Глубина интервью", exact: true })
+        .getByRole("button", { name: "3", exact: true })
+        .click();
     await page
       .getByRole("spinbutton", { name: "Questions", exact: true })
       .fill("20");
@@ -196,9 +201,7 @@ for (const mode of ["real", "deep"] as const) {
     expect(view.session.status).toBe("completed");
     expect(view.graph.state.stop_reason).toBe("no_remaining_questions");
     expect(seen.size).toBe(7);
-    await expect(
-      page.getByRole("heading", { name: "A little more prepared." }),
-    ).toBeVisible();
+    await expect(page.locator(".summary-card")).toBeVisible();
     const materials = await (
       await request.get(`/api/v1/library/folders/${folder.id}/materials`, {
         headers,

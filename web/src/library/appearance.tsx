@@ -1,3 +1,5 @@
+import { useAppearance } from "../atlas/provider";
+import { FolderGlyph } from "../atlas/FolderAppearance";
 import {
   BookOpen,
   Brain,
@@ -31,7 +33,22 @@ export function FolderIcon({
   appearance?: FolderAppearance;
   size?: number;
 }) {
-  const key = appearance?.icon;
-  const Icon = key && key !== "default" ? iconMap[key] : undefined;
+  const { preferences } = useAppearance();
+  if (appearance?.atlasAppearance)
+    return <FolderGlyph appearance={appearance.atlasAppearance} size={size} />;
+  const key =
+    appearance?.icon && appearance.icon !== "default"
+      ? appearance.icon
+      : preferences.folderIcon;
+  const Icon =
+    key && key !== "default"
+      ? iconMap[key as keyof typeof iconMap]
+      : preferences.folderIcons === "outline"
+        ? Folder
+        : kind === "english_words"
+          ? Languages
+          : kind === "formulas"
+            ? Sigma
+            : Code2;
   return Icon ? <Icon size={size} /> : <TypeIcon kind={kind} size={size} />;
 }

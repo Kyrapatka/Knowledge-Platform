@@ -1,3 +1,4 @@
+import { MaterialDifficulty } from "./atlas/material-difficulty";
 import { Check, RotateCcw, Rotate3D } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Presentation } from "./types";
@@ -15,6 +16,7 @@ export function RecallCard({
   busy,
   swipe,
   skipRehab,
+  onDifficultyPending,
 }: {
   card: Presentation;
   algorithm: string;
@@ -24,8 +26,10 @@ export function RecallCard({
   busy: boolean;
   swipe: string;
   skipRehab: () => void;
+  onDifficultyPending?: (busy: boolean) => void;
 }) {
   const [revealed, setRevealed] = useState(false);
+  const [answerMode, setAnswerMode] = useState("all");
   useEffect(() => {
     if (shown) setRevealed(true);
   }, [shown]);
@@ -47,8 +51,20 @@ export function RecallCard({
     (card.question[0]?.key === "native" ? "native" : "foreign");
   return (
     <article
-      className={`training-card recall-card ${english ? "word-card" : algorithm.startsWith("interview_") ? "interview-card" : ""} ${swipe ? `swipe-${swipe}` : ""}`}
+      data-difficulty={card.difficulty}
+      className={`atlas-focus-stage training-card recall-card ${english ? "word-card" : algorithm.startsWith("interview_") ? "interview-card" : ""} ${swipe ? `swipe-${swipe}` : ""}`}
     >
+      <div className="atlas-focus-card-heading">
+        <span>Focus</span>
+        <MaterialDifficulty
+          folderId={card.folder_id}
+          materialId={card.material_id}
+          initial={card.difficulty}
+          disabled={busy}
+          onPending={onDifficultyPending}
+        />
+        <span>Stage {card.stage}</span>
+      </div>
       <div className="recall-top">
         <span className="recall-language">
           {english
@@ -74,6 +90,28 @@ export function RecallCard({
           </span>
         </div>
       </div>
+      {shown && answerFields.some((f) => f.key === "short_answer") && (
+        <div
+          className="button-row recall-answer-switch"
+          role="group"
+          aria-label="Answer detail"
+        >
+          {[
+            ["short", "Краткий ответ"],
+            ["full", "Подробный ответ"],
+            ["all", "Все поля"],
+          ].map(([v, label]) => (
+            <button
+              key={v}
+              className="button small"
+              aria-pressed={answerMode === v}
+              onClick={() => setAnswerMode(v)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
       <div className={`flip-scene ${shown ? "is-flipped" : ""}`}>
         <div className="flip-inner">
           {[false, true].map((back) => (
@@ -106,7 +144,16 @@ export function RecallCard({
               }}
             >
               {(!back || shown || revealed) &&
-                (back ? answerFields : card.question).map((field, index) => (
+                (back
+                  ? answerFields.filter(
+                      (f) =>
+                        answerMode === "all" ||
+                        (answerMode === "short"
+                          ? f.key === "short_answer"
+                          : f.key !== "short_answer"),
+                    )
+                  : card.question
+                ).map((field, index) => (
                   <div
                     key={`${field.key}-${index}`}
                     data-field={field.key}
@@ -144,7 +191,8 @@ export function RecallCard({
           onClick={() => answer("wrong")}
         >
           <RotateCcw size={22} />
-          Wrong
+          <span aria-hidden="true">Не помню</span>
+          <span className="sr-only">Wrong</span>
         </button>
         <button
           className="button answer-correct"
@@ -152,7 +200,8 @@ export function RecallCard({
           onClick={() => answer("correct")}
         >
           <Check size={24} />
-          Correct
+          <span aria-hidden="true">Помню</span>
+          <span className="sr-only">Correct</span>
         </button>
       </div>
       {(card.kind === "rehab" || card.kind === "extra") && (

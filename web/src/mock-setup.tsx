@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { api, ApiError, errorText, post } from "./api";
 import { createClientUUID } from "./uuid";
 import type { Folder, Source } from "./types";
@@ -9,7 +9,8 @@ import {
   type InterviewSession,
 } from "./interview-types";
 import { ErrorBox, Modal, Spinner } from "./ui";
-import { MockSettings } from "./mock-settings";
+import { InterviewConfigFields } from "./atlas/interview-config-fields";
+import { InterviewSetupView } from "./atlas/interview-setup-view";
 import { SectionFolderSelector } from "./library/section-folder-selector";
 import { useLibraryPreferences } from "./library/preferences-context";
 import { InterviewBankTools } from "./interview-editor";
@@ -45,7 +46,6 @@ export function MockSetup({
   const [manualSources, setManualSources] = useState<Source[]>(
     initialSources || [],
   );
-  const [step, setStep] = useState<"sources" | "settings">("sources");
   const [editor, setEditor] = useState<MockPreset | "new" | null>(null);
   const [sort, setSort] = useState("used");
   const [loading, setLoading] = useState(true);
@@ -89,7 +89,6 @@ export function MockSetup({
       setManual(true);
       setManualSources(initialSources);
       setSelected([]);
-      setStep("sources");
     }
   }, [initialSources]);
   const chosen = presets.filter((p) => selected.includes(p.id));
@@ -170,7 +169,10 @@ export function MockSetup({
       );
       explicit.current = false;
     } else if (!explicit.current) setConfig(structuredClone(global));
-    if (continueToSettings) setStep("settings");
+    if (continueToSettings)
+      document
+        .getElementById("atlas-interview-setup")
+        ?.scrollIntoView({ block: "start" });
   }
   const changeConfig: React.Dispatch<
     React.SetStateAction<InterviewGraphConfig>
@@ -278,358 +280,60 @@ export function MockSetup({
   if (loading) return <Spinner label="Loading Mock presets…" />;
   return (
     <>
-      <header className="interview-heading">
-        <div>
-          <span className="eyebrow">Practice a conversation</span>
-          <h1>
-            Mock interview<span>.</span>
-          </h1>
-          <p>Choose a saved preset or folders for a one-time interview.</p>
-        </div>
-      </header>
-      <InterviewBankTools />
       {error && (
         <ErrorBox
           error={error}
           retry={!presets.length ? () => void load() : undefined}
         />
       )}
-      <div className={`interview-setup mock-setup step-${step}`}>
-        <section className="interview-setup-main mock-source-panel">
-          <div className="button-row">
-            <button
-              type="button"
-              className="button primary"
-              disabled={locked}
-              onClick={() => setEditor("new")}
-            >
-              + Create preset
-            </button>
-            <button
-              type="button"
-              className="button"
-              disabled={locked}
-              onClick={() => {
-                setManual(true);
-                setManualSources([]);
-                setSelected([]);
-                setConfig(structuredClone(global));
-                explicit.current = false;
-                setStep("sources");
-              }}
-            >
-              Choose folders manually
-            </button>
-          </div>
-          {manual ? (
-            <>
-              <h2>{exact ? "Selected questions" : "One-time Mock"}</h2>
-              {exact ? (
-                <p>
-                  Only the{" "}
-                  {manualSources.reduce(
-                    (n, s) => n + (s.material_ids?.length || 0),
-                    0,
-                  )}{" "}
-                  selected questions will participate.
-                </p>
-              ) : (
-                <SectionFolderSelector
-                  folders={folders}
-                  value={manualSources.map((s) => s.folder_id)}
-                  onChange={(ids) =>
-                    setManualSources(
-                      ids.map(
-                        (folder_id) =>
-                          manualSources.find(
-                            (s) => s.folder_id === folder_id,
-                          ) || { folder_id },
-                      ),
-                    )
-                  }
-                  disabled={locked}
-                />
-              )}
-              {!exact &&
-                manualSources.map((source) => {
-                  const f = folders.find((f) => f.id === source.folder_id);
-                  return (
-                    !!f?.topics?.length && (
-                      <details key={source.folder_id}>
-                        <summary>Topics · {f.title}</summary>
-                        <div className="topic-choices">
-                          {f.topics
-                            .filter((t) => t.name)
-                            .map((t) => (
-                              <button
-                                key={t.name}
-                                type="button"
-                                disabled={locked}
-                                className={
-                                  source.topics?.includes(t.name)
-                                    ? "selected"
-                                    : ""
-                                }
-                                onClick={() =>
-                                  setManualSources((all) =>
-                                    all.map((s) =>
-                                      s.folder_id === source.folder_id
-                                        ? {
-                                            ...s,
-                                            topics: s.topics?.includes(t.name)
-                                              ? s.topics.filter(
-                                                  (x) => x !== t.name,
-                                                )
-                                              : [...(s.topics || []), t.name],
-                                          }
-                                        : s,
-                                    ),
-                                  )
-                                }
-                              >
-                                {t.name}
-                              </button>
-                            ))}
-                        </div>
-                      </details>
-                    )
-                  );
-                })}
-              <p className="info-note">Nothing is saved as a preset.</p>
-              <button
-                type="button"
-                className="button"
-                disabled={locked}
-                onClick={() => choose([])}
-              >
-                Back to presets
-              </button>
-            </>
-          ) : (
-            <>
-              <div className="preset-list-heading">
-                <h2>Your presets</h2>
-                <label>
-                  Sort presets
-                  <select
-                    value={sort}
-                    onChange={(e) => setSort(e.target.value)}
-                  >
-                    <option value="used">Recently used</option>
-                    <option value="created">Recently created</option>
-                    <option value="name">Name</option>
-                  </select>
-                </label>
-              </div>
-              {!presets.length && (
-                <p>
-                  Create a preset to keep your usual interview folders together.
-                </p>
-              )}
-              <div className="mock-presets">
-                {sorted.map((p) => (
-                  <article
-                    key={p.id}
-                    className={`mock-preset-card ${selected.includes(p.id) ? "selected" : ""}`}
-                  >
-                    <label className="preset-choice">
-                      <input
-                        type="checkbox"
-                        checked={selected.includes(p.id)}
-                        disabled={locked}
-                        onChange={() =>
-                          choose(
-                            selected.includes(p.id)
-                              ? selected.filter((id) => id !== p.id)
-                              : [...selected, p.id],
-                          )
-                        }
-                      />
-                      <strong>{p.name}</strong>
-                    </label>
-                    <p>
-                      {p.folder_ids.length} folders ·{" "}
-                      {p.folder_ids.reduce(
-                        (n, id) =>
-                          n +
-                          (folders.find((f) => f.id === id)?.material_count ||
-                            0),
-                        0,
-                      )}{" "}
-                      questions in folders
-                    </p>
-                    <small>
-                      {p.settings
-                        ? `${p.settings.interview_mode} · ${p.settings.question_limit} questions${p.settings.interview_mode === "deep" ? ` · Depth ${p.settings.depth_level}` : ""}`
-                        : "Global defaults"}
-                    </small>
-                    <small>
-                      {p.last_used_at
-                        ? `Last used ${new Date(p.last_used_at).toLocaleDateString()}`
-                        : "Not used yet"}
-                    </small>
-                    {!!p.unavailable_folder_ids?.length && (
-                      <p role="status">
-                        {p.unavailable_folder_ids.length} unavailable folders
-                        ignored.
-                      </p>
-                    )}
-                    {!p.folder_ids.length && (
-                      <p>Add an available interview folder to start.</p>
-                    )}
-                    <div className="button-row">
-                      <button
-                        type="button"
-                        className="button"
-                        disabled={locked || !p.folder_ids.length}
-                        onClick={() => choose([p.id], true)}
-                      >
-                        Start
-                      </button>
-                      <select
-                        aria-label={`Actions for ${p.name}`}
-                        value=""
-                        disabled={locked}
-                        onChange={(e) => void action(p, e.target.value)}
-                      >
-                        <option value="" disabled>
-                          Actions…
-                        </option>
-                        <option value="edit">Edit</option>
-                        <option value="rename">Rename</option>
-                        <option value="duplicate">Duplicate</option>
-                        <option value="delete">Delete</option>
-                      </select>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            </>
-          )}
-          <p>{sources.length} folders selected</p>
-          <button
-            type="button"
-            className="button primary mock-continue"
-            disabled={locked || !sources.length}
-            onClick={() => setStep("settings")}
-          >
-            Continue →
-          </button>
-        </section>
-        <form
-          className="interview-session-options mock-settings-panel"
-          onSubmit={start}
-        >
-          <button
-            type="button"
-            className="button mock-back"
-            disabled={locked}
-            onClick={() => setStep("sources")}
-          >
-            ← Select sources
-          </button>
-          <h2>Session Settings</h2>
-          <p>
-            {single
-              ? single.name
-              : manual
-                ? "One-time Mock"
-                : `${selected.length} presets selected`}
-          </p>
-          {chosen.length > 1 && !manual && (
-            <p className="info-note">
-              Multiple presets selected. Saved preset settings are not combined.
-              Settings below apply only to this session.
-            </p>
-          )}
-          {dirty && <p role="status">Unsaved session changes</p>}
-          <MockSettings
-            config={config}
-            setConfig={changeConfig}
-            disabled={locked}
-            availableTopicKeys={topicKeys}
-          />
-          <div className="preset-settings-actions">
-            <button
-              type="button"
-              className="button"
-              disabled={locked || !dirty}
-              onClick={() => {
-                setConfig(structuredClone(baseline));
-                explicit.current = false;
-              }}
-            >
-              {single ? "Reset to preset defaults" : "Reset to global defaults"}
-            </button>
-            {single && (
-              <button
-                type="button"
-                className="button"
-                disabled={locked || !dirty}
-                onClick={() => void saveSettings()}
-              >
-                Save changes to preset
-              </button>
-            )}
-          </div>
-          {previewBusy && <p role="status">Checking available questions…</p>}
-          {preview && (
-            <div
-              className="interview-distribution"
-              aria-label="Interview distribution"
-            >
-              <strong>
-                {preview.strategy.target_roots} root branches planned
-              </strong>
-              {preview.topics.map((t) => (
-                <div key={t.key}>
-                  <span>{t.label}</span>
-                  <b>{(t.weight * 100).toFixed(1)}%</b>
-                  <small>
-                    {t.roots} roots · {t.available} available areas
-                  </small>
-                </div>
-              ))}
-            </div>
-          )}
-          {previewError && <ErrorBox error={previewError} />}
-          {canResume && (
-            <button
-              type="button"
-              className="button"
-              disabled={busy}
-              onClick={() => {
-                setBusy(true);
-                void api<InterviewSession>("/training/mock-interviews/active")
-                  .then(onStarted)
-                  .catch((e) => setError(errorText(e)))
-                  .finally(() => setBusy(false));
-              }}
-            >
-              Resume existing interview
-            </button>
-          )}
-          <button
-            className="button primary interview-start"
-            disabled={
-              busy ||
-              !sources.length ||
-              previewBusy ||
-              !!previewError ||
-              !preview
-            }
-          >
-            {busy
-              ? "Preparing…"
-              : command.current
-                ? "Retry start"
-                : "Start Mock"}
-          </button>
-          <small>
-            Session changes do not update presets. Mock practice leaves your SRS
-            schedule unchanged.
-          </small>
-        </form>
+      <InterviewSetupView
+        folders={folders}
+        presets={sorted}
+        selected={selected}
+        manual={manual}
+        sources={sources}
+        exact={exact}
+        locked={locked}
+        busy={busy}
+        retry={!!command.current}
+        config={config}
+        setConfig={changeConfig}
+        sort={sort}
+        setSort={setSort}
+        choose={choose}
+        onManual={() => {
+          setManual(true);
+          setManualSources([]);
+          setSelected([]);
+          setConfig(structuredClone(global));
+          explicit.current = false;
+        }}
+        onSources={setManualSources}
+        onCreate={() => setEditor("new")}
+        onAction={(preset, kind) => void action(preset, kind)}
+        onStart={start}
+        onReset={() => {
+          setConfig(structuredClone(baseline));
+          explicit.current = false;
+        }}
+        onSave={() => void saveSettings()}
+        single={single}
+        dirty={dirty}
+        preview={preview}
+        previewBusy={previewBusy}
+        previewError={previewError}
+        topicKeys={topicKeys}
+        canResume={canResume}
+        onResume={() => {
+          setBusy(true);
+          void api<InterviewSession>("/training/mock-interviews/active")
+            .then(onStarted)
+            .catch((e) => setError(errorText(e)))
+            .finally(() => setBusy(false));
+        }}
+      />
+      <div className="fidelity-interview-bank-tools">
+        <InterviewBankTools />
       </div>
       {editor && (
         <PresetEditor
@@ -674,6 +378,17 @@ function PresetEditor({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const saving = useRef(false);
+  const formId = useId();
+  const original = useRef(JSON.stringify({ name, ids, custom, config }));
+  function requestClose() {
+    if (busy) return;
+    if (
+      JSON.stringify({ name, ids, custom, config }) !== original.current &&
+      !window.confirm("Закрыть редактор без сохранения изменений пресета?")
+    )
+      return;
+    onClose();
+  }
   async function save(e: FormEvent) {
     e.preventDefault();
     if (saving.current) return;
@@ -703,16 +418,41 @@ function PresetEditor({
   }
   return (
     <Modal
-      title={preset ? "Edit preset" : "Create preset"}
+      title={preset ? "Редактировать пресет" : "Создать пресет"}
+      fidelity
       wide
-      onClose={() => {
-        if (!busy) onClose();
-      }}
+      onClose={requestClose}
+      footer={
+        <>
+          <button
+            type="button"
+            className="btn"
+            aria-label="Cancel"
+            disabled={busy}
+            onClick={requestClose}
+          >
+            Отмена
+          </button>
+          <button
+            className="btn primary"
+            form={formId}
+            aria-label="Save preset"
+            disabled={busy || !name.trim()}
+          >
+            {busy ? "Сохранение…" : "Сохранить пресет"}
+          </button>
+        </>
+      }
     >
-      <form className="form-body" onSubmit={save}>
+      <form
+        id={formId}
+        className="editor-form fidelity-material-form"
+        onSubmit={save}
+      >
         <label>
-          Name
+          Название пресета
           <input
+            aria-label="Name"
             autoFocus
             required
             maxLength={120}
@@ -730,34 +470,40 @@ function PresetEditor({
           onChange={setIDs}
           disabled={busy}
         />
-        <label className="preset-choice">
+        <label className="check">
           <input
+            className="atlas-checkbox"
+            aria-label="Save Mock default settings"
             type="checkbox"
             checked={custom}
             disabled={busy}
             onChange={(e) => setCustom(e.target.checked)}
           />
-          Save Mock default settings
+          Сохранить параметры интервью в пресет
         </label>
         {custom ? (
-          <MockSettings config={config} setConfig={setConfig} disabled={busy} />
+          <section className="config-panel">
+            <InterviewConfigFields
+              config={config}
+              setConfig={setConfig}
+              disabled={busy}
+              topics={[
+                "go",
+                "sql",
+                "http",
+                "architecture",
+                "messaging",
+                "ops",
+                "other",
+              ]}
+            />
+          </section>
         ) : (
-          <p>Use global defaults when this preset is selected.</p>
+          <p className="hint">
+            При выборе пресета применяются общие параметры интервью.
+          </p>
         )}
         {error && <ErrorBox error={error} />}
-        <div className="dialog-actions">
-          <button
-            type="button"
-            className="button"
-            disabled={busy}
-            onClick={onClose}
-          >
-            Cancel
-          </button>
-          <button className="button primary" disabled={busy || !name.trim()}>
-            {busy ? "Saving…" : "Save preset"}
-          </button>
-        </div>
       </form>
     </Modal>
   );

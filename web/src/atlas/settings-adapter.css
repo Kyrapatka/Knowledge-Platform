@@ -1,0 +1,5 @@
+/* The donor renders plain answer text; production retains Markdown blocks. */
+.atlas-settings-fidelity .appearance-preview .answer-content p {
+  font: inherit;
+  margin: 0;
+}

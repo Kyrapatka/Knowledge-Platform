@@ -5,3 +5,4 @@ test-results
 *.tsbuildinfo
 package-lock.json
 tmp
+.cache

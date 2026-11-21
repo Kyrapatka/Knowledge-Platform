@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { chooseOption } from "./atlas-select";
 
 async function register(page: Page) {
   await page.goto("/");
@@ -26,10 +27,13 @@ async function createFolder(page: Page, name: string, type?: string) {
     .click();
   const dialog = page.getByRole("dialog");
   if (type)
-    await dialog.getByRole("button", { name: new RegExp(type) }).click();
+    await chooseOption(
+      dialog.getByRole("combobox", { name: "Тип материалов", exact: true }),
+      type === "Formulas" ? "formulas" : "interview_questions",
+    );
   await dialog.getByLabel("Folder name").fill(name);
   await dialog
-    .getByLabel("Description")
+    .getByLabel("Description optional", { exact: true })
     .fill("A collection for thoughtful, everyday practice.");
   await dialog
     .getByRole("button", { name: "Create folder", exact: true })
@@ -45,20 +49,26 @@ async function material(
 ) {
   await page.getByRole("button", { name: "Add material", exact: true }).click();
   const dialog = page.getByRole("dialog");
-  for (const [label, value] of Object.entries(values))
+  for (const [label, value] of Object.entries(values)) {
+    if (label === "Detailed Answer")
+      await dialog.getByText("Полный ответ", { exact: true }).click();
     await dialog
       .getByLabel(label, { exact: label !== "Detailed Answer" })
       .fill(value);
+  }
   await dialog.getByLabel("Topic", { exact: true }).fill(topic);
-  await dialog
-    .getByRole("combobox", { name: "Difficulty", exact: true })
-    .selectOption("easy");
+  await chooseOption(
+    dialog.getByRole("combobox", { name: "Difficulty", exact: true }),
+    "easy",
+  );
   if (values.Question) {
+    await dialog.locator(".editor-interview-profile summary").click();
     await dialog.getByLabel("Primary concept", { exact: true }).fill("index");
     await dialog.getByLabel("Tested concepts", { exact: true }).fill("index");
-    await dialog
-      .getByRole("combobox", { name: "Status", exact: true })
-      .selectOption("ready");
+    await chooseOption(
+      dialog.getByRole("combobox", { name: "Status", exact: true }),
+      "ready",
+    );
   }
   await dialog
     .getByRole("button", { name: "Save material", exact: true })
@@ -83,20 +93,27 @@ test("desktop: real auth, CRUD, topic filtering, recall, persistence and statist
     { Foreign: "resilient", Native: "Able to recover after difficulty" },
     "Work",
   );
-  await page
-    .getByRole("combobox", { name: "Filter by topic" })
-    .selectOption("Everyday");
-  await expect(page.getByRole("button", { name: /serendipity/ })).toBeVisible();
-  await expect(page.getByRole("button", { name: /resilient/ })).toHaveCount(0);
+  await chooseOption(
+    page.getByRole("combobox", { name: "Filter by topic" }),
+    "Everyday",
+  );
+  await expect(
+    page.locator(".material-row").filter({ hasText: "serendipity" }),
+  ).toBeVisible();
+  await expect(
+    page.locator(".material-row").filter({ hasText: "resilient" }),
+  ).toHaveCount(0);
   await page.getByRole("button", { name: "Train topic", exact: true }).click();
   await page
     .getByRole("dialog")
     .getByRole("button", { name: "Start training", exact: true })
     .click();
-  await expect(page.locator(".lead-question")).toHaveText(
+  await expect(page.locator(".learning-front h2")).toHaveAccessibleName(
     /serendipity|A fortunate discovery by chance/,
   );
-  const firstQuestion = await page.locator(".lead-question").innerText();
+  const firstQuestion = await page
+    .locator(".learning-front h2 .wind-semantic")
+    .innerText();
   await page.getByRole("button", { name: "Edit current material" }).click();
   await page
     .getByRole("dialog")
@@ -108,13 +125,17 @@ test("desktop: real auth, CRUD, topic filtering, recall, persistence and statist
     .click();
   // Save is asynchronous. Reloading before the dialog closes aborts PATCH.
   await expect(page.getByRole("dialog")).not.toBeVisible();
-  await expect(page.locator(".lead-question")).toHaveText(firstQuestion);
+  await expect(page.locator(".learning-front h2")).toHaveAccessibleName(
+    firstQuestion,
+  );
   await page.reload();
-  await expect(page.locator(".lead-question")).toHaveText(firstQuestion);
+  await expect(page.locator(".learning-front h2")).toHaveAccessibleName(
+    firstQuestion,
+  );
   await page
     .getByRole("button", { name: "Flip to answer", exact: true })
     .click();
-  await expect(page.locator(".answer-fields")).toContainText(
+  await expect(page.locator(".learning-back")).toContainText(
     firstQuestion === "serendipity"
       ? "A fortunate discovery by chance"
       : "serendipity",
@@ -124,7 +145,7 @@ test("desktop: real auth, CRUD, topic filtering, recall, persistence and statist
     await expect(
       page.getByRole("button", { name: "Flip to answer", exact: true }),
     ).toBeEnabled();
-    await expect(page.locator(".lead-question")).toHaveText(
+    await expect(page.locator(".learning-front h2")).toHaveAccessibleName(
       (i === 0) === (firstQuestion === "serendipity")
         ? "A fortunate discovery by chance"
         : "serendipity (updated)",
@@ -135,16 +156,16 @@ test("desktop: real auth, CRUD, topic filtering, recall, persistence and statist
     await page.getByRole("button", { name: /Correct/ }).click();
   }
   await expect(
-    page.getByRole("heading", { name: "All done for now." }),
+    page.getByRole("heading", { name: "Тренировка завершена", exact: true }),
   ).toBeVisible();
   await page
-    .locator(".all-done")
-    .getByRole("link", { name: "Back to library" })
+    .getByRole("region", { name: "Итоги тренировки", exact: true })
+    .getByRole("link", { name: "В библиотеку", exact: true })
     .click();
   await page.getByRole("link", { name: "Statistics", exact: true }).click();
-  await expect(
-    page.locator(".stats-metrics .metric").first().locator("strong"),
-  ).toHaveText("3");
+  await expect(page.locator('[data-stat-metric="answers"] strong')).toHaveText(
+    "3",
+  );
   await page.screenshot({
     path: "test-results/statistics-desktop.png",
     fullPage: true,
@@ -169,7 +190,8 @@ test("desktop: real auth, CRUD, topic filtering, recall, persistence and statist
     fullPage: true,
   });
   await page
-    .getByRole("button", { name: "Train together", exact: true })
+    .getByRole("region", { name: "Folder bulk actions" })
+    .getByRole("button", { name: "Train", exact: true })
     .click();
   await page
     .getByRole("dialog")
@@ -180,7 +202,9 @@ test("desktop: real auth, CRUD, topic filtering, recall, persistence and statist
     await expect(
       page.getByRole("button", { name: "Flip to answer", exact: true }),
     ).toBeEnabled();
-    questions.push(await page.locator(".lead-question").innerText());
+    questions.push(
+      await page.locator(".learning-front h2 .wind-semantic").innerText(),
+    );
     await page
       .getByRole("button", { name: "Flip to answer", exact: true })
       .click();
@@ -193,7 +217,7 @@ test("desktop: real auth, CRUD, topic filtering, recall, persistence and statist
   expect(questions.join(" ")).toContain("resilient");
   expect(questions.join(" ")).toContain("What is an index?");
   await expect(
-    page.getByRole("heading", { name: "All done for now." }),
+    page.getByRole("heading", { name: "Тренировка завершена", exact: true }),
   ).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -211,7 +235,15 @@ test("mobile: formula exercise, no layout overflow, login survives reload", asyn
     { Name: "Average speed", Formula: "v = \\frac{d}{t}" },
     "Motion",
   );
-  await page.getByRole("button", { name: /Average speed/ }).click();
+  await page
+    .locator(".material-row")
+    .filter({ hasText: "Average speed" })
+    .locator(".material-row-open")
+    .click();
+  await page
+    .getByTestId("material-preview")
+    .getByRole("button", { name: "Открыть", exact: true })
+    .click();
   await page.getByRole("button", { name: "Add exercise", exact: true }).click();
   await page
     .getByLabel("Problem", { exact: true })
@@ -224,7 +256,14 @@ test("mobile: formula exercise, no layout overflow, login survives reload", asyn
     .getByRole("button", { name: "Save exercise", exact: true })
     .click();
   await expect(page.locator(".exercise-item")).toContainText("A car travels");
-  await page.getByRole("button", { name: "Close dialog" }).click();
+  await page
+    .getByRole("dialog", { name: "Material details", exact: true })
+    .getByRole("button", { name: "Close dialog" })
+    .click();
+  await page
+    .getByRole("dialog", { name: "Предпросмотр материала", exact: true })
+    .getByRole("button", { name: "Close dialog" })
+    .click();
   await page.screenshot({
     path: "test-results/folder-mobile.png",
     fullPage: true,
@@ -234,11 +273,11 @@ test("mobile: formula exercise, no layout overflow, login survives reload", asyn
     .getByRole("dialog")
     .getByRole("button", { name: "Start training", exact: true })
     .click();
-  await expect(page.locator(".question-fields")).toContainText("A car travels");
+  await expect(page.locator(".learning-front")).toContainText("A car travels");
   await page
     .getByRole("button", { name: "Flip to answer", exact: true })
     .click();
-  await expect(page.locator(".answer-fields")).toContainText("50 km/h");
+  await expect(page.locator(".learning-back")).toContainText("50 km/h");
   const noOverflow = await page.evaluate(
     () => document.documentElement.scrollWidth <= window.innerWidth,
   );
@@ -249,11 +288,11 @@ test("mobile: formula exercise, no layout overflow, login survives reload", asyn
   });
   await page.getByRole("button", { name: /Correct/ }).click();
   await expect(
-    page.getByRole("heading", { name: "All done for now." }),
+    page.getByRole("heading", { name: "Тренировка завершена", exact: true }),
   ).toBeVisible();
   await page.reload();
   await expect(
-    page.getByRole("heading", { name: "All done for now." }),
+    page.getByRole("heading", { name: "Тренировка завершена", exact: true }),
   ).toBeVisible();
   await expect(page.getByRole("button", { name: /Sign in/ })).toHaveCount(0);
   expect(errors).toEqual([]);
@@ -269,11 +308,13 @@ test("settings: change tracks, reuse plans and keep the displayed progress conte
     ["interview_cram", "5"],
     ["interview_long_term", "120"],
   ]) {
+    await page.getByLabel("Настройки папки", { exact: true }).click();
     await page.getByRole("button", { name: "Settings", exact: true }).click();
     const dialog = page.getByRole("dialog");
-    await dialog
-      .getByRole("combobox", { name: "Learning algorithm" })
-      .selectOption(algorithm);
+    await chooseOption(
+      dialog.getByRole("combobox", { name: "Learning algorithm" }),
+      algorithm,
+    );
     await dialog
       .getByRole("spinbutton", { name: "Learning horizon · days" })
       .fill(days);
@@ -282,13 +323,14 @@ test("settings: change tracks, reuse plans and keep the displayed progress conte
       .click();
     await expect(dialog).not.toBeVisible();
     await expect(
-      page
-        .getByRole("combobox", { name: "Progress plan" })
-        .locator("option:checked"),
+      page.getByRole("combobox", { name: "Progress plan" }),
     ).toContainText(algorithm === "interview_cram" ? "CRAM" : "Long-term");
   }
   await expect(
-    page.getByRole("combobox", { name: "Progress plan" }).locator("option"),
+    page
+      .locator(".atlas-select")
+      .filter({ has: page.getByRole("combobox", { name: "Progress plan" }) })
+      .locator("select option"),
   ).toHaveCount(2);
   await page.getByRole("button", { name: "Open profile" }).click();
   await page

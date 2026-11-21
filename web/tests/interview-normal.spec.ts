@@ -37,15 +37,16 @@ test("Bank interview folder supports normal recall and independent mock", async 
 
   await page.goto("/training");
   await page
-    .getByRole("button", { name: "Start training", exact: true })
+    .getByRole("button", { name: "Начать тренировку", exact: true })
     .click();
   const goSource = dialog.getByRole("checkbox", {
     name: "Train with Interview / Go",
     exact: true,
   });
   await expect(goSource).toBeVisible();
-  for (const source of await dialog.getByRole("checkbox").all())
-    await source.uncheck();
+  await dialog
+    .getByRole("button", { name: "Clear selection", exact: true })
+    .click();
   await goSource.check();
   const started = page.waitForResponse(
     (r) =>
@@ -77,7 +78,9 @@ test("Bank interview folder supports normal recall and independent mock", async 
   await expect(back).toContainText(
     card.answer.find((f: { key: string }) => f.key === "short_answer").value,
   );
-  await expect(back).toContainText("Detailed answer");
+  await expect(
+    page.getByRole("button", { name: "Полный ответ", exact: true }),
+  ).toBeVisible();
   const answered = page.waitForResponse(
     (r) => r.url().endsWith("/actions") && r.request().method() === "POST",
   );
@@ -114,6 +117,7 @@ test("Bank interview folder supports normal recall and independent mock", async 
   await page
     .getByRole("button", { name: "Choose folders manually", exact: true })
     .click();
+  await page.getByText("Дополнительные настройки", { exact: true }).click();
   await page.getByRole("checkbox", { name: /Bank testing mode/ }).check();
   await page.getByRole("checkbox", { name: /Interview \/ Go/ }).check();
   const mockStarted = page.waitForResponse(

@@ -184,6 +184,7 @@ export type Statistics = {
     active_days: number;
   };
   daily: {
+    sessions: number;
     stage_promotions: number;
     date: string;
     answers: number;

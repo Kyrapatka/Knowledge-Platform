@@ -1,0 +1,14 @@
+
+> knowledge-platform-web@0.1.0 test:e2e
+> playwright test atlas-migration.spec.ts --grep grid/list|library list fits --output test-results/atlas-list-final --reporter line
+
+
+Running 2 tests using 1 worker
+
+
+
+(node:14592) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[1/2] tests\atlas-migration.spec.ts:163:1 › library grid/list preserves card identity, selection and server state
+[2/2] tests\atlas-migration.spec.ts:211:1 › library list fits mobile and tablet with touch controls reachable
+  2 passed (7.3s)

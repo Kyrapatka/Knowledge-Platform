@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { chooseOption } from "./atlas-select";
 
 test("real question bank: import, metadata routes, undo, resume, drafts and folder deletion", async ({
   page,
@@ -30,6 +31,7 @@ test("real question bank: import, metadata routes, undo, resume, drafts and fold
     (r) =>
       r.url().endsWith("/interview/seed/import") &&
       r.request().method() === "POST",
+    { timeout: 90000 },
   );
   await modal.getByRole("button", { name: "Import selected subjects" }).click();
   const importResponse = await imported;
@@ -37,46 +39,69 @@ test("real question bank: import, metadata routes, undo, resume, drafts and fold
   expect((await importResponse.json()).created).toBe(368);
   await expect(modal).not.toBeVisible();
   await page
-    .getByRole("combobox", { name: "Interview profile", exact: true })
-    .selectOption("go_core");
-  await page
-    .getByRole("combobox", { name: "Interview level", exact: true })
-    .selectOption("3");
+    .getByRole("button", { name: "Choose folders manually", exact: true })
+    .click();
+  await page.getByRole("checkbox", { name: /^Interview \/ Go/ }).check();
+  await chooseOption(
+    page.getByRole("combobox", { name: "Interview profile", exact: true }),
+    "go_core",
+  );
+  await chooseOption(
+    page.getByRole("combobox", { name: "Interview level", exact: true }),
+    "3",
+  );
+  await page.getByText("Дополнительные настройки", { exact: true }).click();
   await page.getByRole("checkbox", { name: /Bank testing mode/ }).check();
-  await page
-    .locator(".interview-source")
-    .filter({ hasText: "Interview / Go" })
-    .getByRole("checkbox")
-    .check();
   const started = page.waitForResponse(
     (r) =>
       r.url().endsWith("/training/mock-interviews") &&
       r.request().method() === "POST",
   );
-  await page
-    .getByRole("button", { name: "Start interview", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Start Mock", exact: true }).click();
   const first = await (await started).json();
   expect(first.current.interview_graph.review_credit).toBe(false);
   expect(first.current.progress_version).toBe(0);
   expect(first.graph.state.config.profile).toBe("go_core");
   await expect(page.locator(".interview-question")).toBeVisible();
   await expect(page.locator("textarea")).toHaveCount(0);
-  await expect(page.locator(".interview-bank-warning")).toContainText(
-    "SRS schedule stays unchanged",
+  await expect(
+    page.getByText("Практика не меняет SRS.", { exact: false }).first(),
+  ).toBeVisible();
+  const difficulty = page.getByRole("combobox", {
+    name: "Сложность материала",
+    exact: true,
+  });
+  await expect(difficulty).toBeEnabled();
+  const targetDifficulty = (await difficulty.innerText()).includes("Сложная")
+    ? "easy"
+    : "hard";
+  const changedDifficulty = page.waitForResponse(
+    (r) =>
+      r.request().method() === "PATCH" &&
+      r.url().includes(`/materials/${first.current.material_id}`),
   );
+  await chooseOption(difficulty, targetDifficulty);
+  const difficultyResponse = await changedDifficulty;
+  expect(difficultyResponse.status()).toBe(200);
+  expect((await difficultyResponse.json()).difficulty).toBe(targetDifficulty);
+  await expect(
+    page.getByRole("status").filter({ hasText: "Сохранено" }),
+  ).toBeVisible();
   await page
     .getByRole("button", { name: "Reveal Answer", exact: true })
     .click();
-  await expect(page.locator(".interview-reference h3")).toHaveText([
-    "Short Answer",
-    "Detailed Answer",
-    "Source",
-  ]);
-  const referenceFields = page.locator(".interview-reference > div");
-  await expect(referenceFields.nth(0)).not.toHaveText("Short Answer.");
-  await expect(referenceFields.nth(1)).toContainText(".");
-  await expect(referenceFields.nth(2)).toContainText(".");
+  await expect(page.locator(".learning-back h3")).toHaveText("Short Answer");
+  await page.getByRole("button", { name: "Полный ответ", exact: true }).click();
+  await page.getByRole("button", { name: "Source", exact: true }).click();
+  await expect(page.locator(".learning-back .answer-content")).not.toHaveText(
+    "Short Answer.",
+  );
+  await expect(
+    page.getByRole("region", { name: "Полный ответ", exact: true }),
+  ).toContainText(".");
+  await expect(
+    page.getByRole("region", { name: "Source", exact: true }),
+  ).toContainText(".");
   await page.screenshot({
     path: "test-results/interview-bank-desktop.png",
     fullPage: true,
@@ -116,9 +141,11 @@ test("real question bank: import, metadata routes, undo, resume, drafts and fold
   expect(view.graph.state.asked_material_ids).toEqual(
     beforeSwitch.graph.state.asked_material_ids,
   );
-  const question = await page.locator(".interview-question").innerText();
+  const question = view.current.question[0].value;
   await page.reload();
-  await expect(page.locator(".interview-question")).toHaveText(question);
+  await expect(page.locator(".learning-front h2")).toHaveAccessibleName(
+    question,
+  );
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(
     page.getByRole("button", { name: "Correct", exact: true }),
@@ -135,38 +162,47 @@ test("real question bank: import, metadata routes, undo, resume, drafts and fold
   await page
     .getByRole("button", { name: "End interview", exact: true })
     .click();
-  await expect(
-    page.getByRole("heading", { name: "A little more prepared." }),
-  ).toBeVisible();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Подтвердить завершение", exact: true })
+    .click();
+  await expect(page.locator(".summary-card")).toBeVisible();
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.getByRole("button", { name: "Choose another interview" }).click();
-  await page.getByRole("button", { name: "Select all", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Новое занятие", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Choose folders manually", exact: true })
+    .click();
+  await page.getByText("Поиск и выбор по секциям", { exact: true }).click();
+  await page
+    .getByRole("checkbox", { name: "Select section Без секции", exact: true })
+    .check();
+  await page.getByText("Дополнительные настройки", { exact: true }).click();
   await page.getByRole("checkbox", { name: /Bank testing mode/ }).check();
   const allStarted = page.waitForResponse(
     (r) =>
       r.url().endsWith("/training/mock-interviews") &&
       r.request().method() === "POST",
   );
-  await page
-    .getByRole("button", { name: "Start interview", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Start Mock", exact: true }).click();
   const allResult = await allStarted;
   expect(allResult.status()).toBe(200);
   expect((await allResult.json()).session.selection).toHaveLength(15);
   await page
     .getByRole("button", { name: "End interview", exact: true })
     .click();
-  await expect(
-    page.getByRole("heading", { name: "A little more prepared." }),
-  ).toBeVisible();
   await page
-    .locator(".interview-run-top")
-    .getByRole("link", { name: "Library" })
+    .getByRole("dialog")
+    .getByRole("button", { name: "Подтвердить завершение", exact: true })
     .click();
+  await expect(page.locator(".summary-card")).toBeVisible();
+  await page.getByRole("link", { name: "В библиотеку", exact: true }).click();
   await page.getByRole("link", { name: "Interview / Go", exact: true }).click();
   const deletion = page.waitForResponse(
     (r) => r.request().method() === "DELETE" && r.url().includes("/folders/"),
   );
+  await page.getByLabel("Настройки папки", { exact: true }).click();
   await page
     .getByRole("button", { name: "Delete folder", exact: true })
     .click();

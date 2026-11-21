@@ -1,358 +1,540 @@
+import { flushSync } from "react-dom";
+import { SoftWindText } from "../atlas/SoftWindText";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
-  ArrowRight,
-  BookOpen,
-  Check,
-  Clock3,
-  FolderOpen,
+  Grid2X2,
+  Grid3X3,
+  LayoutGrid,
+  List,
+  MoreHorizontal,
   Plus,
   Search,
-  TrendingUp,
   Upload,
 } from "lucide-react";
-import { useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
-import { readStored } from "../api";
+import { api, errorText, readStored } from "../api";
 import { useAuth } from "../auth";
 import { FolderEditor } from "../editors";
 import { ImportFolder } from "../import-folder";
-import { type SavedTraining } from "../training";
+import type { Material, MaterialPage } from "../types";
+import { materialTitle } from "../types";
+import type { SavedTraining } from "../training";
 import { Empty, ErrorBox, Spinner } from "../ui";
-
-import { useMemo } from "react";
-import { SectionList } from "./sections";
-import { useLibraryScroll } from "./use-library-scroll";
+import { useAppearance } from "../atlas/provider";
+import { Select } from "../atlas/Select";
+import { SelectionIndicator } from "../atlas/selection-indicator";
+import { FolderPreview, FolderPreviewContext } from "../atlas/folder-preview";
+import { animateFolderLayout, cancelGooeyLayout } from "../atlas/gooey-layout";
+import { FolderCard } from "./folder-card";
 import { FolderBulkActions } from "./folder-bulk-actions";
-import { FolderSection } from "./folder-section";
 import { CategoryDialog } from "./category-dialog";
+import { SectionList } from "./sections";
 import { useLibrary } from "./context";
+import { useLibraryPreferences } from "./preferences-context";
 import {
   selectFolders,
   type Category,
   type LibraryPreferences,
 } from "./preferences";
-import { useLibraryPreferences } from "./preferences-context";
-import { Metric } from "./presentation";
-export function LibraryPage() {
-  const navigate = useNavigate();
+import { useLibraryScroll } from "./use-library-scroll";
+
+const views = [
+  ["grid", "Сетка", LayoutGrid],
+  ["compact", "Компактная сетка", Grid2X2],
+  ["dense", "Плотная сетка", Grid3X3],
+  ["list", "Список", List],
+] as const;
+export function LibraryPage({
+  initialSection = "",
+}: { initialSection?: string } = {}) {
   const { data, loading, error, reload, launch, notify } = useLibrary();
   const { user } = useAuth();
+  const navigate = useNavigate();
+  const { preferences, dispatch, storageFailed } = useLibraryPreferences();
+  const { preferences: appearance, update } = useAppearance();
+  const [params, setParams] = useSearchParams();
+  const section = params.get("section") ?? initialSection;
+  const sectionsView = params.get("view") === "sections";
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
+  const [tab, setTab] = useState("my");
   const [selected, setSelected] = useState<string[]>([]);
   const [create, setCreate] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
-  const { preferences, dispatch, storageFailed } = useLibraryPreferences();
-  const [params, setParams] = useSearchParams();
-  const sectionsView = params.get("view") === "sections";
-  useLibraryScroll(!loading && !!data);
   const [categoryEditor, setCategoryEditor] = useState<Category | "new" | null>(
     null,
   );
-  const [saved] = useState(() =>
-    readStored<SavedTraining>(`knowledge:training:${user.id}`),
-  );
+  const [previewId, setPreviewId] = useState("");
+  const [options, setOptions] = useState(false);
+  const [recent, setRecent] = useState<Material[]>([]);
+  const [recentState, setRecentState] = useState("loading"),
+    [recentError, setRecentError] = useState("");
+  const layout = useRef<HTMLDivElement>(null),
+    viewRef = useRef<HTMLDivElement>(null),
+    tabRef = useRef<HTMLDivElement>(null),
+    sectionRef = useRef<HTMLDivElement>(null);
+  const optionsHost = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!options) return;
+    const pointer = (e: PointerEvent) => {
+      if (!optionsHost.current?.contains(e.target as Node)) setOptions(false);
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOptions(false);
+        optionsHost.current
+          ?.querySelector<HTMLButtonElement>("button")
+          ?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", pointer);
+    document.addEventListener("keydown", key);
+    return () => {
+      document.removeEventListener("pointerdown", pointer);
+      document.removeEventListener("keydown", key);
+    };
+  }, [options]);
+  const saved = readStored<SavedTraining>(`knowledge:training:${user.id}`);
+  useLibraryScroll(!loading && !!data);
+  useEffect(() => cancelGooeyLayout, []);
   const folders = useMemo(
-    () => selectFolders(data?.folders || [], preferences, query, filter),
-    [data?.folders, preferences, query, filter],
+    () =>
+      selectFolders(data?.folders || [], preferences, query, filter).filter(
+        (f) =>
+          (!section ||
+            (preferences.folders[f.id]?.categoryId || "uncategorized") ===
+              section) &&
+          (tab !== "favorites" || preferences.folders[f.id]?.favorite),
+      ),
+    [data?.folders, preferences, query, filter, section, tab],
   );
-  const favorites = useMemo(
-    () => folders.filter((f) => preferences.folders[f.id]?.favorite),
-    [folders, preferences.folders],
-  );
-  if (loading) return <Spinner />;
-  if (error) return <ErrorBox error={error} retry={reload} />;
-  if (!data) return null;
-  function toggle(id: string) {
-    setSelected((s) =>
-      s.includes(id) ? s.filter((x) => x !== id) : [...s, id],
+  useEffect(() => setSelected([]), [query, filter, section, tab]);
+  const recentSources = (data?.folders || [])
+    .slice(0, 4)
+    .map((f) => f.id)
+    .join(",");
+  useEffect(() => {
+    const request = new AbortController();
+    setRecent([]);
+    setRecentState(recentSources ? "loading" : "ready");
+    setRecentError("");
+    if (recentSources)
+      void Promise.all(
+        recentSources
+          .split(",")
+          .map((id) =>
+            api<MaterialPage>(
+              `/library/folders/${id}/materials?limit=3&offset=0&sort=created_at`,
+              { signal: request.signal },
+            ),
+          ),
+      )
+        .then((pages) => {
+          if (!request.signal.aborted)
+            setRecent(
+              pages
+                .flatMap((p) => p.items)
+                .sort((a, b) =>
+                  (b.created_at || "").localeCompare(a.created_at || ""),
+                )
+                .slice(0, 3),
+            );
+        })
+        .catch((e) => {
+          if (!request.signal.aborted) setRecentError(errorText(e));
+        })
+        .finally(() => {
+          if (!request.signal.aborted) setRecentState("ready");
+        });
+    return () => request.abort();
+  }, [recentSources]);
+  function setView(libraryView: typeof appearance.libraryView) {
+    animateFolderLayout(
+      layout.current,
+      () => update({ ...appearance, libraryView }),
+      flushSync,
     );
   }
+  function toggle(id: string) {
+    setSelected((ids) =>
+      ids.includes(id) ? ids.filter((i) => i !== id) : [...ids, id],
+    );
+  }
+  function chooseSection(id: string) {
+    setSelected([]);
+    if (initialSection)
+      navigate(id ? `/?section=${encodeURIComponent(id)}` : "/");
+    else setParams(id ? { section: id } : {});
+  }
+  if (loading) return <Spinner />;
+  if (error && !data) return <ErrorBox error={error} retry={reload} />;
+  if (!data) return null;
+  if (
+    initialSection &&
+    initialSection !== "uncategorized" &&
+    !preferences.categories.some((c) => c.id === initialSection)
+  )
+    return (
+      <Empty
+        title="Section not found"
+        action={<Link to="/?view=sections">Back to sections</Link>}
+      >
+        Its folders remain in your library.
+      </Empty>
+    );
+  const preview = data.folders.find((f) => f.id === previewId);
   return (
-    <>
-      <div className="page-heading">
-        <div>
-          <div className="eyebrow">A SPACE FOR WHAT YOU KNOW</div>
-          <h1>
-            My library<span className="heading-dot">.</span>
-          </h1>
-          <p>A collection of ideas. A little more yours, every day.</p>
-        </div>
-        <div className="page-heading-actions">
-          <button className="button" onClick={() => setImportOpen(true)}>
-            <Upload size={17} />
-            Import folder
-          </button>
-          <button className="button primary" onClick={() => setCreate(true)}>
-            <Plus size={17} />
-            Create folder
-          </button>
-        </div>
-      </div>
-      <section className="library-overview">
-        <div className="overview-copy">
-          <span className="eyebrow">
-            <span className="status-dot" /> KEEP YOUR MOMENTUM
-          </span>
-          <h2>
-            {data.totals.due_count
-              ? "A good day to make it stick."
-              : data.totals.material_count
-                ? "Your next little breakthrough."
-                : "Big things start small."}
-          </h2>
-          <p>
-            {data.totals.due_count
-              ? `${data.totals.due_count} ${data.totals.due_count === 1 ? "material is" : "materials are"} ready for a fresh look.`
-              : data.totals.material_count
-                ? "Bring your knowledge back into focus. One card at a time."
-                : "Add your first folder. Give your curiosity a place to grow."}
-          </p>
-          <button
-            className="button primary"
-            disabled={!data.folders.length}
-            onClick={() =>
-              saved?.sources?.length
-                ? navigate("/train")
-                : launch(
-                    saved?.sources
-                      ?.map((s) => s.folder_id)
-                      .filter((id) => data.folders.some((f) => f.id === id)) ||
-                      data.folders.map((f) => f.id),
-                  )
-            }
+    <FolderPreviewContext.Provider value={(folder) => setPreviewId(folder.id)}>
+      <div
+        className="atlas-library-fidelity library-navigation-root"
+        data-library-view={appearance.libraryView}
+        data-recent-state={recentState}
+      >
+        {error && <ErrorBox error={error} retry={reload} />}
+        <header className="page-header">
+          <div>
+            <h1 aria-label="My library.">
+              <SoftWindText>Моя библиотека</SoftWindText>
+            </h1>
+          </div>
+          <div className="inline-actions">
+            <div className="fidelity-library-options" ref={optionsHost}>
+              <button
+                className="icon-btn"
+                aria-label="Дополнительные действия библиотеки"
+                aria-expanded={options}
+                onClick={() => setOptions(!options)}
+              >
+                <MoreHorizontal size={19} />
+              </button>
+              {options && (
+                <div
+                  className="fidelity-options-panel"
+                  role="group"
+                  aria-label="Параметры библиотеки"
+                >
+                  <span>
+                    {data.totals.folder_count} папок ·{" "}
+                    {data.totals.material_count} материалов ·{" "}
+                    {data.totals.due_count} к повторению
+                  </span>
+                  <button
+                    className="btn"
+                    onClick={() => {
+                      setOptions(false);
+                      saved?.sources?.length
+                        ? navigate("/train")
+                        : launch(data.folders.map((f) => f.id));
+                    }}
+                    disabled={!data.folders.length}
+                  >
+                    Начать тренировку
+                  </button>
+                  <button
+                    className="btn"
+                    onClick={() => {
+                      setOptions(false);
+                      if (initialSection)
+                        navigate(sectionsView ? "/" : "/?view=sections");
+                      else setParams(sectionsView ? {} : { view: "sections" });
+                    }}
+                  >
+                    {sectionsView ? "Все папки" : "Управление секциями"}
+                  </button>
+                  <button
+                    className="btn"
+                    disabled={!folders.length}
+                    onClick={() => {
+                      setSelected(folders.map((f) => f.id));
+                      setOptions(false);
+                    }}
+                  >
+                    Выделить все показанные
+                  </button>
+                  <label>
+                    Тип материалов
+                    <Select
+                      aria-label="Тип папок"
+                      value={filter}
+                      onChange={(e) => setFilter(e.target.value)}
+                    >
+                      <option value="all">Все типы</option>
+                      <option value="english_words">Слова</option>
+                      <option value="interview_questions">Вопросы</option>
+                      <option value="formulas">Формулы</option>
+                    </Select>
+                  </label>
+                  <label className="fidelity-check">
+                    <input
+                      type="checkbox"
+                      checked={preferences.favoritesFirst}
+                      onChange={(e) =>
+                        dispatch({
+                          type: "favorites-first",
+                          enabled: e.target.checked,
+                        })
+                      }
+                    />
+                    Сначала избранные
+                  </label>
+                </div>
+              )}
+            </div>
+            <button
+              className="btn"
+              aria-label="Import folder"
+              onClick={() => setImportOpen(true)}
+            >
+              <Upload size={17} />
+              Импорт папки
+            </button>
+            <button
+              className="btn primary"
+              aria-label="Create folder"
+              onClick={() => setCreate(true)}
+            >
+              <Plus size={17} />
+              Создать папку
+            </button>
+          </div>
+        </header>
+        <div className="library-tabs">
+          <div
+            className="segmented motion-selection atlas-source-segmented"
+            role="group"
+            aria-label="Доступность папок"
+            ref={tabRef}
           >
-            Start training
-            <ArrowRight size={17} />
-          </button>
-        </div>
-        <div className="overview-art" aria-hidden="true">
-          <div className="mini-card mini-card-back" />
-          <div className="mini-card mini-card-front">
-            <span className="mini-star">✧</span>
-            <span>KNOW A LITTLE MORE.</span>
-            <div className="mini-line" />
-            <div className="mini-line short" />
-            <div className="mini-card-bottom">
-              <span />
-              <Check size={15} />
+            <SelectionIndicator host={tabRef} value={tab} />
+            <button
+              aria-pressed={tab === "my"}
+              className={tab === "my" ? "selected" : ""}
+              onClick={() => {
+                setTab("my");
+                setSelected([]);
+              }}
+            >
+              Мои
+            </button>
+            <button disabled title="Публичные папки пока недоступны">
+              Публичные
+            </button>
+            <button
+              aria-pressed={tab === "favorites"}
+              className={tab === "favorites" ? "selected" : ""}
+              onClick={() => {
+                setTab("favorites");
+                setSelected([]);
+              }}
+            >
+              Избранное
+            </button>
+          </div>
+          <div className="inline-actions">
+            <div className="search-control">
+              <label className="search-field">
+                <Search size={18} />
+                <input
+                  type="search"
+                  aria-label={
+                    sectionsView ? "Filter sections" : "Filter folders"
+                  }
+                  placeholder="Найти папку…"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+              </label>
+            </div>
+            <Select
+              aria-label="Sort folders"
+              value={preferences.sort}
+              onChange={(e) =>
+                dispatch({
+                  type: "sort",
+                  sort: e.target.value as LibraryPreferences["sort"],
+                })
+              }
+            >
+              <option value="recent">По дате</option>
+              <option value="created">По дате</option>
+              <option value="title-asc">По названию</option>
+              <option value="title-desc">Название Я–А</option>
+              <option value="count-desc">По числу материалов</option>
+              <option value="count-asc">Сначала небольшие</option>
+              <option value="due">К повторению</option>
+            </Select>
+            <div
+              className="folder-view-switcher motion-selection"
+              ref={viewRef}
+              role="group"
+              aria-label="Вид библиотеки"
+            >
+              <SelectionIndicator
+                host={viewRef}
+                value={appearance.libraryView}
+              />
+              {views.map(([value, label, Icon]) => (
+                <button
+                  key={value}
+                  className="icon-btn"
+                  title={label}
+                  aria-label={label}
+                  aria-pressed={appearance.libraryView === value}
+                  onClick={() => setView(value)}
+                >
+                  <Icon size={18} />
+                </button>
+              ))}
             </div>
           </div>
-          <span className="art-spark spark-one">+</span>
-          <span className="art-spark spark-two">✧</span>
         </div>
-      </section>
-      <div className="library-metrics">
-        <Metric
-          label="Total materials"
-          value={data.totals.material_count}
-          icon={<LayersIcon />}
-        />
-        <Metric
-          label="Ready to review"
-          value={data.totals.due_count}
-          icon={<Clock3 size={17} />}
-          accent
-        />
-        <Metric
-          label="In progress"
-          value={data.totals.learning_count}
-          icon={<TrendingUp size={17} />}
-        />
-        <Metric
-          label="Your folders"
-          value={data.totals.folder_count}
-          icon={<FolderOpen size={17} />}
-        />
-      </div>
-      <div
-        className="tabs library-tabs"
-        role="tablist"
-        aria-label="Library views"
-      >
-        <button
-          role="tab"
-          aria-selected={!sectionsView}
-          className={!sectionsView ? "active" : ""}
-          onClick={() => {
-            setQuery("");
-            setParams({});
-          }}
+        <div
+          ref={sectionRef}
+          className="section-chips motion-selection"
+          aria-label="Секции папок"
         >
-          All folders
-        </button>
-        <button
-          role="tab"
-          aria-selected={sectionsView}
-          className={sectionsView ? "active" : ""}
-          onClick={() => {
-            setQuery("");
-            setParams({ view: "sections" });
-          }}
-        >
-          Sections
-        </button>
-      </div>
-      <div className="section-top">
-        <div className="section-title">
-          <h2>{sectionsView ? "Your sections" : "Your collections"}</h2>
-          <span className="count-pill">{data.folders.length}</span>
-        </div>
-        <div className="search-input">
-          <Search size={16} />
-          <input
-            aria-label={sectionsView ? "Filter sections" : "Filter folders"}
-            placeholder={
-              sectionsView ? "Find a section..." : "Find a folder..."
-            }
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </div>
-      </div>
-      {!sectionsView && (
-        <div className="collection-controls">
-          <div className="tabs" aria-label="Folder types">
-            {[
-              ["all", "All types"],
-              ["english_words", "Languages"],
-              ["interview_questions", "Interview prep"],
-              ["formulas", "Formulas"],
-            ].map(([key, label]) => (
-              <button
-                key={key}
-                className={filter === key ? "active" : ""}
-                onClick={() => setFilter(key)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <span className="selection-hint">
-            Select folders for bulk actions
-          </span>
-        </div>
-      )}
-      <div className="library-toolbar">
-        <label>
-          Sort{" "}
-          <select
-            aria-label="Sort folders"
-            value={preferences.sort}
-            onChange={(e) =>
-              dispatch({
-                type: "sort",
-                sort: e.target.value as LibraryPreferences["sort"],
-              })
-            }
+          <SelectionIndicator host={sectionRef} value={section} />
+          <button
+            aria-pressed={!section && !sectionsView}
+            className={!section && !sectionsView ? "active" : ""}
+            onClick={() => chooseSection("")}
           >
-            <option value="recent">Recently used</option>
-            <option value="created">Recently created</option>
-            <option value="title-asc">Title A-Z</option>
-            <option value="title-desc">Title Z-A</option>
-            <option value="count-desc">Most materials</option>
-            <option value="count-asc">Fewest materials</option>
-            <option value="due">Most ready to review</option>
-          </select>
-        </label>
-        <label className="check-label">
-          <input
-            type="checkbox"
-            checked={preferences.favoritesFirst}
-            onChange={(e) =>
-              dispatch({ type: "favorites-first", enabled: e.target.checked })
-            }
+            Все
+          </button>
+          {preferences.categories.map((c) => (
+            <span className="section-chip" key={c.id}>
+              <button
+                aria-pressed={section === c.id}
+                className={section === c.id ? "active" : ""}
+                onClick={() => chooseSection(c.id)}
+              >
+                {c.name}
+              </button>
+              <button
+                aria-label={`Управление секцией ${c.name}`}
+                onClick={() => setCategoryEditor(c)}
+              >
+                <MoreHorizontal size={15} />
+              </button>
+            </span>
+          ))}
+          <button
+            aria-label="Создать секцию"
+            onClick={() => setCategoryEditor("new")}
+          >
+            <Plus size={15} />
+            Секция
+          </button>
+        </div>
+        {storageFailed && (
+          <ErrorBox error="Не удалось сохранить оформление в браузере." />
+        )}
+        {sectionsView ? (
+          <SectionList query={query} />
+        ) : (
+          <>
+            <div
+              ref={layout}
+              className={`folder-grid mode-${appearance.libraryView === "grid" ? "comfortable" : appearance.libraryView}`}
+              data-view={
+                appearance.libraryView === "grid"
+                  ? "comfortable"
+                  : appearance.libraryView
+              }
+            >
+              {folders.map((folder) => (
+                <FolderCard
+                  key={folder.id}
+                  folder={folder}
+                  layoutKey={folder.id}
+                  selected={selected.includes(folder.id)}
+                  toggle={() => toggle(folder.id)}
+                />
+              ))}
+              <button className="add-folder" onClick={() => setCreate(true)}>
+                <Plus size={20} />
+                Новая папка
+              </button>
+            </div>
+            {!folders.length && (
+              <Empty
+                title={
+                  data.folders.length
+                    ? "Папки не найдены"
+                    : "Ваша библиотека начинается здесь"
+                }
+              >
+                Создайте папку или измените фильтр.
+              </Empty>
+            )}
+            {recentError && (
+              <ErrorBox error={recentError} retry={() => void reload()} />
+            )}
+            {!!recent.length && (
+              <section className="fidelity-recent">
+                <h2 title="Последние материалы из четырёх последних папок">
+                  Недавние материалы
+                </h2>
+                <div className="fidelity-recent-grid">
+                  {recent.map((m) => {
+                    const f = data.folders.find((f) => f.id === m.folder_id);
+                    return (
+                      f && (
+                        <Link
+                          key={m.id}
+                          className="fidelity-recent-card"
+                          to={`/folders/${f.id}?material=${m.id}`}
+                        >
+                          <span className="fidelity-recent-icon">?</span>
+                          <span>
+                            <strong>{materialTitle(m, f)}</strong>
+                            <small>{f.title}</small>
+                          </span>
+                        </Link>
+                      )
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+          </>
+        )}
+        {!!selected.length && (
+          <FolderBulkActions
+            atlas
+            selected={selected}
+            setSelected={setSelected}
+            shown={folders}
           />
-          Favorites first
-        </label>
-        <button
-          className="button small"
-          onClick={() => setCategoryEditor("new")}
-        >
-          New section
-        </button>
+        )}
+        {categoryEditor && (
+          <CategoryDialog
+            category={categoryEditor === "new" ? undefined : categoryEditor}
+            onClose={() => setCategoryEditor(null)}
+          />
+        )}
+        {create && (
+          <FolderEditor
+            onClose={() => setCreate(false)}
+            onSaved={() => {
+              setCreate(false);
+              void reload();
+            }}
+          />
+        )}
+        {importOpen && (
+          <ImportFolder
+            onClose={() => setImportOpen(false)}
+            onImported={async (result) => {
+              await reload();
+              notify(`Импортировано ${result.items_created} материалов.`);
+            }}
+          />
+        )}
+        {preview && (
+          <FolderPreview folder={preview} onClose={() => setPreviewId("")} />
+        )}
       </div>
-      {storageFailed && (
-        <ErrorBox error="Browser storage is unavailable. Your organization changes will last until this page is closed." />
-      )}
-      {!sectionsView && (
-        <FolderBulkActions
-          selected={selected}
-          setSelected={setSelected}
-          shown={folders}
-        />
-      )}
-      {!sectionsView && !!favorites.length && (
-        <FolderSection
-          title="Favorites"
-          folders={favorites}
-          selected={selected}
-          toggle={toggle}
-        />
-      )}
-      {sectionsView ? (
-        <SectionList query={query} />
-      ) : (
-        <FolderSection
-          title="All folders"
-          folders={folders}
-          selected={selected}
-          toggle={toggle}
-        />
-      )}
-      {!sectionsView && !folders.length && (
-        <Empty
-          icon={<FolderOpen size={28} />}
-          title={
-            data.folders.length
-              ? "No folders found"
-              : "Your library starts here"
-          }
-          action={
-            <button className="button primary" onClick={() => setCreate(true)}>
-              <Plus size={17} />
-              Create your first folder
-            </button>
-          }
-        >
-          {data.folders.length
-            ? "Try another name or choose a different type."
-            : "Collect vocabulary, interview questions or formulas. We will help you remember them."}
-        </Empty>
-      )}
-      {categoryEditor && (
-        <CategoryDialog
-          category={categoryEditor === "new" ? undefined : categoryEditor}
-          onClose={() => setCategoryEditor(null)}
-        />
-      )}
-      {create && (
-        <FolderEditor
-          onClose={() => setCreate(false)}
-          onSaved={() => {
-            setCreate(false);
-            void reload();
-          }}
-        />
-      )}
-      {importOpen && (
-        <ImportFolder
-          onClose={() => setImportOpen(false)}
-          onImported={(result) => {
-            setImportOpen(false);
-            void reload();
-            const kind =
-              result.template === "english_words"
-                ? "English words"
-                : "interview questions";
-            notify(
-              `Folder imported successfully — ${result.items_created} ${kind} added.`,
-            );
-          }}
-        />
-      )}
-    </>
+    </FolderPreviewContext.Provider>
   );
-}
-function LayersIcon() {
-  return <BookOpen size={17} />;
 }

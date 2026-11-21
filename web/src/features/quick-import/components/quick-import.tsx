@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, RotateCcw } from "lucide-react";
+import { SoftWindText } from "../../../atlas/SoftWindText";
 import { ApiError, errorText } from "../../../api";
 import { useAuth } from "../../../auth";
 import { Modal, ErrorBox } from "../../../ui";
@@ -7,6 +9,7 @@ import { command, revalidate } from "../model/draft";
 import type { ImportDraft, ImportResult, Range } from "../model/types";
 import {
   deleteDraft,
+  discardDraft,
   loadDraft,
   saveDraft,
   savedInput,
@@ -69,6 +72,14 @@ export function QuickImport({
     [result, setResult] = useState<ImportResult | null>(null);
   const [history, setHistory] = useState(createHistory),
     historyRef = useRef(history);
+  const [confirmRestart, setConfirmRestart] = useState(false);
+  const [clearing, setClearing] = useState(false);
+  const [restartError, setRestartError] = useState("");
+  const generation = useRef(0);
+  const restarting = useRef(false);
+  const workerRef = useRef<Worker | null>(null);
+  const isCurrent = (token: number) =>
+    alive.current && generation.current === token && !restarting.current;
   const revision = useRef(0),
     savedRevision = useRef<number | null>(null),
     guard = useRef(false),
@@ -81,7 +92,7 @@ export function QuickImport({
   const latest = useRef({ input, kind, draft });
   latest.current = { input, kind, draft };
   historyRef.current = history;
-  const frozen = !!draft?.pending;
+  const frozen = clearing || !!draft?.pending;
   const setCurrent = (d: ImportDraft | null) => {
     latest.current.draft = d;
     setDraft(d);
@@ -94,6 +105,7 @@ export function QuickImport({
     setSaved(false);
   };
   const persist = (d = latest.current.draft, confirmedCommandId?: string) => {
+    const token = generation.current;
     const snapshot: SavedDraft = {
       key,
       updatedAt: Date.now(),
@@ -102,13 +114,13 @@ export function QuickImport({
       draft: d,
     };
     const task = queue.current.then(async () => {
-      if (finished.current) return;
+      if (!isCurrent(token) || finished.current) return;
       savedRevision.current = await saveDraft(
         snapshot,
         savedRevision.current,
         confirmedCommandId,
       );
-      if (alive.current) {
+      if (isCurrent(token)) {
         setSaved(true);
         setStorageError("");
       }
@@ -119,41 +131,49 @@ export function QuickImport({
   useEffect(() => {
     alive.current = true;
     let active = true;
+    const token = generation.current;
     loadDraft(key)
       .then((s) => {
-        if (active) {
+        if (active && isCurrent(token)) {
           savedRevision.current = s?.revision ?? (s ? 0 : null);
           setRestore(s);
         }
       })
       .catch((e) => {
-        if (active) setStorageError(errorText(e));
+        if (active && isCurrent(token)) setStorageError(errorText(e));
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (active && isCurrent(token)) setLoading(false);
       });
     return () => {
       active = false;
       alive.current = false;
+      generation.current++;
+      workerRef.current?.terminate();
     };
   }, [key]);
   useEffect(() => {
     if (
       loading ||
+      clearing ||
+      restarting.current ||
       restore ||
       finished.current ||
       (!input && !draft && savedRevision.current === null)
     )
       return;
     if (timer.current) clearTimeout(timer.current);
+    const token = generation.current;
     timer.current = setTimeout(() => {
-      if (!finished.current)
-        void persist().catch((e) => setStorageError(errorText(e)));
+      if (isCurrent(token) && !finished.current)
+        void persist().catch((e) => {
+          if (isCurrent(token)) setStorageError(errorText(e));
+        });
     }, 500);
     return () => {
       if (timer.current) clearTimeout(timer.current);
     };
-  }, [input, kind, draft, loading, restore, key]);
+  }, [input, kind, draft, loading, restore, key, clearing]);
   useEffect(() => {
     const handler = (e: BeforeUnloadEvent) => {
       if (!finished.current && (latest.current.input || latest.current.draft)) {
@@ -182,7 +202,7 @@ export function QuickImport({
   const endGroup = () => setHistory((h) => ({ ...h, group: undefined }));
   const change = (edit: (d: ImportDraft) => void, group?: string) => {
     const before = latest.current.draft;
-    if (!before || before.pending) return;
+    if (!before || before.pending || restarting.current) return;
     const next = {
       ...before,
       cards: structuredClone(before.cards),
@@ -199,13 +219,15 @@ export function QuickImport({
   };
   const historyAction = (redo = false) => {
     const d = latest.current.draft;
-    if (!d || d.pending) return;
+    if (!d || d.pending || restarting.current) return;
     const out = (redo ? redoEdit : undoEdit)(historyRef.current, d);
     setHistory(out.history);
     setCurrent(revalidate(out.draft, folder));
     clearPreview();
   };
   const close = async () => {
+    if (restarting.current) return;
+    const token = generation.current;
     if (guard.current) {
       setError("Please wait for the current check or import to finish.");
       return;
@@ -229,13 +251,14 @@ export function QuickImport({
     if (timer.current) clearTimeout(timer.current);
     try {
       await persist();
-      onClose();
+      if (isCurrent(token)) onClose();
     } catch (e) {
-      setStorageError(errorText(e));
+      if (isCurrent(token)) setStorageError(errorText(e));
     }
   };
   const parse = async () => {
-    if (guard.current || frozen) return;
+    if (guard.current || frozen || restarting.current) return;
+    const token = generation.current;
     if (draft && input === draft.source && kind === draft.kind) {
       setStep("review");
       return;
@@ -253,6 +276,7 @@ export function QuickImport({
     const worker = new Worker(new URL("../parser/worker.ts", import.meta.url), {
       type: "module",
     });
+    workerRef.current = worker;
     try {
       const d = await new Promise<ImportDraft>((resolve, reject) => {
         worker.onmessage = (e) =>
@@ -263,17 +287,21 @@ export function QuickImport({
           reject(new Error("Source parser could not start"));
         worker.postMessage({ source: input, kind, folder });
       });
+      if (!isCurrent(token)) return;
       setCurrent(d);
       setHistory(createHistory());
       clearPreview();
       setStep("review");
       setOriginal(false);
     } catch (e) {
-      setError(errorText(e));
+      if (isCurrent(token)) setError(errorText(e));
     } finally {
       worker.terminate();
-      guard.current = false;
-      setBusy(false);
+      if (workerRef.current === worker) workerRef.current = null;
+      if (isCurrent(token)) {
+        guard.current = false;
+        setBusy(false);
+      }
     }
   };
   const source = (range: Range) => {
@@ -289,20 +317,21 @@ export function QuickImport({
     endGroup();
   };
   const upload = async (file?: File) => {
-    if (!file) return;
+    if (!file || restarting.current) return;
+    const token = generation.current;
     try {
       if (!file.name.toLowerCase().endsWith(".json"))
         throw new Error("Choose a .json file");
       if (file.size > 10 * 1024 * 1024) throw new Error("JSON exceeds 10 MiB");
-      setInput(
-        new TextDecoder("utf-8", { fatal: true }).decode(
-          await file.arrayBuffer(),
-        ),
+      const source = new TextDecoder("utf-8", { fatal: true }).decode(
+        await file.arrayBuffer(),
       );
+      if (!isCurrent(token)) return;
+      setInput(source);
       setError("");
       setSaved(false);
     } catch (e) {
-      setError(errorText(e));
+      if (isCurrent(token)) setError(errorText(e));
     }
   };
   const diagnostics = useMemo(
@@ -315,7 +344,9 @@ export function QuickImport({
   );
   const preview = async () => {
     const current = latest.current.draft;
-    if (!current || guard.current || current.pending) return;
+    if (!current || guard.current || current.pending || restarting.current)
+      return;
+    const token = generation.current;
     const snapshot = structuredClone(current),
       version = revision.current;
     const ready = summarize(
@@ -330,7 +361,7 @@ export function QuickImport({
     endGroup();
     try {
       const out = await validateImport(folder.id, body);
-      if (!alive.current || !isCurrentPreview(version, revision.current))
+      if (!isCurrent(token) || !isCurrentPreview(version, revision.current))
         return;
       setServer({ result: out, command: body });
       if (out.valid)
@@ -351,15 +382,19 @@ export function QuickImport({
           "Some materials need attention. Review the highlighted problems, then try importing again.",
         );
     } catch (e) {
-      if (isCurrentPreview(version, revision.current)) setError(errorText(e));
+      if (isCurrent(token) && isCurrentPreview(version, revision.current))
+        setError(errorText(e));
     } finally {
-      guard.current = false;
-      if (alive.current) setBusy(false);
+      if (isCurrent(token)) {
+        guard.current = false;
+        setBusy(false);
+      }
     }
   };
   const commit = async () => {
     const current = latest.current.draft;
-    if (!current || guard.current) return;
+    if (!current || guard.current || restarting.current) return;
+    const token = generation.current;
     if (!current.pending && prepared?.revision !== revision.current) return;
     const body = current.pending ?? prepared?.body;
     if (!body) return;
@@ -372,8 +407,10 @@ export function QuickImport({
     let sent = false;
     try {
       await persist(pending);
+      if (!isCurrent(token)) return;
       sent = true;
       const out = await commitImport(folder.id, body);
+      if (!isCurrent(token)) return;
       if (!out.valid)
         throw new Error(
           "The server did not confirm the operation. Retry the saved command.",
@@ -381,19 +418,29 @@ export function QuickImport({
       finished.current = true;
       if (timer.current) clearTimeout(timer.current);
       await queue.current;
+      if (!isCurrent(token)) return;
       setResult(out);
       setStep("result");
       setPrepared(null);
       try {
-        await deleteDraft(key, savedRevision.current, body.command_id);
-        savedRevision.current = null;
+        const cleanup = queue.current.then(async () => {
+          if (!isCurrent(token)) return;
+          await deleteDraft(key, savedRevision.current, body.command_id);
+          // A concurrent restart waits for this transaction and its revision.
+          savedRevision.current = null;
+        });
+        queue.current = cleanup.catch(() => {});
+        await cleanup;
+        if (!isCurrent(token)) return;
       } catch (e) {
+        if (!isCurrent(token)) return;
         setStorageError(
           `Import succeeded. Local recovery cleanup failed: ${errorText(e)}. Replaying the saved command is safe.`,
         );
       }
-      onSaved();
+      if (isCurrent(token)) onSaved();
     } catch (e) {
+      if (!isCurrent(token)) return;
       setError(errorText(e));
       if (!sent && !current.pending) {
         setCurrent(current);
@@ -405,23 +452,106 @@ export function QuickImport({
         const next = { ...pending, pending: undefined };
         try {
           await persist(next, body.command_id);
+          if (!isCurrent(token)) return;
           setCurrent(next);
           setPrepared(null);
           const out = e.data?.result as ImportResult | undefined;
           if (out) setServer({ result: out, command: body });
         } catch (err) {
-          setStorageError(errorText(err));
+          if (isCurrent(token)) setStorageError(errorText(err));
         }
       }
     } finally {
+      if (isCurrent(token)) {
+        guard.current = false;
+        setBusy(false);
+      }
+    }
+  };
+
+  const restart = async () => {
+    if (restarting.current) return;
+    // Invalidate callbacks before awaiting storage. Server work may still finish.
+    restarting.current = true;
+    generation.current++;
+    revision.current++;
+    setClearing(true);
+    setRestartError("");
+    if (timer.current) clearTimeout(timer.current);
+    workerRef.current?.terminate();
+    workerRef.current = null;
+    try {
+      // Already-started writes update savedRevision; queued stale writes skip.
+      await queue.current;
+      if (!alive.current) return;
+      await discardDraft(key, savedRevision.current);
+      if (!alive.current) return;
+      savedRevision.current = null;
+      queue.current = Promise.resolve();
+      latest.current = { input: "", kind: "text", draft: null };
+      historyRef.current = createHistory();
+      goRange.current = null;
+      finished.current = false;
+      setInput("");
+      setKind("text");
+      setCurrent(null);
+      setRestore(null);
+      setHistory(historyRef.current);
+      setServer(undefined);
+      setPrepared(null);
+      setResult(null);
+      setError("");
+      setStorageError("");
+      setSaved(false);
+      setOriginal(false);
+      setLoading(false);
+      setStep("input");
+      setConfirmRestart(false);
+    } catch (e) {
+      if (alive.current)
+        setRestartError(
+          "The draft could not be deleted. Your previous import is still available. " +
+            errorText(e),
+        );
+    } finally {
+      restarting.current = false;
       guard.current = false;
-      setBusy(false);
+      if (alive.current) {
+        setClearing(false);
+        setBusy(false);
+      }
     }
   };
   const fatal = draft?.issues.some((i) => fatalCodes.has(i.code)) ?? false;
+  const leading = (
+    <div className="inline-actions qi-footer-leading">
+      <button
+        className="btn"
+        aria-label={step === "review" ? "Edit source" : "Back"}
+        disabled={busy || frozen || loading || !!restore}
+        onClick={() => (step === "review" ? showInput() : void close())}
+      >
+        <ArrowLeft size={16} />
+        Назад
+      </button>
+      <button
+        className="btn"
+        aria-label="Start again"
+        disabled={clearing || loading || !!restore}
+        onClick={() => {
+          setRestartError("");
+          setConfirmRestart(true);
+        }}
+      >
+        <RotateCcw size={16} />
+        Начать заново
+      </button>
+    </div>
+  );
   const footer =
     step === "review" && draft && !restore && !loading ? (
       <ImportFooter
+        leading={leading}
         ready={summary?.readyCards.length ?? 0}
         total={draft.cards.length}
         excluded={draft.cards.filter((c) => c.excluded).length}
@@ -435,150 +565,241 @@ export function QuickImport({
         onCommit={() => void commit()}
         onCancel={() => setPrepared(null)}
       />
+    ) : step === "result" && result ? (
+      <button
+        className="btn primary"
+        aria-label="Back to folder"
+        onClick={onClose}
+      >
+        Готово
+      </button>
+    ) : step === "input" && !restore && !loading ? (
+      <div className="qi-input-footer">
+        {leading}
+        <span className="muted import-counts">
+          Готово: {summary?.readyCards.length || 0} · Проблемы:{" "}
+          {summary?.active.length || 0} · Исключено:{" "}
+          {draft?.cards.filter((c) => c.excluded).length || 0}
+        </span>
+        <button
+          className="btn primary"
+          aria-label={
+            draft && (input !== draft.source || kind !== draft.kind)
+              ? "Reparse source"
+              : "Review import"
+          }
+          disabled={!input.trim() || original || busy || frozen}
+          onClick={() => void parse()}
+        >
+          {busy ? "Проверка…" : "Проверить"}
+        </button>
+      </div>
     ) : undefined;
   return (
-    <Modal
-      title="Import materials"
-      subtitle={folder.title}
-      wide
-      onClose={() => void close()}
-      footer={footer}
-    >
-      <div className="quick-import">
-        <nav className="qi-steps" aria-label="Import steps">
-          {(["input", "review", "result"] as const).map((s, i) => (
+    <>
+      <Modal
+        fidelity
+        windTitle
+        title="Импорт материалов"
+        wide
+        onClose={() => void close()}
+        footer={footer}
+      >
+        <div className="quick-import atlas-import-fidelity">
+          <p className="destination">
+            Папка назначения: <strong>{folder.title}</strong>
+          </p>
+          <ol className="steps qi-steps" aria-label="Import steps">
+            {(["input", "review", "result"] as const).map((s, i) => (
+              <li key={s} className={step === s ? "current" : ""}>
+                <button
+                  aria-label={`${i + 1} ${s[0].toUpperCase() + s.slice(1)}`}
+                  aria-current={step === s ? "step" : undefined}
+                  disabled={
+                    loading ||
+                    !!restore ||
+                    (s === "result"
+                      ? !result
+                      : !!result ||
+                        (s === "review" && !draft) ||
+                        frozen ||
+                        busy)
+                  }
+                  onClick={() => {
+                    if (s === "input") showInput();
+                    else setStep(s);
+                  }}
+                >
+                  <span>{i + 1}</span>
+                  <SoftWindText>
+                    {["Ввод", "Проверка", "Результат"][i]}
+                  </SoftWindText>
+                </button>
+              </li>
+            ))}
+          </ol>
+          {!footer && !loading && !restore && !result && (input || draft) && (
             <button
               className="button"
-              key={s}
-              aria-current={step === s ? "step" : undefined}
-              disabled={
-                loading ||
-                !!restore ||
-                (s === "result"
-                  ? !result
-                  : !!result || (s === "review" && !draft) || frozen || busy)
-              }
+              disabled={clearing}
               onClick={() => {
-                if (s === "input") showInput();
-                else setStep(s);
+                setRestartError("");
+                setConfirmRestart(true);
               }}
             >
-              {i + 1} {s[0].toUpperCase() + s.slice(1)}
+              Start again
             </button>
-          ))}
-        </nav>
-        {error && <ErrorBox error={error} />}{" "}
-        {storageError && <p role="alert">{storageError}</p>}
-        {loading ? (
-          <p role="status">Loading local draft…</p>
-        ) : restore ? (
-          <section aria-label="Restore draft">
-            <h3>There is an unfinished import</h3>
-            <p>
-              {restore.draft?.pending
-                ? "Its result is unconfirmed. Continue to recover the saved operation safely."
-                : "Continue where you left off, or start again."}
-            </p>
+          )}
+          {error && <ErrorBox error={error} />}{" "}
+          {storageError && <p role="alert">{storageError}</p>}
+          {loading ? (
+            <p role="status">Loading local draft…</p>
+          ) : restore ? (
+            <section aria-label="Restore draft">
+              <h3>There is an unfinished import</h3>
+              <p>
+                {restore.draft?.pending
+                  ? "Its result is unconfirmed. Continue to recover the saved operation safely."
+                  : "Continue where you left off, or start again."}
+              </p>
+              <div className="button-row">
+                <button
+                  className="button primary"
+                  onClick={() => {
+                    setInput(savedInput(restore));
+                    setKind(restore.kind ?? restore.draft?.kind ?? "text");
+                    setCurrent(
+                      restore.draft ? revalidate(restore.draft, folder) : null,
+                    );
+                    setStep(restore.draft ? "review" : "input");
+                    setRestore(null);
+                  }}
+                >
+                  Restore draft
+                </button>
+                <button
+                  className="button"
+                  disabled={clearing}
+                  onClick={() => {
+                    setRestartError("");
+                    setConfirmRestart(true);
+                  }}
+                >
+                  Start again
+                </button>
+              </div>
+            </section>
+          ) : (
+            <>
+              {step === "input" && (
+                <InputStep
+                  input={original ? (draft?.source ?? input) : input}
+                  kind={original ? (draft?.kind ?? kind) : kind}
+                  busy={busy || frozen}
+                  hasDraft={!!draft}
+                  changed={
+                    !!draft && (input !== draft.source || kind !== draft.kind)
+                  }
+                  original={original}
+                  template={folder.template_key}
+                  textRef={textRef}
+                  onInput={(s) => {
+                    setInput(s);
+                    setSaved(false);
+                  }}
+                  onKind={setKind}
+                  onUpload={(f) => void upload(f)}
+                  onReview={() => setStep("review")}
+                  onEdited={() => setOriginal(false)}
+                />
+              )}
+              {draft && !result && (
+                <div hidden={step !== "review"}>
+                  <ReviewStep
+                    key={draft.draftId}
+                    draft={draft}
+                    folder={folder}
+                    diagnostics={diagnostics}
+                    frozen={frozen}
+                    change={change}
+                    source={source}
+                    onInput={showInput}
+                    undo={() => historyAction()}
+                    redo={() => historyAction(true)}
+                    canUndo={!!history.past.length}
+                    canRedo={!!history.future.length}
+                    endGroup={endGroup}
+                  />
+                </div>
+              )}
+              {step === "result" && result && (
+                <section aria-label="Import result" className="qi-result">
+                  <h3>Import complete</h3>
+                  <p>
+                    {result.created
+                      ? `${result.created} cards added`
+                      : "No new materials — matching cards are already in the folder."}
+                  </p>
+                  {result.skipped > 0 && (
+                    <p>{result.skipped} duplicates skipped</p>
+                  )}
+                  {result.failed > 0 && (
+                    <p>{result.failed} materials could not be added</p>
+                  )}
+                  <p className="muted">
+                    The folder and library have been refreshed.
+                  </p>
+                </section>
+              )}
+            </>
+          )}
+        </div>
+      </Modal>
+      {confirmRestart && (
+        <Modal
+          fidelity
+          title="Start a new import?"
+          onClose={() => {
+            if (!restarting.current) setConfirmRestart(false);
+          }}
+        >
+          <div className="qi-restart-confirm">
+            {restore?.draft?.pending || draft?.pending ? (
+              <>
+                <p>
+                  The previous import may already have been saved on the server.
+                  Deleting this draft does not cancel that operation or remove
+                  materials already created.
+                </p>
+                <p>Importing the same materials again may create duplicates.</p>
+              </>
+            ) : (
+              <p>
+                Delete the saved draft and start a new import? Unsaved edits
+                will be lost.
+              </p>
+            )}
+            {restartError && <p role="alert">{restartError}</p>}
+            {clearing && <p role="status">Deleting local draft…</p>}
             <div className="button-row">
               <button
-                className="button primary"
-                onClick={() => {
-                  setInput(savedInput(restore));
-                  setKind(restore.kind ?? restore.draft?.kind ?? "text");
-                  setCurrent(
-                    restore.draft ? revalidate(restore.draft, folder) : null,
-                  );
-                  setStep(restore.draft ? "review" : "input");
-                  setRestore(null);
-                }}
+                className="button"
+                disabled={clearing}
+                onClick={() => setConfirmRestart(false)}
               >
-                Restore draft
+                Cancel
               </button>
               <button
-                className="button"
-                disabled={!!restore.draft?.pending}
-                onClick={() =>
-                  void deleteDraft(key, savedRevision.current)
-                    .then(() => {
-                      savedRevision.current = null;
-                      setRestore(null);
-                    })
-                    .catch((e) => setStorageError(errorText(e)))
-                }
+                className="button primary"
+                disabled={clearing}
+                onClick={() => void restart()}
               >
-                Start again
+                {clearing ? "Deleting…" : "Delete draft and start again"}
               </button>
             </div>
-          </section>
-        ) : (
-          <>
-            {step === "input" && (
-              <InputStep
-                input={original ? (draft?.source ?? input) : input}
-                kind={original ? (draft?.kind ?? kind) : kind}
-                busy={busy || frozen}
-                hasDraft={!!draft}
-                changed={
-                  !!draft && (input !== draft.source || kind !== draft.kind)
-                }
-                original={original}
-                template={folder.template_key}
-                textRef={textRef}
-                onInput={(s) => {
-                  setInput(s);
-                  setSaved(false);
-                }}
-                onKind={setKind}
-                onUpload={(f) => void upload(f)}
-                onParse={() => void parse()}
-                onReview={() => setStep("review")}
-                onEdited={() => setOriginal(false)}
-              />
-            )}
-            {draft && !result && (
-              <div hidden={step !== "review"}>
-                <ReviewStep
-                  key={draft.draftId}
-                  draft={draft}
-                  folder={folder}
-                  diagnostics={diagnostics}
-                  frozen={frozen}
-                  change={change}
-                  source={source}
-                  onInput={showInput}
-                  undo={() => historyAction()}
-                  redo={() => historyAction(true)}
-                  canUndo={!!history.past.length}
-                  canRedo={!!history.future.length}
-                  endGroup={endGroup}
-                />
-              </div>
-            )}
-            {step === "result" && result && (
-              <section aria-label="Import result" className="qi-result">
-                <h3>Import complete</h3>
-                <p>
-                  {result.created
-                    ? `${result.created} cards added`
-                    : "No new materials — matching cards are already in the folder."}
-                </p>
-                {result.skipped > 0 && (
-                  <p>{result.skipped} duplicates skipped</p>
-                )}
-                {result.failed > 0 && (
-                  <p>{result.failed} materials could not be added</p>
-                )}
-                <p className="muted">
-                  The folder and library have been refreshed.
-                </p>
-                <button className="button primary" onClick={onClose}>
-                  Back to folder
-                </button>
-              </section>
-            )}
-          </>
-        )}
-      </div>
-    </Modal>
+          </div>
+        </Modal>
+      )}
+    </>
   );
 }

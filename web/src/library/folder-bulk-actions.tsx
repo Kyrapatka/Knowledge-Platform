@@ -5,16 +5,19 @@ import type { Folder } from "../types";
 import { ErrorBox, Modal } from "../ui";
 import { useLibrary } from "./context";
 import { colors, icons, type FolderAppearance } from "./preferences";
+import { Select } from "../atlas/Select";
 import { useLibraryPreferences } from "./preferences-context";
 type Action = "move" | "customize" | "delete";
 export function FolderBulkActions({
   selected,
   setSelected,
   shown,
+  atlas = false,
 }: {
   selected: string[];
   setSelected: (ids: string[]) => void;
   shown: Folder[];
+  atlas?: boolean;
 }) {
   const { data, launch, reload, notify } = useLibrary();
   const { preferences, dispatch } = useLibraryPreferences();
@@ -83,82 +86,141 @@ export function FolderBulkActions({
   };
   return (
     <>
-      <div className="bulk-selection-controls">
-        <button
-          className="text-button"
-          disabled={!shown.length}
-          onClick={() => setSelected(shown.map((f) => f.id))}
-        >
-          Select all {shown.length} shown
-        </button>
-        {!!ids.length && (
-          <button className="text-button" onClick={() => setSelected([])}>
-            Clear selection
+      {!atlas && (
+        <div className="bulk-selection-controls">
+          <button
+            className="text-button"
+            disabled={!shown.length}
+            onClick={() => setSelected(shown.map((f) => f.id))}
+          >
+            Select all {shown.length} shown
           </button>
-        )}
-      </div>
+          {!!ids.length && (
+            <button className="text-button" onClick={() => setSelected([])}>
+              Clear selection
+            </button>
+          )}
+        </div>
+      )}
       {!!ids.length && (
         <div
           className="bulk-toolbar"
           role="region"
           aria-label="Folder bulk actions"
         >
-          <strong>{ids.length} selected</strong>
-          <button className="button primary" onClick={() => launch(ids)}>
-            Train
-          </button>
-          <button className="button" onClick={() => open("move")}>
-            Move to section
-          </button>
-          <div className="bulk-desktop-actions">
-            <button
-              className="button"
-              disabled={!mockIds.length}
-              onClick={mock}
-            >
-              Start Mock
-            </button>
-            <button
-              className="button"
-              onClick={() => patch({ favorite: true })}
-            >
-              Favorite
-            </button>
-            <button
-              className="button"
-              onClick={() => patch({ favorite: false })}
-            >
-              Unfavorite
-            </button>
-            <button className="button" onClick={() => open("customize")}>
-              Customize
-            </button>
-            <button
-              className="button danger-text"
-              onClick={() => open("delete")}
-            >
-              Delete
-            </button>
-          </div>
-          <select
-            className="bulk-mobile-more"
-            aria-label="More folder actions"
-            value=""
-            onChange={(e) => choose(e.target.value)}
-          >
-            <option value="">More</option>
-            <option value="customize">Customize</option>
-            <option value="favorite">Favorite</option>
-            <option value="unfavorite">Unfavorite</option>
-            <option value="delete">Delete</option>
-            <option value="mock" disabled={!mockIds.length}>
-              Start Mock
-            </option>
-          </select>
+          <strong>
+            {atlas ? `Выбрано: ${ids.length}` : `${ids.length} selected`}
+          </strong>
+          {atlas ? (
+            <>
+              <button
+                className="button"
+                onClick={() => setSelected(shown.map((f) => f.id))}
+              >
+                Выбрать всё найденное
+              </button>
+              <button
+                className="button primary"
+                aria-label="Train"
+                onClick={() => launch(ids)}
+              >
+                Тренировка
+              </button>
+              <button
+                className="button"
+                aria-label="Move to section"
+                onClick={() => open("move")}
+              >
+                Переместить
+              </button>
+              <Select
+                aria-label="More folder actions"
+                value=""
+                onChange={(e) => choose(e.target.value)}
+              >
+                <option value="">Ещё</option>
+                <option value="mock" disabled={!mockIds.length}>
+                  Start Mock
+                </option>
+                <option value="favorite">В избранное</option>
+                <option value="unfavorite">Убрать из избранного</option>
+                <option value="customize">Оформление</option>
+              </Select>
+              <button
+                className="button danger"
+                aria-label="Delete"
+                onClick={() => open("delete")}
+              >
+                Удалить
+              </button>
+              <button
+                className="button"
+                aria-label="Снять выделение"
+                onClick={() => setSelected([])}
+              >
+                ×
+              </button>
+            </>
+          ) : (
+            <>
+              <button className="button primary" onClick={() => launch(ids)}>
+                Train
+              </button>
+              <button className="button" onClick={() => open("move")}>
+                Move to section
+              </button>
+              <div className="bulk-desktop-actions">
+                <button
+                  className="button"
+                  disabled={!mockIds.length}
+                  onClick={mock}
+                >
+                  Start Mock
+                </button>
+                <button
+                  className="button"
+                  onClick={() => patch({ favorite: true })}
+                >
+                  Favorite
+                </button>
+                <button
+                  className="button"
+                  onClick={() => patch({ favorite: false })}
+                >
+                  Unfavorite
+                </button>
+                <button className="button" onClick={() => open("customize")}>
+                  Customize
+                </button>
+                <button
+                  className="button danger-text"
+                  onClick={() => open("delete")}
+                >
+                  Delete
+                </button>
+              </div>
+              <select
+                className="bulk-mobile-more"
+                aria-label="More folder actions"
+                value=""
+                onChange={(e) => choose(e.target.value)}
+              >
+                <option value="">More</option>
+                <option value="customize">Customize</option>
+                <option value="favorite">Favorite</option>
+                <option value="unfavorite">Unfavorite</option>
+                <option value="delete">Delete</option>
+                <option value="mock" disabled={!mockIds.length}>
+                  Start Mock
+                </option>
+              </select>
+            </>
+          )}
         </div>
       )}
       {action && (
         <Modal
+          fidelity
           title={
             action === "move"
               ? "Move folders to section"
@@ -169,9 +231,37 @@ export function FolderBulkActions({
           onClose={() => {
             if (!busy) setAction(null);
           }}
+          footer={
+            <>
+              <button
+                type="button"
+                className="btn"
+                disabled={busy}
+                onClick={() => setAction(null)}
+              >
+                Cancel
+              </button>
+              <button
+                form="folder-bulk-form"
+                className={`btn ${action === "delete" ? "danger" : "primary"}`}
+                disabled={
+                  busy ||
+                  !ids.length ||
+                  (action === "customize" && !color && !icon)
+                }
+              >
+                {busy
+                  ? "Saving..."
+                  : action === "delete"
+                    ? "Confirm delete folders"
+                    : "Apply to selected"}
+              </button>
+            </>
+          }
         >
           <form
-            className="form-body"
+            id="folder-bulk-form"
+            className="fidelity-secondary-form"
             onSubmit={(e) => {
               e.preventDefault();
               if (action === "delete") void remove();
@@ -196,7 +286,7 @@ export function FolderBulkActions({
             ) : action === "move" ? (
               <label>
                 Section
-                <select
+                <Select
                   aria-label="Target section"
                   value={section}
                   onChange={(e) => setSection(e.target.value)}
@@ -207,13 +297,13 @@ export function FolderBulkActions({
                       {c.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
             ) : (
               <>
                 <label>
                   Color
-                  <select
+                  <Select
                     aria-label="Bulk folder color"
                     value={color}
                     onChange={(e) => setColor(e.target.value)}
@@ -224,11 +314,11 @@ export function FolderBulkActions({
                         {v}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
                 <label>
                   Icon
-                  <select
+                  <Select
                     aria-label="Bulk folder icon"
                     value={icon}
                     onChange={(e) => setIcon(e.target.value)}
@@ -239,34 +329,10 @@ export function FolderBulkActions({
                         {v}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
               </>
             )}
-            <div className="dialog-actions">
-              <button
-                type="button"
-                className="button"
-                disabled={busy}
-                onClick={() => setAction(null)}
-              >
-                Cancel
-              </button>
-              <button
-                className="button primary"
-                disabled={
-                  busy ||
-                  !ids.length ||
-                  (action === "customize" && !color && !icon)
-                }
-              >
-                {busy
-                  ? "Saving..."
-                  : action === "delete"
-                    ? "Confirm delete folders"
-                    : "Apply to selected"}
-              </button>
-            </div>
           </form>
         </Modal>
       )}

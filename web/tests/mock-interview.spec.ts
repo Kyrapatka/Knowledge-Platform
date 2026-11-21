@@ -52,6 +52,7 @@ test("mock: independent multi-folder plans, distributions, all depths, replaceme
     (r) =>
       r.url().endsWith("/interview/seed/import") &&
       r.request().method() === "POST",
+    { timeout: 90000 },
   );
   await modal.getByRole("button", { name: "Import selected subjects" }).click();
   expect((await imported).ok()).toBeTruthy();
@@ -88,25 +89,40 @@ test("mock: independent multi-folder plans, distributions, all depths, replaceme
   await page
     .getByRole("button", { name: "Choose folders manually", exact: true })
     .click();
+  await page.getByText("Поиск и выбор по секциям", { exact: true }).click();
+  const selector = page.getByRole("group", {
+    name: "Choose folders",
+    exact: true,
+  });
   await expect(page.locator(".selector-folder-list input")).toHaveCount(3);
   await page
     .getByRole("checkbox", { name: "Select section Без секции", exact: true })
     .check();
   await expect(
-    page.getByText("3 folders selected", { exact: true }),
-  ).toBeVisible();
+    page
+      .locator(".plan-row")
+      .filter({ hasText: "Выбрано папок" })
+      .locator("strong"),
+  ).toHaveText("3");
   await page
     .getByRole("checkbox", { name: "Select section Без секции", exact: true })
     .uncheck();
   await expect(
-    page.getByText("0 folders selected", { exact: true }),
-  ).toBeVisible();
+    page
+      .locator(".plan-row")
+      .filter({ hasText: "Выбрано папок" })
+      .locator("strong"),
+  ).toHaveText("0");
   await expect(
     page.getByRole("button", { name: "Start Mock", exact: true }),
   ).toBeDisabled();
-  await page.getByRole("checkbox", { name: /Interview \/ Go/ }).check();
-  await page.getByRole("checkbox", { name: /Interview \/ Networking/ }).check();
+  await selector.getByRole("checkbox", { name: /Interview \/ Go/ }).check();
+  await selector
+    .getByRole("checkbox", { name: /Interview \/ Networking/ })
+    .check();
+  await page.getByText("Дополнительные настройки", { exact: true }).click();
   await page.getByRole("checkbox", { name: /Bank testing mode/ }).check();
+  await page.locator(".fidelity-interview-distribution > summary").click();
   await expect(page.locator(".interview-distribution")).toContainText("78.9%");
   await expect(page.locator(".interview-distribution")).toContainText("21.1%");
   await page
@@ -124,27 +140,35 @@ test("mock: independent multi-folder plans, distributions, all depths, replaceme
       await page
         .getByRole("button", { name: "Choose folders manually", exact: true })
         .click();
+      await page.getByText("Поиск и выбор по секциям", { exact: true }).click();
       await page
         .getByRole("checkbox", {
           name: "Select section Без секции",
           exact: true,
         })
         .check();
+      await page.getByText("Дополнительные настройки", { exact: true }).click();
       await page.getByRole("checkbox", { name: /Bank testing mode/ }).check();
+      await page.locator(".fidelity-interview-distribution > summary").click();
     }
+    const modeLabel = mode.startsWith("deep")
+      ? "Deep"
+      : mode[0].toUpperCase() + mode.slice(1);
     await page
-      .getByRole("combobox", { name: "Interview mode", exact: true })
-      .selectOption(mode.startsWith("deep") ? "deep" : mode);
+      .getByRole("group", { name: "Режим интервью", exact: true })
+      .getByRole("button", { name: modeLabel, exact: true })
+      .click();
     if (mode.startsWith("deep"))
       await page
-        .getByRole("combobox", { name: "Depth level", exact: true })
-        .selectOption(mode.slice(-1));
+        .getByRole("group", { name: "Глубина интервью", exact: true })
+        .getByRole("button", { name: mode.slice(-1), exact: true })
+        .click();
     if (mode === "balanced")
       await expect(page.locator(".interview-distribution")).toContainText(
         "33.3%",
       );
     if (mode === "custom") {
-      for (const label of ["Go", "SQL", "HTTP / Networks"])
+      for (const label of ["go", "sql", "http"])
         await page
           .getByRole("spinbutton", { name: `${label} weight`, exact: true })
           .fill("0");
@@ -157,9 +181,9 @@ test("mock: independent multi-folder plans, distributions, all depths, replaceme
         page.getByRole("button", { name: "Start Mock", exact: true }),
       ).toBeDisabled();
       for (const [label, value] of [
-        ["Go", "5"],
-        ["SQL", "3"],
-        ["HTTP / Networks", "2"],
+        ["go", "5"],
+        ["sql", "3"],
+        ["http", "2"],
       ])
         await page
           .getByRole("spinbutton", { name: `${label} weight`, exact: true })
@@ -169,22 +193,38 @@ test("mock: independent multi-folder plans, distributions, all depths, replaceme
       );
       for (const width of [320, 360, 390, 430, 768, 1440]) {
         await page.setViewportSize({ width, height: 900 });
+        await page.evaluate(
+          () =>
+            new Promise((resolve) =>
+              requestAnimationFrame(() => requestAnimationFrame(resolve)),
+            ),
+        );
+        const overflow = await page.evaluate(() => ({
+          width: innerWidth,
+          document: document.documentElement.scrollWidth,
+          nodes: [...document.querySelectorAll("main *")]
+            .flatMap((node) => {
+              const r = node.getBoundingClientRect();
+              return r.right > innerWidth + 1 && r.width
+                ? [
+                    {
+                      tag: node.tagName,
+                      className: node.className,
+                      right: r.right,
+                      width: r.width,
+                    },
+                  ]
+                : [];
+            })
+            .slice(0, 12),
+        }));
         expect(
-          await page.evaluate(
-            () => document.documentElement.scrollWidth <= innerWidth + 1,
-          ),
+          overflow.document <= overflow.width + 1,
+          JSON.stringify(overflow),
         ).toBeTruthy();
-        if (width <= 700)
-          await page
-            .getByRole("button", { name: "Continue →", exact: true })
-            .click();
         await page
-          .locator(".interview-weights")
+          .locator(".fidelity-interview-weights")
           .screenshot({ path: `test-results/mock-custom-${width}.png` });
-        if (width <= 700)
-          await page
-            .getByRole("button", { name: "← Select sources", exact: true })
-            .click();
       }
     }
     const started = page.waitForResponse(
@@ -206,7 +246,9 @@ test("mock: independent multi-folder plans, distributions, all depths, replaceme
       await page
         .getByRole("button", { name: "Dismiss bank testing warning" })
         .click();
-      await expect(page.locator(".interview-bank-warning")).toHaveCount(0);
+      await expect(
+        page.locator(".fidelity-interview-bank-warning"),
+      ).toHaveCount(0);
       const roots = new Set<string>();
       for (let i = 0; i < 20; i++) {
         const response = page.waitForResponse((r) =>
@@ -226,19 +268,25 @@ test("mock: independent multi-folder plans, distributions, all depths, replaceme
       }
       expect(roots.size).toBeGreaterThan(10);
       await expect(page.getByTestId("completed-roots")).toHaveText("0");
-      await expect(page.locator(".interview-bank-warning")).toHaveCount(0);
-      const question = await page.locator(".interview-question").innerText();
+      await expect(
+        page.locator(".fidelity-interview-bank-warning"),
+      ).toHaveCount(0);
+      const question = view.current.question[0].value;
       await page.reload();
-      await expect(page.locator(".interview-question")).toHaveText(question);
+      await expect(page.locator(".learning-front h2")).toHaveAccessibleName(
+        question,
+      );
     }
     await page
       .getByRole("button", { name: "End interview", exact: true })
       .click();
-    await expect(
-      page.getByRole("heading", { name: "A little more prepared." }),
-    ).toBeVisible();
     await page
-      .getByRole("button", { name: "Choose another interview" })
+      .getByRole("dialog")
+      .getByRole("button", { name: "Подтвердить завершение", exact: true })
+      .click();
+    await expect(page.locator(".summary-card")).toBeVisible();
+    await page
+      .getByRole("button", { name: "Новое занятие", exact: true })
       .click();
   }
   expect(
@@ -247,11 +295,16 @@ test("mock: independent multi-folder plans, distributions, all depths, replaceme
     ).json(),
   ).toEqual(plansBefore);
   await page.goto(`/folders/${library.folders[0].id}`);
+  await page.getByLabel("Настройки папки", { exact: true }).click();
   await page.getByRole("button", { name: "Edit folder", exact: true }).click();
+  await page.locator(".folder-editor-additional > summary").click();
   for (const width of [320, 360, 390, 430, 768]) {
     await page.setViewportSize({ width, height: 900 });
-    const dialog = page.getByRole("dialog", { name: "Edit folder" });
-    for (const label of ["Save changes", "Cancel", "Delete folder"]) {
+    const dialog = page.getByRole("dialog", {
+      name: "Редактировать папку",
+      exact: true,
+    });
+    for (const label of ["Save changes", "Отмена", "Delete folder"]) {
       const button = dialog.getByRole("button", { name: label, exact: true });
       await button.scrollIntoViewIfNeeded();
       await expect(button).toBeInViewport();

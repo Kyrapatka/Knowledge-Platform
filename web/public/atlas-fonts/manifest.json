@@ -1,0 +1,44 @@
+[
+  {
+    "family": "Inter",
+    "subset": "cyrillic",
+    "url": "https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa0ZL7SUc.woff2",
+    "bytes": 18748,
+    "file": "inter-cyrillic.woff2"
+  },
+  {
+    "family": "Inter",
+    "subset": "latin",
+    "url": "https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7.woff2",
+    "bytes": 48256,
+    "file": "inter-latin.woff2"
+  },
+  {
+    "family": "Manrope",
+    "subset": "cyrillic",
+    "url": "https://fonts.gstatic.com/s/manrope/v23/xn7gYHE41ni1AdIRggOxSuXd.woff2",
+    "bytes": 14352,
+    "file": "manrope-cyrillic.woff2"
+  },
+  {
+    "family": "Manrope",
+    "subset": "latin",
+    "url": "https://fonts.gstatic.com/s/manrope/v23/xn7gYHE41ni1AdIRggexSg.woff2",
+    "bytes": 24532,
+    "file": "manrope-latin.woff2"
+  },
+  {
+    "family": "IBM Plex Sans",
+    "subset": "cyrillic",
+    "url": "https://fonts.gstatic.com/s/ibmplexsans/v23/zYXzKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1syxaKYbABA.woff2",
+    "bytes": 29512,
+    "file": "ibm-plex-sans-cyrillic.woff2"
+  },
+  {
+    "family": "IBM Plex Sans",
+    "subset": "latin",
+    "url": "https://fonts.gstatic.com/s/ibmplexsans/v23/zYXzKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1syxeKYY.woff2",
+    "bytes": 45712,
+    "file": "ibm-plex-sans-latin.woff2"
+  }
+]

@@ -1,0 +1,55 @@
+// QA-only overlay: uses the repository's existing isolated-schema fixture.
+// This file is not compiled into the application and changes no production code.
+package dashboard
+
+import (
+	"context"
+	"errors"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+)
+
+func TestAtlasFidelityStatisticsLeapTimezoneAnd366Days(t *testing.T) {
+	f := newFixture(t)
+	f.now = time.Date(2024, 3, 1, 0, 30, 0, 0, time.UTC)
+	material := f.material(t, "Leap-day evidence", `{}`)
+	plan := f.plan(t, "long_term", f.now.Add(-72*time.Hour))
+	session := uuid.New()
+	f.exec(t, `INSERT INTO training_sessions(id,plan_id,user_id,status,started_at,created_at) VALUES(?,?,?,'active',?,?)`, session, plan, f.user, f.now, f.now)
+	for index, created := range []time.Time{
+		time.Date(2024, 2, 28, 21, 30, 0, 0, time.UTC), // February29 in Moscow.
+		time.Date(2024, 2, 29, 21, 30, 0, 0, time.UTC), // March1 in Moscow.
+	} {
+		action := "correct"
+		if index == 1 {
+			action = "wrong"
+		}
+		f.exec(t, `INSERT INTO training_events(id,command_id,user_id,plan_id,session_id,material_id,presentation_id,action,kind,
+algorithm_key,algorithm_version,stage_before,stage_after,progress_version_before,progress_version_after,created_at)
+VALUES(?,?,?,?,?,?,?,?,'stage','interview_long_term',1,1,1,1,2,?)`,
+			uuid.New(), uuid.New(), f.user, plan, session, material, uuid.New(), action, created)
+	}
+	moscow, err := f.store.Statistics(context.Background(), f.user, 2, "Europe/Moscow")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(moscow.Daily) != 2 || moscow.Daily[0].Date != "2024-02-29" || moscow.Daily[1].Date != "2024-03-01" ||
+		moscow.Daily[0].Correct != 1 || moscow.Daily[1].Wrong != 1 || moscow.Totals.Answers != 2 || moscow.Totals.MaterialsReviewed != 1 {
+		t.Fatalf("leap-day Moscow aggregation: %+v", moscow)
+	}
+	utc, err := f.store.Statistics(context.Background(), f.user, 2, "UTC")
+	if err != nil || utc.Totals.Answers != 1 || utc.Totals.Wrong != 1 || utc.Daily[0].Date != "2024-02-29" {
+		t.Fatalf("UTC boundary: %+v, %v", utc, err)
+	}
+	year, err := f.store.Statistics(context.Background(), f.user, 366, "Europe/Moscow")
+	if err != nil || len(year.Daily) != 366 || year.Daily[0].Date != "2023-03-02" || year.Daily[365].Date != "2024-03-01" {
+		t.Fatalf("366-day inclusive window: days=%d, %v", len(year.Daily), err)
+	}
+	for _, days := range []int{0, 367} {
+		if _, err := f.store.Statistics(context.Background(), f.user, days, "Europe/Moscow"); !errors.Is(err, ErrInvalid) {
+			t.Fatalf("days=%d should be rejected, got %v", days, err)
+		}
+	}
+}

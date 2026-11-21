@@ -1,4 +1,8 @@
 import type { Folder } from "../types";
+import {
+  normalizeFolderAppearance,
+  type FolderAppearance as AtlasFolderAppearance,
+} from "../atlas/folder-appearance";
 
 export const colors = [
   "default",
@@ -34,6 +38,8 @@ export const sorts = [
   "due",
 ] as const;
 export type FolderAppearance = {
+  trainingCarousel?: "inherit" | "on" | "off";
+  atlasAppearance?: AtlasFolderAppearance;
   categoryId?: string | null;
   color?: (typeof colors)[number];
   icon?: (typeof icons)[number];
@@ -110,6 +116,12 @@ export function parsePreferences(raw: string | null): LibraryPreferences {
       for (const [id, p] of Object.entries(value.folders).slice(0, 5000)) {
         if (!validId(id) || !record(p)) continue;
         next.folders[id] = {
+          ...(p.trainingCarousel === "on" || p.trainingCarousel === "off"
+            ? { trainingCarousel: p.trainingCarousel }
+            : {}),
+          ...(record(p.atlasAppearance)
+            ? { atlasAppearance: normalizeFolderAppearance(p.atlasAppearance) }
+            : {}),
           categoryId:
             typeof p.categoryId === "string" && categoryIds.has(p.categoryId)
               ? p.categoryId
