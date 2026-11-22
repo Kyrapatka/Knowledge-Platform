@@ -480,7 +480,6 @@ test("bulk material Mock preserves exact IDs in Deep and never selects folder pr
 }) => {
   const f = await fixture(page);
   await page.goto("/folders/f0");
-  await page.getByRole("button", { name: "Выделение", exact: true }).click();
   await page
     .getByRole("checkbox", { name: "Select Question 0", exact: true })
     .check();
@@ -519,13 +518,14 @@ test("bulk copy metadata and delete keep using the batch endpoint", async ({
   const f = await fixture(page);
   await page.goto("/folders/f0");
   const select = async () => {
+    await expect(page.locator('[data-material-id="m0"]')).toBeVisible();
     if (
       !(await page
         .getByRole("checkbox", { name: "Select Question 0", exact: true })
         .isVisible())
     )
       await page
-        .getByRole("button", { name: "Выделение", exact: true })
+        .getByRole("button", { name: "Показать выделение", exact: true })
         .click();
     await page
       .getByRole("checkbox", { name: "Select Question 0", exact: true })

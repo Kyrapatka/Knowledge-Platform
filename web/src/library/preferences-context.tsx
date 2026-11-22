@@ -22,6 +22,7 @@ type PreferencesContextValue = {
   dispatch: (action: PreferenceAction) => void;
   prune: (folders: Folder[]) => void;
   markUsed: (ids: string[]) => void;
+  markTrained: (ids: string[]) => void;
   storageFailed: boolean;
   scrollPositions: { current: Record<string, number> };
 };
@@ -59,16 +60,22 @@ export function LibraryPreferencesProvider({
     (ids: string[]) => dispatch({ type: "used", ids, at: Date.now() }),
     [dispatch],
   );
+  const markTrained = useCallback(
+    (ids: string[]) => dispatch({ type: "trained", ids, at: Date.now() }),
+    [dispatch],
+  );
   const value = useMemo(
+    // Opening folders remains separate from successful training visits.
     () => ({
       preferences,
       dispatch,
       prune,
       markUsed,
+      markTrained,
       storageFailed,
       scrollPositions,
     }),
-    [preferences, dispatch, prune, markUsed, storageFailed],
+    [preferences, dispatch, prune, markUsed, markTrained, storageFailed],
   );
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }

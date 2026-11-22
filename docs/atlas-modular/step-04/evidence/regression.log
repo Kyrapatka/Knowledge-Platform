@@ -1,0 +1,23 @@
+
+Running 11 tests using 1 worker
+
+
+
+(node:12440) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[1/11] tests\atlas-fidelity-interactions.spec.ts:1334:1 › Atlas Home shows real daily counts and favorites, and creates the selected folder template
+[2/11] tests\atlas-fidelity-interactions.spec.ts:1412:1 › Atlas Statistics keeps real totals, period navigation, daily history and current folder directions
+[3/11] tests\atlas-step01.spec.ts:160:1 › opening searchable appearance dialog keeps keyboard closed and restores focus
+[4/11] tests\atlas-step01.spec.ts:268:1 › mobile service actions do not overlap icon or navigate, hold cancels on scroll
+[5/11] tests\atlas-step01.spec.ts:364:1 › Save, Cancel, reload and Home preserve the same appearance at mobile and desktop
+
+
+(node:10176) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[6/11] tests\atlas-step02.spec.ts:133:3 › material selection and toolbar 320
+[7/11] tests\atlas-step02.spec.ts:133:3 › material selection and toolbar 360
+[8/11] tests\atlas-step02.spec.ts:133:3 › material selection and toolbar 390
+[9/11] tests\atlas-step02.spec.ts:133:3 › material selection and toolbar 430
+[10/11] tests\atlas-step02.spec.ts:133:3 › material selection and toolbar 1280
+[11/11] tests\atlas-step03.spec.ts:209:3 › Focus layout and summary 390
+  11 passed (1.8m)

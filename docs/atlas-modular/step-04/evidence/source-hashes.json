@@ -1,0 +1,10 @@
+{
+  "web/src/atlas/home.tsx": "2b3251e72e7ac578c88c1e9b54debbe474a7c1ffa2d2623be2ba0a077c0244fa",
+  "web/src/atlas/library-adapter.css": "6211fc070aa0375307bcab055a979b8d283cb3a85cb110936f8e63df2d52c8c4",
+  "web/src/atlas/statistics-periods.tsx": "38b6036fd8a8e781179414e2ec200d70a594746fb717b1847cc5cc84f5160452",
+  "web/src/atlas/statistics-adapter.css": "7747c093208eaa628f31de4ca222d36b6277c2d87bc98b16b7e5cb09a8f07d57",
+  "web/src/library/preferences.ts": "26eab5d995857884f4d910987412eeb8d75a460109217febb9cbd2e11722f66e",
+  "web/src/library/preferences-context.tsx": "f4375aaf85779aa3658c76b9b321ed9576896de97a3639e5d862cc268a6fb854",
+  "web/src/training.tsx": "4227a26b23434f2e617463de7cf73363c12123ed961ee8e959dbd180e9f3a0f2",
+  "web/src/mock-setup.tsx": "ce8480c8e34a7492bcd215575ed20a8d1de67a2069a3822106caf8dc5f57cbc6"
+}

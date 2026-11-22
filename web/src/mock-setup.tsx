@@ -37,7 +37,7 @@ export function MockSetup({
   onStarted: (view: InterviewSession) => void;
   initialSources?: Source[];
 }) {
-  const { markUsed } = useLibraryPreferences();
+  const { markTrained } = useLibraryPreferences();
   const [presets, setPresets] = useState<MockPreset[]>([]);
   const [global, setGlobal] = useState(defaultGraphConfig);
   const [config, setConfig] = useState(defaultGraphConfig);
@@ -198,7 +198,7 @@ export function MockSetup({
         "/training/mock-interviews",
         command.current,
       );
-      markUsed(sources.map((s) => s.folder_id));
+      markTrained(sources.map((s) => s.folder_id));
       command.current = null;
       onStarted(view);
     } catch (e) {

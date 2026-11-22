@@ -17,6 +17,9 @@ test("keyboard-only folder, material, import and recall use the real API with na
   page,
 }, info) => {
   test.setTimeout(120000);
+  const interval = Number(process.env.ATLAS_QA_AUTH_INTERVAL_MS || 0);
+  if (interval > 0)
+    await new Promise((resolve) => setTimeout(resolve, interval));
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/");
@@ -43,7 +46,8 @@ test("keyboard-only folder, material, import and recall use the real API with na
   await tabTo(page, create);
   await page.keyboard.press("Enter");
   const dialog = page.getByRole("dialog");
-  await expect(dialog.getByLabel("Folder name")).toBeFocused();
+  await expect(dialog.locator("h2")).toBeFocused();
+  await tabTo(page, dialog.getByLabel("Folder name"));
   await page.keyboard.type("Keyboard collection");
   await tabTo(
     page,
@@ -61,12 +65,16 @@ test("keyboard-only folder, material, import and recall use the real API with na
     page.getByRole("link", { name: "Keyboard collection", exact: true }),
   );
   await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("button", { name: "Train folder", exact: true }),
+  ).toBeDisabled();
   await tabTo(
     page,
     page.getByRole("button", { name: "Add material", exact: true }),
   );
   await page.keyboard.press("Enter");
-  await expect(dialog.getByLabel("Foreign", { exact: true })).toBeFocused();
+  await expect(dialog.locator("h2")).toBeFocused();
+  await tabTo(page, dialog.getByLabel("Foreign", { exact: true }));
   await page.keyboard.type("evidence");
   await page.keyboard.press("Tab");
   await expect(dialog.getByLabel("Native", { exact: true })).toBeFocused();
@@ -80,7 +88,8 @@ test("keyboard-only folder, material, import and recall use the real API with na
   await expect(page.locator(".material-row-open")).toHaveCount(1);
   await tabTo(page, page.getByRole("button", { name: "Import", exact: true }));
   await page.keyboard.press("Enter");
-  await expect(page.getByLabel("Import source", { exact: true })).toBeFocused();
+  await expect(dialog.locator("h2")).toBeFocused();
+  await tabTo(page, page.getByLabel("Import source", { exact: true }));
   await page.keyboard.type("alpha — альфа\nbeta — бета");
   await tabTo(
     page,

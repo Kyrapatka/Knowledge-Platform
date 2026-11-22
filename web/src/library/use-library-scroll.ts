@@ -8,17 +8,26 @@ export function useLibraryScroll(ready: boolean) {
   const key = pathname + search;
   useLayoutEffect(() => {
     if (!ready) return;
-    window.scrollTo({
-      top:
-        type === "POP" || state?.restoreLibraryScroll
-          ? scrollPositions.current[key] || 0
-          : 0,
-      behavior: "instant",
-    });
+    if (type === "POP" || !state?.preserveLibraryScroll)
+      window.scrollTo({
+        top:
+          type === "POP" || state?.restoreLibraryScroll
+            ? scrollPositions.current[key] || 0
+            : 0,
+        behavior: "instant",
+      });
     const remember = () => {
       scrollPositions.current[key] = window.scrollY;
     };
+    remember();
     window.addEventListener("scroll", remember, { passive: true });
     return () => window.removeEventListener("scroll", remember);
-  }, [ready, key, type, state?.restoreLibraryScroll, scrollPositions]);
+  }, [
+    ready,
+    key,
+    type,
+    state?.restoreLibraryScroll,
+    state?.preserveLibraryScroll,
+    scrollPositions,
+  ]);
 }

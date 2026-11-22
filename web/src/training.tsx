@@ -72,7 +72,7 @@ export function TrainingSetup({
     update: updateDisplay,
     storageFailed,
   } = useAppearance();
-  const { markUsed } = useLibraryPreferences();
+  const { markTrained } = useLibraryPreferences();
   const starting = useRef(false);
   const { user } = useAuth();
   const { reload } = useLibrary();
@@ -148,7 +148,7 @@ export function TrainingSetup({
       const view = await post<CombinedView>("/training/combined", {
         sources: chosen,
       });
-      markUsed(chosen.map((source) => source.folder_id));
+      markTrained(chosen.map((source) => source.folder_id));
       const saved = {
         sources: chosen,
         session_ids: view.sessions.map((s) => s.session.id),
@@ -282,7 +282,7 @@ export function TrainingPage() {
   const [paused, setPaused] = useState(false);
   const [showSummary, setShowSummary] = useState(false);
   const [difficultyBusy, setDifficultyBusy] = useState(false);
-  const { markUsed } = useLibraryPreferences();
+  const { markTrained } = useLibraryPreferences();
   const visitRecorded = useRef(false);
   const { user } = useAuth();
   const {
@@ -372,7 +372,7 @@ export function TrainingPage() {
           });
       apply(next);
       if (!visitRecorded.current) {
-        markUsed(saved.sources.map((source) => source.folder_id));
+        markTrained(saved.sources.map((source) => source.folder_id));
         visitRecorded.current = true;
       }
       earlyCommand.current = null;
@@ -666,6 +666,15 @@ export function TrainingPage() {
                 <SoftWindText>Библиотека</SoftWindText>
               </Link>
             </h1>
+            {savedRef.current && card && !showSummary && (
+              <button
+                className="btn focus-finish"
+                onClick={finishView}
+                disabled={busy || uncertain || difficultyBusy || editBusy}
+              >
+                Завершить
+              </button>
+            )}
             {card && !showSummary && (
               <MaterialDifficulty
                 key={card.id}
@@ -719,15 +728,6 @@ export function TrainingPage() {
             <Settings size={17} />
             Настройки тренировки
           </button>
-          {savedRef.current && card && !showSummary && (
-            <button
-              className="btn"
-              onClick={finishView}
-              disabled={busy || uncertain || difficultyBusy || editBusy}
-            >
-              Завершить
-            </button>
-          )}
         </div>
       </header>
       <div className="focus-content" ref={questionContainer}>

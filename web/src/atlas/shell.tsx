@@ -272,7 +272,6 @@ export function AtlasShell({ children }: { children: ReactNode }) {
             <label>
               Найти папку
               <input
-                autoFocus
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}

@@ -335,9 +335,21 @@ for (const width of [320, 375, 390, 430, 768, 1440, 1920]) {
       expect(meta.y).toBeGreaterThanOrEqual(bounds.y + bounds.height);
       expect(wrong.y).toBeGreaterThanOrEqual(meta.y + meta.height);
       expect(wrong.x + wrong.width).toBeLessThan(correct.x);
-      await expect(
-        page.getByRole("button", { name: "Edit current material" }),
-      ).toBeEnabled();
+      if (width < 701) {
+        await page
+          .getByRole("button", {
+            name: "Действия текущего материала",
+            exact: true,
+          })
+          .click();
+        await expect(
+          page.getByRole("menu").getByRole("menuitem").first(),
+        ).toBeEnabled();
+        await page.keyboard.press("Escape");
+      } else
+        await expect(
+          page.getByRole("button", { name: "Edit current material" }),
+        ).toBeEnabled();
       if (i === 2 || i === 7) {
         await scroll.evaluate((el) => {
           el.scrollTop = 0;
@@ -383,7 +395,21 @@ for (const width of [320, 375, 390, 430, 768, 1440, 1920]) {
     await expect(
       page.getByRole("button", { name: "Correct", exact: true }),
     ).toBeEnabled();
-    await page.getByRole("button", { name: "Edit current material" }).click();
+    if (width < 701) {
+      await page
+        .getByRole("button", {
+          name: "Действия текущего материала",
+          exact: true,
+        })
+        .click();
+      await page
+        .getByRole("menuitem", {
+          name: "Редактировать текущий материал",
+          exact: true,
+        })
+        .click();
+    } else
+      await page.getByRole("button", { name: "Edit current material" }).click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await page
       .getByRole("dialog")

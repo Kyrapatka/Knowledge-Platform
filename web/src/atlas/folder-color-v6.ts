@@ -5,6 +5,7 @@ type FolderAppearance = {
   intensity?: number;
   brightness?: number;
   tint?: number;
+  style?: string;
 };
 export const folderHues: Record<string, number> = {
   ...accentHues,
@@ -55,12 +56,16 @@ export function folderVisual(
   muted: string,
   text = dark ? "#ecedef" : "#20252d",
 ) {
+  const onyx = a.style === "onyx";
+  const iconSurface = onyx ? "#0b0d10" : surface;
   if (a.color === "neutral" && !a.customColor)
     return {
-      color: muted,
+      color: onyx ? "#b4b9c2" : muted,
+      iconColor: onyx ? "#b4b9c2" : muted,
       tinted: surface,
-      iconBg: mix(surface, muted, 0.08),
-      border: mix(surface, muted, 0.6),
+      iconBg: mix(iconSurface, onyx ? "#b4b9c2" : muted, 0.08),
+      border: mix(iconSurface, onyx ? "#b4b9c2" : muted, 0.6),
+      gradient: `linear-gradient(130deg, ${surface}, ${mix(surface, muted, 0.12)}, ${surface})`,
     };
   const custom = validHex(a.customColor) ? hueOf(a.customColor) : null;
   const intensity = a.intensity ?? 100,
@@ -70,7 +75,7 @@ export function folderVisual(
       0.25,
       Math.min(
         0.94,
-        (dark ? 0.74 : 0.4) + ((a.brightness ?? 100) - 100) * 0.0015,
+        (dark || onyx ? 0.74 : 0.4) + ((a.brightness ?? 100) - 100) * 0.0015,
       ),
     ),
     C = custom
@@ -78,30 +83,46 @@ export function folderVisual(
       : 0.006 + (intensity / 200) * 0.25;
   let color =
     a.color === "neutral" && !a.customColor ? muted : oklch(L, C, hue);
-  let influence = (0.015 + (intensity / 200) * 0.28) * (tint / 50);
-  const tinted = mix(surface, color, Math.min(0.5, influence));
+  const vivid = color;
+  // Keep the original saturated pigment for skins and glow. Adjust only the
+  // foreground for legibility, otherwise bright icons would wash out the skin.
+  const readableSurface = (tone: string, amount: number) => {
+    while (
+      amount > 0.01 &&
+      [text, muted].some((fg) => contrast(fg, mix(surface, tone, amount)) < 4.5)
+    )
+      amount *= 0.94;
+    return mix(surface, tone, amount);
+  };
+  const strength = Math.min(
+    0.7,
+    ((0.08 + (intensity / 200) * 0.54) * tint) / 50,
+  );
+  const second = oklch(dark ? 0.64 : 0.48, C, hue + 38);
+  const surfaceTint = readableSurface(
+    vivid,
+    Math.min(0.65, ((0.06 + (intensity / 200) * 0.48) * tint) / 50),
+  );
+  const start = readableSurface(vivid, strength);
+  const end = readableSurface(second, strength * 0.72);
+  const iconBg = mix(iconSurface, vivid, dark || onyx ? 0.13 : 0.07);
+  const foregroundBackgrounds = onyx
+    ? [iconSurface, iconBg]
+    : [surfaceTint, start, end, elevated, iconBg];
   for (
     let i = 0;
-    i < 35 && [tinted, elevated].some((bg) => contrast(color, bg) < 4.5);
+    i < 100 && foregroundBackgrounds.some((bg) => contrast(color, bg) < 4.5);
     i++
   ) {
-    L += dark ? 0.006 : -0.006;
+    L = Math.max(0.02, Math.min(0.98, L + (dark || onyx ? 0.006 : -0.006)));
     color = oklch(L, C, hue);
   }
-  for (
-    let i = 0;
-    i < 40 &&
-    (contrast(color, mixedTint(surface, color, influence)) < 4.5 ||
-      contrast(text, mixedTint(surface, color, influence)) < 4.5);
-    i++
-  )
-    influence *= 0.94;
   return {
-    color,
-    tinted: mixedTint(surface, color, influence),
-    iconBg: mix(surface, color, dark ? 0.13 : 0.07),
-    border: mix(surface, color, 0.65),
+    color: vivid,
+    iconColor: color,
+    tinted: surfaceTint,
+    iconBg,
+    border: mix(surface, vivid, 0.85),
+    gradient: `linear-gradient(130deg, ${start}, ${end} 58%, ${surface})`,
   };
 }
-const mixedTint = (surface: string, color: string, influence: number) =>
-  mix(surface, color, Math.min(0.5, influence));

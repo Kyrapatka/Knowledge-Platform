@@ -45,6 +45,7 @@ export type FolderAppearance = {
   icon?: (typeof icons)[number];
   favorite?: boolean;
   lastUsedAt?: number;
+  lastTrainedAt?: number;
 };
 export type Category = {
   id: string;
@@ -129,6 +130,12 @@ export function parsePreferences(raw: string | null): LibraryPreferences {
           color: member(colors, p.color) ? p.color : "default",
           icon: member(icons, p.icon) ? p.icon : "default",
           favorite: p.favorite === true,
+          lastTrainedAt:
+            typeof p.lastTrainedAt === "number" &&
+            Number.isFinite(p.lastTrainedAt) &&
+            p.lastTrainedAt > 0
+              ? p.lastTrainedAt
+              : undefined,
           lastUsedAt:
             typeof p.lastUsedAt === "number" &&
             Number.isFinite(p.lastUsedAt) &&
@@ -208,6 +215,7 @@ export type PreferenceAction =
   | { type: "favorites-first"; enabled: boolean }
   | { type: "sort"; sort: LibraryPreferences["sort"] }
   | { type: "used"; ids: string[]; at: number }
+  | { type: "trained"; ids: string[]; at: number }
   | { type: "copied"; id: string; makeDefault: boolean }
   | { type: "clear-default" };
 export function updatePreferences(
@@ -258,6 +266,7 @@ export function updatePreferences(
     case "sort":
       return { ...p, sort: action.sort };
     case "used":
+    case "trained":
       return {
         ...p,
         folders: {
@@ -265,7 +274,13 @@ export function updatePreferences(
           ...Object.fromEntries(
             action.ids.map((id) => [
               id,
-              { ...p.folders[id], lastUsedAt: action.at },
+              {
+                ...p.folders[id],
+                lastUsedAt: action.at,
+                ...(action.type === "trained"
+                  ? { lastTrainedAt: action.at }
+                  : {}),
+              },
             ]),
           ),
         },

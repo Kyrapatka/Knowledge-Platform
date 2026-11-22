@@ -76,9 +76,11 @@ export function folderVisualStyle(
   return {
     "--folder-tone": v.color,
     "--folder-color": v.color,
-    "--folder-icon-color": appearance?.iconColor || v.color,
+    "--folder-icon-color": appearance?.iconColor || v.iconColor,
+    "--folder-mark-color": v.iconColor,
     "--folder-icon-bg": v.iconBg,
     "--folder-tinted": v.tinted,
+    "--folder-gradient": v.gradient,
     "--folder-border": v.border,
     "--folder-tint": `${Math.min(200, standard?.intensity ?? p.folderSaturation) / 10}%`,
     "--folder-icon-radius":

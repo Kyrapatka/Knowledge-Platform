@@ -23,7 +23,7 @@ function Expandable({
     return () => clearTimeout(timer);
   }, [open]);
   return (
-    <section className="training-answer-section">
+    <section className="training-answer-section" data-section-id={id}>
       <button
         type="button"
         className="detail-heading"

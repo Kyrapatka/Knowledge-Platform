@@ -86,6 +86,7 @@ export function Modal({
   footer,
   fidelity = false,
   windTitle = false,
+  returnFocus,
 }: {
   title: string;
   subtitle?: string;
@@ -96,6 +97,7 @@ export function Modal({
   footer?: ReactNode;
   fidelity?: boolean;
   windTitle?: boolean;
+  returnFocus?: HTMLElement | null;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const closing = useRef(false),
@@ -141,14 +143,12 @@ export function Modal({
   useEffect(() => {
     mounted.current = true;
     const dialog = ref.current!;
-    const previous = document.activeElement as HTMLElement | null;
+    const previous =
+      returnFocus || (document.activeElement as HTMLElement | null);
     dialog.showModal();
-    if (fidelity)
-      dialog
-        .querySelector<HTMLInputElement>(
-          "textarea,input:not([type=checkbox]):not([type=file])",
-        )
-        ?.focus();
+    // Native showModal focuses the first field too. Start on the heading so
+    // opening a searchable picker does not summon the mobile keyboard.
+    dialog.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
     animateContent(dialog, drawer ? "drawer" : "panel");
     const original = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -229,7 +229,9 @@ export function Modal({
     >
       <div className={fidelity ? "layer-head" : "dialog-header"}>
         <div>
-          <h2>{windTitle ? <SoftWindText>{title}</SoftWindText> : title}</h2>
+          <h2 tabIndex={-1}>
+            {windTitle ? <SoftWindText>{title}</SoftWindText> : title}
+          </h2>
           {subtitle && <p>{subtitle}</p>}
         </div>
         <button

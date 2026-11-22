@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { flushSync } from "react-dom";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowRight,
   Clock3,
@@ -47,6 +47,9 @@ export function AtlasHome() {
       undefined,
     );
   const actionsId = useId();
+  const recentId = useId();
+  const [recentOpen, setRecentOpen] = useState(false),
+    [allRecent, setAllRecent] = useState(false);
   const saved = readSavedTraining(`knowledge:training:${user.id}`);
   const interviewId = readStored<string>(`knowledge:interview:${user.id}`);
   // Saved IDs are navigation shortcuts, not proof of a current server status.
@@ -84,13 +87,12 @@ export function AtlasHome() {
     (folder) => preferences.folders[folder.id]?.favorite,
   );
   const recent = folders
-    .filter((folder) => preferences.folders[folder.id]?.lastUsedAt)
+    .filter((folder) => preferences.folders[folder.id]?.lastTrainedAt)
     .sort(
       (a, b) =>
-        (preferences.folders[b.id]?.lastUsedAt || 0) -
-        (preferences.folders[a.id]?.lastUsedAt || 0),
-    )
-    .slice(0, 3);
+        (preferences.folders[b.id]?.lastTrainedAt || 0) -
+        (preferences.folders[a.id]?.lastTrainedAt || 0),
+    );
   const shown = folders.filter(
     (folder) =>
       section === "all" ||
@@ -304,7 +306,7 @@ export function AtlasHome() {
         >
           <header>
             <h2>
-              <SoftWindText>Недавние папки</SoftWindText>
+              <SoftWindText>Недавние тренировки</SoftWindText>
             </h2>
             <button
               type="button"
@@ -318,7 +320,7 @@ export function AtlasHome() {
           </header>
           {recent.length ? (
             <div className={`hp-stack ${expanded ? "expanded" : ""}`}>
-              {recent.map((folder, i) => (
+              {recent.slice(0, 3).map((folder, i) => (
                 <button
                   type="button"
                   key={folder.id}
@@ -333,7 +335,7 @@ export function AtlasHome() {
                   <strong>{folder.title}</strong>
                   <small>
                     {new Date(
-                      preferences.folders[folder.id].lastUsedAt!,
+                      preferences.folders[folder.id].lastTrainedAt!,
                     ).toLocaleString("ru-RU", {
                       day: "numeric",
                       month: "short",
@@ -345,12 +347,9 @@ export function AtlasHome() {
               ))}
             </div>
           ) : (
-            <p>
-              Откройте папку или начните занятие — здесь появится быстрый
-              возврат.
-            </p>
+            <p>Пока нет недавних тренировок. Начните занятие в папке.</p>
           )}
-          <small className="muted">Недавние папки на этом устройстве</small>
+          <small className="muted">История тренировок на этом устройстве</small>
         </section>
         <section className="hp-favourites">
           <header>
@@ -375,11 +374,72 @@ export function AtlasHome() {
             <h2>
               <SoftWindText>Продолжайте исследовать</SoftWindText>
             </h2>
-            <button type="button" className="btn" onClick={() => navigate("/")}>
-              Вся библиотека
-              <ArrowRight size={16} />
-            </button>
+            <div className="hp-explore-actions">
+              <button
+                type="button"
+                className="btn"
+                onClick={() => navigate("/")}
+              >
+                Вся библиотека
+                <ArrowRight size={16} />
+              </button>
+              <button
+                type="button"
+                className="btn"
+                aria-expanded={recentOpen}
+                aria-controls={recentId}
+                onClick={() => setRecentOpen((v) => !v)}
+              >
+                Недавние
+              </button>
+            </div>
           </header>
+          {recentOpen && (
+            <div className="hp-recent-list" id={recentId}>
+              <h3>Последние тренировки</h3>
+              <small className="muted">
+                На этом устройстве · папки, в которых вы начали занятие
+              </small>
+              {recent.length ? (
+                <>
+                  <ol>
+                    {recent
+                      .slice(0, allRecent ? recent.length : 5)
+                      .map((folder) => (
+                        <li key={folder.id}>
+                          <Link to={`/folders/${folder.id}`}>
+                            <strong>{folder.title}</strong>
+                            <time
+                              dateTime={new Date(
+                                preferences.folders[folder.id].lastTrainedAt!,
+                              ).toISOString()}
+                            >
+                              {new Date(
+                                preferences.folders[folder.id].lastTrainedAt!,
+                              ).toLocaleString("ru-RU")}
+                            </time>
+                          </Link>
+                        </li>
+                      ))}
+                  </ol>
+                  {recent.length > 5 && (
+                    <button
+                      type="button"
+                      className="btn"
+                      aria-expanded={allRecent}
+                      onClick={() => setAllRecent((v) => !v)}
+                    >
+                      {allRecent
+                        ? "Свернуть список"
+                        : `Показать все (${recent.length})`}
+                    </button>
+                  )}
+                </>
+              ) : (
+                <p>Пока нет недавних тренировок</p>
+              )}
+            </div>
+          )}
           <div
             ref={sectionHost}
             className="hp-section-filters motion-selection"
@@ -439,8 +499,8 @@ export function AtlasHome() {
           </button>
           {recent.length > 0 && (
             <>
-              <h3>Недавно открывали</h3>
-              {recent.map((folder) => (
+              <h3>Недавно тренировались</h3>
+              {recent.slice(0, 3).map((folder) => (
                 <button
                   type="button"
                   className="btn"

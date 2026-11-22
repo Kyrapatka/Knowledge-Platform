@@ -1,0 +1,11 @@
+
+Running 3 tests using 1 worker
+
+
+
+(node:13180) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[1/3] tests\atlas-fidelity-interactions.spec.ts:180:1 › real folder workspace retains identity, server progress, preview and material save
+[2/3] tests\atlas-fidelity-interactions.spec.ts:313:1 › donor material drawer preserves every active schema and metadata field across all templates
+[3/3] tests\atlas-fidelity-interactions.spec.ts:1588:1 › training drawer presets persist locally and start the real server with their configured parameters
+  3 passed (59.4s)

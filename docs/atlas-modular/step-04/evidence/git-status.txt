@@ -1,0 +1,38 @@
+ M .gitignore
+ M web/src/atlas/FolderAppearance.tsx
+ M web/src/atlas/TrainingAnswerSections.tsx
+ M web/src/atlas/focus-adapter.css
+ M web/src/atlas/focus-experience.tsx
+ M web/src/atlas/focus-summary.tsx
+ M web/src/atlas/folder-card-preview.tsx
+ M web/src/atlas/folder-color-v6.ts
+ M web/src/atlas/folder-style.ts
+ M web/src/atlas/gooey-layout.ts
+ M web/src/atlas/home.tsx
+ M web/src/atlas/library-adapter.css
+ M web/src/atlas/library-donor.css
+ M web/src/atlas/material-workspace.tsx
+ M web/src/atlas/shell.tsx
+ M web/src/atlas/statistics-adapter.css
+ M web/src/atlas/statistics-periods.tsx
+ M web/src/atlas/workspace-adapter.css
+ M web/src/features/quick-import/components/input-step.tsx
+ M web/src/library/customize-dialog.tsx
+ M web/src/library/folder-card.tsx
+ M web/src/library/folder-page.tsx
+ M web/src/library/library-page.tsx
+ M web/src/library/preferences-context.tsx
+ M web/src/library/preferences.ts
+ M web/src/library/use-library-scroll.ts
+ M web/src/mock-setup.tsx
+ M web/src/training.tsx
+ M web/src/ui.tsx
+ M web/tests/atlas-fidelity-interactions.spec.ts
+ M web/tests/atlas-keyboard-flow.spec.ts
+ M web/tests/mobile-collection-recall.spec.ts
+ M web/tests/mock-presets.spec.ts
+?? docs/atlas-modular/
+?? web/tests/atlas-step01.spec.ts
+?? web/tests/atlas-step02.spec.ts
+?? web/tests/atlas-step03.spec.ts
+?? web/tests/atlas-step04.spec.ts

@@ -60,6 +60,7 @@ export function FocusExperience({
     revealed: shown,
   });
   const sectionMemory = useRef(new Map<string, string[]>()),
+    closedMemory = useRef(new Map<string, string[]>()),
     scrollMemory = useRef(new Map<string, number>());
   const [history, setHistory] = useState<Snapshot[]>([]),
     [browsing, setBrowsing] = useState<number | null>(null);
@@ -87,7 +88,11 @@ export function FocusExperience({
   }, [card.id, shown]);
   useEffect(() => {
     const retained = new Set([card.id, ...history.map((h) => h.card.id)]);
-    for (const memory of [sectionMemory.current, scrollMemory.current])
+    for (const memory of [
+      sectionMemory.current,
+      scrollMemory.current,
+      closedMemory.current,
+    ])
       for (const id of memory.keys()) if (!retained.has(id)) memory.delete(id);
   }, [history]);
   useLayoutEffect(() => {
@@ -99,14 +104,42 @@ export function FocusExperience({
       scroll.current.scrollTop = scrollMemory.current.get(displayedId) || 0;
     const measure = () => {
       setHeight(node.offsetHeight);
-      const top = viewport.current?.getBoundingClientRect().top || 0;
+      // Keep card height stable when the outer page scrolls to a long answer.
+      // Viewport-relative top alone would grow the card behind sticky ratings.
+      const top =
+        (viewport.current?.getBoundingClientRect().top || 0) + window.scrollY;
+      const page = viewport.current?.closest<HTMLElement>(".focus-page");
+      const controls = page
+        ? [...page.children]
+            .filter((n) => n !== viewport.current?.parentElement)
+            .reduce((sum, n) => sum + (n as HTMLElement).offsetHeight, 0)
+        : 150;
+      const nav =
+        viewport.current?.parentElement?.querySelector<HTMLElement>(
+          ".training-nav",
+        )?.offsetHeight || 0;
+      const meta =
+        centre.current?.querySelector<HTMLElement>(".training-card-meta")
+          ?.offsetHeight || 0;
       viewport.current?.style.setProperty(
         "--training-scroll-room",
-        Math.max(190, innerHeight - Math.max(0, top) - 230) + "px",
+        Math.max(
+          180,
+          (window.visualViewport?.height || innerHeight) -
+            Math.max(0, top) -
+            controls -
+            nav -
+            meta -
+            32,
+        ) + "px",
       );
     };
     const observer = new ResizeObserver(measure);
     observer.observe(node);
+    const header = viewport.current
+      ?.closest(".atlas-focus-fidelity")
+      ?.querySelector(":scope > .page-header");
+    if (header) observer.observe(header);
     measure();
     window.addEventListener("resize", measure);
     return () => {
@@ -230,6 +263,12 @@ export function FocusExperience({
                     initialOpen={
                       sectionMemory.current.get(snapshot.card.id) || []
                     }
+                    initialClosed={
+                      closedMemory.current.get(snapshot.card.id) || []
+                    }
+                    onClosedChange={(ids) =>
+                      closedMemory.current.set(snapshot.card.id, ids)
+                    }
                     onOpenChange={(open) =>
                       sectionMemory.current.set(snapshot.card.id, open)
                     }
@@ -338,6 +377,8 @@ function FocusLearningCard({
   busy,
   initialOpen,
   onOpenChange,
+  initialClosed,
+  onClosedChange,
 }: {
   card: Presentation;
   algorithm: string;
@@ -346,11 +387,17 @@ function FocusLearningCard({
   busy: boolean;
   initialOpen: string[];
   onOpenChange: (open: string[]) => void;
+  initialClosed: string[];
+  onClosedChange: (ids: string[]) => void;
 }) {
   const rotor = useRef<HTMLDivElement>(null),
     previous = useRef(shown),
     animation = useRef<Animation | null>(null);
   const [open, setOpen] = useState<string[]>(initialOpen);
+  const closed = useRef(new Set(initialClosed));
+  const visibleSince = useRef(new Map<string, number>());
+  const travel = useRef(0);
+  const lastReveal = useRef(0);
   const gesture = useRef({ since: 0, touchY: 0, bottom: false });
   const wheel = useRef({ time: 0, total: 0, fromBottom: false });
   useLayoutEffect(() => {
@@ -358,24 +405,43 @@ function FocusLearningCard({
     wheel.current = { time: 0, total: 0, fromBottom: false };
   }, [card.id, shown]);
   function expandFull(node: HTMLElement, delta: number, deliberate: boolean) {
-    if (
-      !shown ||
-      busy ||
-      !card.answer.some((field) => field.key === "answer" && field.value) ||
-      open.includes("full") ||
-      delta < 12 ||
-      performance.now() - gesture.current.since < 550
-    )
-      return;
-    if (
-      node.scrollHeight - node.clientHeight - node.scrollTop < 3 &&
-      deliberate
-    ) {
-      const next = [...open, "full"];
+    if (!shown || busy || delta <= 0) return;
+    travel.current += Math.min(delta, 80);
+    const bounds = node.getBoundingClientRect();
+    const headings = [...node.querySelectorAll<HTMLElement>(".detail-heading")];
+    for (const heading of headings) {
+      const id =
+        heading.closest<HTMLElement>("[data-section-id]")?.dataset.sectionId;
+      const r = heading.getBoundingClientRect();
+      if (!id || r.bottom <= bounds.top || r.top >= bounds.bottom) continue;
+      if (!visibleSince.current.has(id)) {
+        visibleSince.current.set(id, travel.current);
+        continue;
+      }
+      if (open.includes(id) || closed.current.has(id)) continue;
+      if (
+        travel.current - visibleSince.current.get(id)! < 64 ||
+        performance.now() - lastReveal.current < 350
+      )
+        return;
+      const next = [...open, id];
+      lastReveal.current = performance.now();
       setOpen(next);
       onOpenChange(next);
+      return;
     }
   }
+  useEffect(() => {
+    const node = rotor.current?.closest<HTMLElement>(".training-card-scroll");
+    const key = (e: KeyboardEvent) => {
+      if ((e.target as Element).closest("button,input,textarea,select,a"))
+        return;
+      if (e.key === "ArrowDown" || e.key === "PageDown")
+        expandFull(node!, e.key === "PageDown" ? 80 : 32, true);
+    };
+    node?.addEventListener("keydown", key);
+    return () => node?.removeEventListener("keydown", key);
+  }, [shown, busy, open]);
   useLayoutEffect(() => {
     const node = rotor.current;
     if (!node) return;
@@ -440,7 +506,7 @@ function FocusLearningCard({
     <Markdown key={field.key} value={field.value} field={field.key} />
   );
   const sections = fields
-    .filter((f) => f !== lead)
+    .filter((f) => f !== lead && f.value.trim())
     .map((f) => ({
       id:
         f.key === "answer" ? "full" : f.key === "code_example" ? "code" : f.key,
@@ -626,6 +692,10 @@ function FocusLearningCard({
           }
           open={open}
           onToggle={(id) => {
+            if (open.includes(id)) {
+              closed.current.add(id);
+              onClosedChange([...closed.current]);
+            }
             const next = open.includes(id)
               ? open.filter((s) => s !== id)
               : [...open, id];

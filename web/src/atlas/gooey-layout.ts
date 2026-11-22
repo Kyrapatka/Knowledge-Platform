@@ -20,14 +20,8 @@ export function cancelGooeyLayout() {
   cleanup?.();
   cleanup = undefined;
 }
-export function animateFolderLayout(
-  container: HTMLElement | null,
-  update: () => void,
-  commit: (fn: () => void) => void,
-) {
+export function captureFolderLayout(container: HTMLElement | null) {
   const material = !!container?.classList.contains("material-collection");
-  const duration = material ? 580 : 620;
-  const easing = "cubic-bezier(.3,.62,.22,1)";
   const nodes = container
     ? [
         ...container.querySelectorAll<HTMLElement>(
@@ -39,7 +33,7 @@ export function animateFolderLayout(
     : [];
   // Capture the actual in-flight position before cancelling: interruption has no jump to old endpoint.
   let cloneCount = 0;
-  const before = new Map(
+  return new Map(
     nodes.map((n) => {
       const rect = n.getBoundingClientRect();
       return [
@@ -54,6 +48,23 @@ export function animateFolderLayout(
       ] as const;
     }),
   );
+}
+export function animateFolderLayout(
+  container: HTMLElement | null,
+  update: () => void,
+  commit: (fn: () => void) => void,
+  before = captureFolderLayout(container),
+) {
+  const material = !!container?.classList.contains("material-collection");
+  const duration = material ? 580 : 320;
+  const easing = "cubic-bezier(.3,.62,.22,1)";
+  const nodes = container
+    ? [
+        ...container.querySelectorAll<HTMLElement>(
+          "[data-layout-id],[data-layout-card]",
+        ),
+      ]
+    : [];
   nodes.forEach((node) =>
     node.getAnimations().forEach((animation) => animation.cancel()),
   );
@@ -105,7 +116,10 @@ export function animateFolderLayout(
       width: item.rect.width + "px",
       height: item.rect.height + "px",
     });
-    document.body.append(ghost);
+    // Keep exiting folders inside their styling/stacking context. A clone on
+    // body loses scoped skins and service-row geometry, and covers live text.
+    if (!material) ghost.style.zIndex = "0";
+    (material ? document.body : container).append(ghost);
     ghostNodes.push(ghost);
     running.push(
       ghost.animate(

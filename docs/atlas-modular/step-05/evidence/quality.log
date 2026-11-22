@@ -1,0 +1,12 @@
+
+Running 4 tests using 1 worker
+
+
+
+(node:18764) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[1/4] tests\atlas-final-quality.spec.ts:25:1 › long real material remains readable on touch, in full answer and at 200 percent equivalent layout
+[2/4] tests\atlas-final-quality.spec.ts:156:1 › settings preview retries a real failed read and restores keyboard focus from a palette menu
+[3/4] tests\atlas-final-quality.spec.ts:207:1 › three hundred real folders remain searchable and responsive during view changes
+[4/4] tests\atlas-keyboard-flow.spec.ts:16:1 › keyboard-only folder, material, import and recall use the real API with named accessibility controls
+  4 passed (1.4m)

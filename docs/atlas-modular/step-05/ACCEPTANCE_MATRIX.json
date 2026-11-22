@@ -1,0 +1,948 @@
+[
+  {
+    "ac": "AC-01",
+    "requirement": "Переключение секции Все -> Base -> Education заметно и плавно перестраивает хотя бы общие папки; добавляемые/исчезающие имеют мягкий enter/exit; резкой телепортации нет.",
+    "owner": "LibraryPage / gooey-layout",
+    "tests": [
+      "TC-003",
+      "TC-018"
+    ],
+    "observed": "Общие карточки перемещаются, enter/exit видимы, порядок сохранён.",
+    "status": "PASS",
+    "evidence": "evidence/browser-results.json"
+  },
+  {
+    "ac": "AC-02",
+    "requirement": "Визуально работает **FLIP + умеренный Gooey**, а не только fade; текст/иконки/чекбоксы остаются четкими. Быстрая смена секций не оставляет фантомных карточек, потерянных кликов или неправильного порядка.",
+    "owner": "gooey-layout / scoped silhouettes",
+    "tests": [
+      "TC-003",
+      "TC-018",
+      "TC-093"
+    ],
+    "observed": "Быстрые прерывания удаляют ghosts; текст не получает blur.",
+    "status": "PASS",
+    "evidence": "evidence/browser-results.json"
+  },
+  {
+    "ac": "AC-03",
+    "requirement": "Переключение grid/list и сортировки не нарушает правильный список папок и не сбрасывает выбор секции; движение/появление соответствует существующей анимационной системе.",
+    "owner": "LibraryPage",
+    "tests": [
+      "TC-013",
+      "TC-074"
+    ],
+    "observed": "Секции/виды/сортировка сохраняют правильные IDs и порядок.",
+    "status": "PASS",
+    "evidence": "evidence/browser-results.json"
+  },
+  {
+    "ac": "AC-04",
+    "requirement": "Заголовок «Моя библиотека» целиком виден ниже верхнего header на 320/360/390px, при скролле не обрезается, нет наложения.",
+    "owner": "library-adapter / use-library-scroll",
+    "tests": [
+      "TC-005",
+      "TC-006",
+      "TC-007",
+      "TC-008",
+      "TC-009",
+      "TC-010",
+      "TC-011",
+      "TC-054",
+      "TC-056",
+      "TC-058",
+      "TC-060",
+      "TC-062",
+      "TC-064",
+      "TC-066"
+    ],
+    "observed": "Заголовок ниже header; переход из глубокой библиотеки открывает папку сверху.",
+    "status": "PASS",
+    "evidence": "evidence/browser-results.json"
+  },
+  {
+    "ac": "AC-05",
+    "requirement": "Пять стилей существуют. Tinted и Soft Gradient **заметно более насыщенные**; Outline имеет выразительную рамку, Minimal отличается от Tinted, Onyx сохраняет характер черной поверхности. Цвет на предпросмотре соответствует карточке в библиотеке.",
+    "owner": "FolderAppearance / folder-color-v6 / folder-style",
+    "tests": [
+      "TC-001",
+      "TC-016",
+      "TC-017"
+    ],
+    "observed": "Пять различимых стилей, preview совпадает; normal/secondary contrast≥4.5.",
+    "status": "PASS",
+    "evidence": "evidence/browser-results.json"
+  },
+  {
+    "ac": "AC-06",
+    "requirement": "Розовая/фиолетовая/синяя пользовательская папка на удержании и в избранном подсвечивается СВОИМ цветом, никогда маской стандартного зелёного. Эффект Lift + Glow заметен, управляем, без постоянного мутного overlay.",
+    "owner": "FolderCard / folderVisualStyle",
+    "tests": [
+      "TC-014",
+      "TC-036",
+      "TC-039",
+      "TC-040",
+      "TC-041",
+      "TC-042",
+      "TC-043",
+      "TC-044",
+      "TC-045"
+    ],
+    "observed": "Розовый/синий hold/focus имеют собственный цвет; обычный lift и reduced-motion работают.",
+    "status": "PASS",
+    "evidence": "evidence/browser-results.json"
+  },
+  {
+    "ac": "AC-07",
+    "requirement": "Изменить стиль, цвет (включая custom hex), градиент/иконку и существующие глобальные настройки темы/акцента/насыщенности, сохранить, закрыть, открыть снова и reload: идентичные данные и внешний вид. Отмена/закрытие несохраненного драфта возвращает старое оформление.",
+    "owner": "CustomizeDialog / provider / preferences",
+    "tests": [
+      "TC-012",
+      "TC-015"
+    ],
+    "observed": "Save/reload сохраняют HEX, icon, variant и global preferences; Cancel откатывает драфт.",
+    "status": "PASS",
+    "evidence": "evidence/browser-results.json"
+  },
+  {
+    "ac": "AC-08",
+    "requirement": "Один и тот же folder appearance fixture при 390px и 1280px имеет одинаковые variant/color/gradient/icon, не подменяется дефолтным цветом. Между разными браузерами реальную синхронизацию не объявлять PASS без проверенного account-backed источника.",
+    "owner": "folder-style / preferences",
+    "tests": [
+      "TC-012",
+      "TC-016",
+      "TC-017"
+    ],
+    "observed": "390/1280 одного клиента сохраняют одинаковые tokens. SYNC-01 DEFERRED, облако не заявлено.",
+    "status": "PASS",
+    "evidence": "evidence/browser-results.json"
+  },
+  {
+    "ac": "AC-09",
+    "requirement": "В карточке папки checkbox, bookmark, ⋯ и icon не пересекаются и имеют самостоятельные интерактивные области. Checkbox/bookmark/⋯ не открывают папку, основная часть открывает.",
+    "owner": "FolderCard / library-adapter",
+    "tests": [
+      "TC-004",
+      "TC-074"
+    ],
+    "observed": "Служебный ряд отделён от иконки; checkbox/bookmark/menu не открывают папку.",
+    "status": "PASS",
+    "evidence": "evidence/browser-results.json"
+  },
+  {
+    "ac": "AC-10",
+    "requirement": "Длинное название папки корректно переносится на мобильном, не залезает на иконку/кнопки, карточки сетки не накладываются друг на друга.",
+    "owner": "FolderCard / library-adapter",
+    "tests": [
+      "TC-005",
+      "TC-006",
+      "TC-007",
+      "TC-008",
+      "TC-009",
+      "TC-010",
+      "TC-011",
+      "TC-039",
+      "TC-040",
+      "TC-041",
+      "TC-042",
+      "TC-043",
+      "TC-044",
+      "TC-045"
+    ],
+    "observed": "Длинные имена переносятся; нет горизонтального overflow и пересечения controls.",
+    "status": "PASS",
+    "evidence": "evidence/browser-results.json"
+  },
+  {
+    "ac": "AC-11",
+    "requirement": "Модалка оформления полностью прокручивается, все варианты иконок и поле «Стандартная иконка» достижимы, footer не закрывает последний элемент и не плавает при клавиатуре.",
+    "owner": "FolderAppearance / Modal",
+    "tests": [
+      "TC-005",
+      "TC-006",
+      "TC-007",
+      "TC-008",
+      "TC-009",
+      "TC-010",
+      "TC-011",
+      "TC-019"
+    ],
+    "observed": "Последняя иконка и standard icon доступны над footer; keyboard-sized viewport проверен.",
+    "status": "PASS",
+    "evidence": "evidence/browser-results.json"
+  },
+  {
+    "ac": "AC-12",
+    "requirement": "Открытие редактора/встроенного поиска и аналогичных поисковых диалогов по всему Atlas НЕ ставит input focus, не вызывает клавиатуру; ручной тап делает focus, поиск работает; закрытие диалога возвращает фокус. Протестировать на touch mobile.",
+    "owner": "Modal / shell / InputStep",
+    "tests": [
+      "TC-002",
+      "TC-014",
+      "TC-097"
+    ],
+    "observed": "Открытие ставит focus на heading, ручной ввод работает; закрытие возвращает focus.",
+    "status": "PASS",
+    "evidence": "evidence/browser-results.json"
+  },
+  {
+    "ac": "AC-13",
+    "requirement": "Удержание не мешает обычному swipe/scroll, cancel/отпускание возвращает правильное состояние; на ПК hover/focus и press не залипают.",
+    "owner": "FolderCard / gooey-layout",
+    "tests": [
+      "TC-004",
+      "TC-014",
+      "TC-036"
+    ],
+    "observed": "Move/scroll/cancel/release снимают press; клики и вертикальный scroll не конфликтуют.",
+    "status": "PASS",
+    "evidence": "evidence/browser-results.json"
+  },
+  {
+    "ac": "AC-14",
+    "requirement": "«Тренировка» — явно насыщенная зелёная основная кнопка с читаемым текстом и корректным pressed state; клик открывает тренировку соответствующей папки, если запуск разрешен.",
+    "owner": "FolderPage / workspace-adapter",
+    "tests": [
+      "TC-020",
+      "TC-021",
+      "TC-022",
+      "TC-023",
+      "TC-024",
+      "TC-098",
+      "TC-099",
+      "TC-100",
+      "TC-101",
+      "TC-102",
+      "TC-103",
+      "TC-104"
+    ],
+    "observed": "CTA насыщенный #40d879; запускает текущую папку через прежний API.",
+    "status": "PASS",
+    "evidence": "evidence/browser-results.json"
+  },
+  {
+    "ac": "AC-15",
+    "requirement": "На первом открытии папки в списке и сетке чекбоксы уже видны у каждого доступного материала без дополнительных действий; не пустая зарезервированная колонка.",
+    "owner": "MaterialWorkspace",
+    "tests": [
+      "TC-020",
+      "TC-021",
+      "TC-022",
+      "TC-023",
+      "TC-024"
+    ],
+    "observed": "Checkboxes видимы при первом открытии в обоих видах.",
+    "status": "PASS",
+    "evidence": "evidence/browser-results.json"
+  },
+  {
+    "ac": "AC-16",
+    "requirement": "Первый клик по checkbox выделяет материал и включает массовые действия, не открывая материал. Повторный клик снимает выбор, пользователь видит актуальный count.",
+    "owner": "MaterialWorkspace / FolderPage",
+    "tests": [
+      "TC-020",
+      "TC-021",
+      "TC-022",
+      "TC-023",
+      "TC-024",
+      "TC-111"
+    ],
+    "observed": "Первая галочка показывает count/bulk, не открывает preview; IDs соответствуют выбору.",
+    "status": "PASS",
+    "evidence": "evidence/browser-results.json"
+  },
+  {
+    "ac": "AC-17",
+    "requirement": "Кнопка «Скрыть выделение» скрывает чекбоксы; выделения не остаются невидимыми. «Показать выделение» возвращает чекбоксы; ни один материал не удаляется/изменяется от самого toggling.",
+    "owner": "MaterialWorkspace",
+    "tests": [
+      "TC-020",
+      "TC-021",
+      "TC-022",
+      "TC-023",
+      "TC-024",
+      "TC-069"
+    ],
+    "observed": "Hide очищает временный выбор; Show возвращает пустые boxes, данные не меняет.",
+    "status": "PASS",
+    "evidence": "evidence/browser-results.json"
+  },
+  {
+    "ac": "AC-18",
+    "requirement": "Select-all выбирает ровно N материалов актуального фильтра/поиска; переключение списка/сетки, поиск, сортировка и снятие выбора не ломают работающие bulk actions.",
+    "owner": "FolderPage / material-bulk-actions",
+    "tests": [
+      "TC-020",
+      "TC-021",
+      "TC-022",
+      "TC-023",
+      "TC-024",
+      "TC-111",
+      "TC-112"
+    ],
+    "observed": "30 элементов страницы и7 после фильтра; batch copy/metadata/delete сохраняют выбранные IDs.",
+    "status": "PASS",
+    "evidence": "evidence/browser-results.json"
+  },
+  {
+    "ac": "AC-19",
+    "requirement": "Панель инструментов компактна и логична; нет огромной пустоты между профилем прогресса, view switch и первым материалом; все функции доступны на 320/390px, нет горизонтального scroll.",
+    "owner": "workspace-adapter",
+    "tests": [
+      "TC-020",
+      "TC-021",
+      "TC-022",
+      "TC-023",
+      "TC-024",
+      "TC-098",
+      "TC-099",
+      "TC-100",
+      "TC-101",
+      "TC-102",
+      "TC-103",
+      "TC-104"
+    ],
+    "observed": "Панель компактна; все controls доступны320–1440 без overflow.",
+    "status": "PASS",
+    "evidence": "evidence/browser-results.json"
+  },
+  {
+    "ac": "AC-20",
+    "requirement": "Прежние действия сортировки, темы, search, профиля прогресса, bookmark, материала и ⋯ работают без неожиданных side effects после переработки layout.",
+    "owner": "FolderPage / MaterialWorkspace",
+    "tests": [
+      "TC-020",
+      "TC-021",
+      "TC-022",
+      "TC-023",
+      "TC-024",
+      "TC-069",
+      "TC-112"
+    ],
+    "observed": "Search/sort/view/menu/edit работают. Неподдержанные bookmark/profile остаются явно disabled.",
+    "status": "PASS",
+    "evidence": "evidence/browser-results.json"
+  },
+  {
+    "ac": "AC-21",
+    "requirement": "При 390×844 карточка заметно больше исходной, занимает основную свободную вертикальную область, а не маленький прямоугольник с огромными пустотами; оценивание доступно у нижнего края.",
+    "owner": "FocusExperience / focus-adapter",
+    "tests": [
+      "TC-028"
+    ],
+    "observed": "Карточка390 больше исходных260px и занимает свободную высоту, оценивание в viewport.",
+    "status": "PASS",
+    "evidence": "evidence/browser-results.json"
+  },
+  {
+    "ac": "AC-22",
+    "requirement": "На 320×568 и 430×932 карточка использует доступный viewport, текст внутри скроллится до конца, footer не перекрывает его, нет лишнего горизонтального скролла/прыжков.",
+    "owner": "FocusExperience / focus-adapter",
+    "tests": [
+      "TC-026",
+      "TC-027",
+      "TC-028",
+      "TC-029",
+      "TC-030",
+      "TC-055",
+      "TC-057",
+      "TC-059",
+      "TC-061",
+      "TC-063",
+      "TC-065",
+      "TC-067"
+    ],
+    "observed": "Длинный ответ прокручивается внутри; край карточки не перекрыт ratings на коротких экранах.",
+    "status": "PASS",
+    "evidence": "evidence/browser-results.json"
+  },
+  {
+    "ac": "AC-23",
+    "requirement": "В верхнем блоке: возврат слева, «Завершить» справа; сложности видимы; настройки рядом со звуком; все остальные существующие действия доступны в явном виде или через корректное меню.",
+    "owner": "Training / focus-adapter",
+    "tests": [
+      "TC-026",
+      "TC-027",
+      "TC-028",
+      "TC-029",
+      "TC-030",
+      "TC-098",
+      "TC-099",
+      "TC-100",
+      "TC-101",
+      "TC-102",
+      "TC-103",
+      "TC-104"
+    ],
+    "observed": "Back слева, Finish справа, все3 сложности видимы, mute рядом с settings; Edit сохранён в menu.",
+    "status": "PASS",
+    "evidence": "evidence/browser-results.json"
+  },
+  {
+    "ac": "AC-24",
+    "requirement": "На tap mute меняется состояние и доступное имя, при наличии звука — воспроизведение; настройка не вызывает клавиатуру самовольно, `Завершить` не срабатывает от соседнего tap.",
+    "owner": "FocusExperience / audio settings",
+    "tests": [
+      "TC-026",
+      "TC-027",
+      "TC-028",
+      "TC-029",
+      "TC-030",
+      "TC-084"
+    ],
+    "observed": "Mute меняет label/state, настройки не оценивают и не открывают клавиатуру. Физическое прослушивание не заявлено.",
+    "status": "PASS",
+    "evidence": "evidence/browser-results.json"
+  },
+  {
+    "ac": "AC-25",
+    "requirement": "На question-side метка слева сверху, `Listen` справа сверху, слово выше центральной зоны, подсказка под ним без чрезмерных разрывов; Listen не увеличена без нужды и не мешает чтению.",
+    "owner": "FocusLearningCard / focus-adapter",
+    "tests": [
+      "TC-026",
+      "TC-027",
+      "TC-028",
+      "TC-029",
+      "TC-030",
+      "TC-098",
+      "TC-099",
+      "TC-100",
+      "TC-101",
+      "TC-102",
+      "TC-103",
+      "TC-104"
+    ],
+    "observed": "Question/type слева, Listen справа, слово выше; action не перекрывает текст.",
+    "status": "PASS",
+    "evidence": "evidence/browser-results.json"
+  },
+  {
+    "ac": "AC-26",
+    "requirement": "На answer-side перевод/SHORT ANSWER/примеры и прочие секции сохраняют читаемую сетку; переворот не искажает текст, не ломает высоту и scrolling.",
+    "owner": "FocusLearningCard / TrainingAnswerSections",
+    "tests": [
+      "TC-025",
+      "TC-055",
+      "TC-057",
+      "TC-059",
+      "TC-061",
+      "TC-063",
+      "TC-065",
+      "TC-067",
+      "TC-076"
+    ],
+    "observed": "Flip сохраняет сетку/форматирование и scroll; formula/English/interview реальные поля читаемы.",
+    "status": "PASS",
+    "evidence": "evidence/browser-results.json"
+  },
+  {
+    "ac": "AC-27",
+    "requirement": "Выбранная сложность ярко залита зеленым/оранжевым/красным в зависимости от варианта, невыбранные не становятся нечитаемыми. В UI одновременно один активный вариант, click работает без необоснованного session reset.",
+    "owner": "MaterialDifficulty / focus-adapter",
+    "tests": [
+      "TC-026",
+      "TC-027",
+      "TC-028",
+      "TC-029",
+      "TC-030",
+      "TC-075"
+    ],
+    "observed": "Один активный difficulty; Hard RGB255/98/110; PATCH сохраняет сторону и presentation.",
+    "status": "PASS",
+    "evidence": "evidence/browser-results.json"
+  },
+  {
+    "ac": "AC-28",
+    "requirement": "Две нижние кнопки одинаковой высоты/ясной иерархии, обе доступны с учетом mobile safe-area и при длинном ответе; feedback на press заметен, никакого перекрытия текста.",
+    "owner": "focus-adapter",
+    "tests": [
+      "TC-026",
+      "TC-027",
+      "TC-028",
+      "TC-029",
+      "TC-030",
+      "TC-098",
+      "TC-099",
+      "TC-100",
+      "TC-101",
+      "TC-102",
+      "TC-103",
+      "TC-104"
+    ],
+    "observed": "Ratings равной высоты, насыщенный positive, нижняя граница доступна, safe spacing сохранён.",
+    "status": "PASS",
+    "evidence": "evidence/browser-results.json"
+  },
+  {
+    "ac": "AC-29",
+    "requirement": "Undo расположено логично у панели оценки, доступно только в разрешенном состоянии и восстанавливает предыдущую оценку/карточку согласно существующему контракту; нет чужого сброса counters.",
+    "owner": "Training / server Undo",
+    "tests": [
+      "TC-077",
+      "TC-078",
+      "TC-079"
+    ],
+    "observed": "Undo восстанавливает оценку/карточку; реальные counters1→0; empty Undo disabled.",
+    "status": "PASS",
+    "evidence": "evidence/browser-results.json"
+  },
+  {
+    "ac": "AC-30",
+    "requirement": "Появление заголовка подраздела в card scroll зоне **само по себе** не вызывает открытие; дальнейший downward scroll запускает плавные Accordion + Reveal, как у нынешнего подробного ответа.",
+    "owner": "FocusLearningCard",
+    "tests": [
+      "TC-025"
+    ],
+    "observed": "Видимость заголовка сама не раскрывает секцию; дополнительный downward intent раскрывает.",
+    "status": "PASS",
+    "evidence": "evidence/browser-results.json"
+  },
+  {
+    "ac": "AC-31",
+    "requirement": "Последовательно открываются реальные существующие `Подробный ответ`/`Примеры`/`Источник` и прочие поддерживаемые секции. Они не раскрываются все сразу; пустые не дают мертвый accordion.",
+    "owner": "TrainingAnswerSections",
+    "tests": [
+      "TC-025",
+      "TC-080"
+    ],
+    "observed": "Существующие definition/example/sources раскрываются последовательно, пустые не создают кнопок.",
+    "status": "PASS",
+    "evidence": "evidence/browser-results.json"
+  },
+  {
+    "ac": "AC-32",
+    "requirement": "Ручное закрытие секции при текущем посещении подавляет следующее автооткрытие; scroll вверх не закрывает другие; при переключении карточки туда-обратно восстановление состояния работает как предусмотрено.",
+    "owner": "FocusLearningCard / history memories",
+    "tests": [
+      "TC-025",
+      "TC-055",
+      "TC-057",
+      "TC-059",
+      "TC-061",
+      "TC-063",
+      "TC-065",
+      "TC-067"
+    ],
+    "observed": "Manual close подавляет автооткрытие; история восстанавливает сторону/open/scroll без повторной оценки.",
+    "status": "PASS",
+    "evidence": "evidence/browser-results.json"
+  },
+  {
+    "ac": "AC-33",
+    "requirement": "Flip, prev/next, отсутствие оценки, оценка, соседние карточки/боковая карусель, возврат позиции scroll и раскрытий корректны; вертикальная прокрутка на mobile не превращается в случайное перелистывание.",
+    "owner": "FocusExperience / training",
+    "tests": [
+      "TC-025",
+      "TC-055",
+      "TC-057",
+      "TC-059",
+      "TC-061",
+      "TC-063",
+      "TC-065",
+      "TC-067",
+      "TC-077"
+    ],
+    "observed": "Next после answer оценивает один раз; history не оценивает, vertical touch не flip/next.",
+    "status": "PASS",
+    "evidence": "evidence/browser-results.json"
+  },
+  {
+    "ac": "AC-34",
+    "requirement": "Нет overlay/клиппинга между header/card/bottom actions; в консоли нет ошибок; на desktop Focus не превращается в уродливую растянутую гигантскую колонку.",
+    "owner": "FocusExperience / focus-adapter",
+    "tests": [
+      "TC-026",
+      "TC-027",
+      "TC-028",
+      "TC-029",
+      "TC-030",
+      "TC-098",
+      "TC-099",
+      "TC-100",
+      "TC-101",
+      "TC-102",
+      "TC-103",
+      "TC-104"
+    ],
+    "observed": "Нет layout overflow/pageerror; desktop карусель и соседи сохранены, footer не закрывает card.",
+    "status": "PASS",
+    "evidence": "evidence/browser-results.json"
+  },
+  {
+    "ac": "AC-35",
+    "requirement": "Три KPI равномерно выровнены; подписи не сталкиваются, числа корректны; нет случайных пустых десятков сантиметров между KPI и действиями.",
+    "owner": "FocusSummary",
+    "tests": [
+      "TC-078",
+      "TC-079",
+      "TC-098",
+      "TC-099",
+      "TC-100",
+      "TC-101",
+      "TC-102",
+      "TC-103",
+      "TC-104"
+    ],
+    "observed": "Три KPI выровнены, реальные1/0/1 и отмена соответствуют серверным ответам.",
+    "status": "PASS",
+    "evidence": "evidence/browser-results.json"
+  },
+  {
+    "ac": "AC-36",
+    "requirement": "Две первые кнопки в одном ряду, Undo отдельной широкой строкой, Continue/New одинаково ритмичны; длинные подписи не пересекаются, на узком экране адаптивно переходят в одну колонку.",
+    "owner": "FocusSummary / focus-adapter",
+    "tests": [
+      "TC-026",
+      "TC-027",
+      "TC-028",
+      "TC-029",
+      "TC-030",
+      "TC-098",
+      "TC-099",
+      "TC-100",
+      "TC-101",
+      "TC-102",
+      "TC-103",
+      "TC-104"
+    ],
+    "observed": "Действия компактны, Undo отдельным рядом; узкие экраны корректно переходят к одной колонке.",
+    "status": "PASS",
+    "evidence": "evidence/browser-results.json"
+  },
+  {
+    "ac": "AC-37",
+    "requirement": "Все пять действий ведут к правильному маршруту/обновлению состояния, disabled Undo не изображает рабочее; после отмены статистика итогов соответствует факту.",
+    "owner": "FocusSummary / Training",
+    "tests": [
+      "TC-026",
+      "TC-027",
+      "TC-028",
+      "TC-029",
+      "TC-030",
+      "TC-079"
+    ],
+    "observed": "Library/Results/New/Continue/Undo выполняют реальные действия; Continue не создаёт новую сессию.",
+    "status": "PASS",
+    "evidence": "evidence/browser-results.json"
+  },
+  {
+    "ac": "AC-38",
+    "requirement": "На главной рядом с `Вся библиотека` появился `Недавние`; это последнее посещение ТРЕНИРОВОК по папкам, а не последние открытия/создания. Секция и toggle не разрушают существующую библиотеку.",
+    "owner": "AtlasHome / markTrained",
+    "tests": [
+      "TC-031",
+      "TC-038"
+    ],
+    "observed": "Открытие не добавляет; успешное занятие добавляет в Недавние рядом с Library.",
+    "status": "PASS",
+    "evidence": "evidence/browser-results.json"
+  },
+  {
+    "ac": "AC-39",
+    "requirement": "Недавние корректно сортируются после нескольких занятий, сохраняют unique folders, поддерживают пустое состояние и навигацию к папке; удаленная папка не дает 404/пустой маршрут.",
+    "owner": "AtlasHome / preferences",
+    "tests": [
+      "TC-031",
+      "TC-034",
+      "TC-035"
+    ],
+    "observed": "0/1/5/10, fresh first, duplicate1, rename/delete/reload и переход в folder проверены.",
+    "status": "PASS",
+    "evidence": "evidence/browser-results.json"
+  },
+  {
+    "ac": "AC-40",
+    "requirement": "На избранных карточках правильные персональные цвета и состояния; длинное имя переносится, dashboard/текущая сессия/Сегодня не сломаны.",
+    "owner": "AtlasHome / shared FolderCard",
+    "tests": [
+      "TC-036",
+      "TC-039",
+      "TC-040",
+      "TC-041",
+      "TC-042",
+      "TC-043",
+      "TC-044",
+      "TC-045",
+      "TC-082"
+    ],
+    "observed": "Own-color favorites/long title, реальный Today и создание folder работают, dashboard сохранён.",
+    "status": "PASS",
+    "evidence": "evidence/browser-results.json"
+  },
+  {
+    "ac": "AC-41",
+    "requirement": "`Дни / Недели / Месяцы / 90 дней` расположены ближе к верхней части блока и доступны на мобильном, переключение реально меняет периодические данные и navigation index.",
+    "owner": "StatisticsPeriods",
+    "tests": [
+      "TC-039",
+      "TC-040",
+      "TC-041",
+      "TC-042",
+      "TC-043",
+      "TC-044",
+      "TC-045",
+      "TC-083"
+    ],
+    "observed": "Day4 vs week/month/90days12 в fixture, индексы14/8/6/3; все варианты доступны320.",
+    "status": "PASS",
+    "evidence": "evidence/browser-results.json"
+  },
+  {
+    "ac": "AC-42",
+    "requirement": "Постоянная шумная строка/предупреждение о часовом поясе убрана, при этом данные статистики/границы дней/часовой пояс продолжают вычисляться по реальной настройке/моку.",
+    "owner": "StatisticsPeriods / response timezone",
+    "tests": [
+      "TC-033",
+      "TC-083"
+    ],
+    "observed": "Шумной строки нет; server dates/прежний Moscow API сохранены, NewYork/Moscow границы проверены.",
+    "status": "PASS",
+    "evidence": "evidence/browser-results.json"
+  },
+  {
+    "ac": "AC-43",
+    "requirement": "На ПК у шкалы появляется ⓘ при hover/focus; **по нажатию** открывает текст о timezone/day boundaries, не автоматически на простом hover. Tooltip закрывается понятным способом.",
+    "owner": "StatisticsPeriods / native popover",
+    "tests": [
+      "TC-032",
+      "TC-039",
+      "TC-040",
+      "TC-041",
+      "TC-042",
+      "TC-043",
+      "TC-044",
+      "TC-045"
+    ],
+    "observed": "Hover/focus показывают icon, не popover; click/Enter открывает, Escape/outside закрывает.",
+    "status": "PASS",
+    "evidence": "evidence/browser-results.json"
+  },
+  {
+    "ac": "AC-44",
+    "requirement": "На touch/mobile ⓘ доступен без hover и открывает текст; клавиатурный фокус доступен, нет перекрытия экранного края.",
+    "owner": "StatisticsPeriods / statistics-adapter",
+    "tests": [
+      "TC-039",
+      "TC-040",
+      "TC-041",
+      "TC-042",
+      "TC-043",
+      "TC-044",
+      "TC-045",
+      "TC-047"
+    ],
+    "observed": "Icon видим без hover; tap открывает, bounds внутри320×568, Close работает.",
+    "status": "PASS",
+    "evidence": "evidence/browser-results.json"
+  },
+  {
+    "ac": "AC-45",
+    "requirement": "«Подробнее» располагается у нижней части карточки, **нет пустой гигантской зоны под ним**; при смене периода/слайда высота согласованна, содержимое не обрезано.",
+    "owner": "StatisticsPeriods / ResizeObserver",
+    "tests": [
+      "TC-039",
+      "TC-040",
+      "TC-041",
+      "TC-042",
+      "TC-043",
+      "TC-044",
+      "TC-045"
+    ],
+    "observed": "Footer gap19px при390, на остальных<40; active height по содержимому, details доступны.",
+    "status": "PASS",
+    "evidence": "evidence/browser-results.json"
+  },
+  {
+    "ac": "AC-46",
+    "requirement": "`Предыдущий / Следующий`, счетчик и точки карусели расположены непосредственно под карточкой, работают, не появляются вне viewport. «Подробнее» открывает правильный detail.",
+    "owner": "StatisticsPeriods",
+    "tests": [
+      "TC-039",
+      "TC-040",
+      "TC-041",
+      "TC-042",
+      "TC-043",
+      "TC-044",
+      "TC-045",
+      "TC-046",
+      "TC-083"
+    ],
+    "observed": "Prev/next/dots/keys/native swipe меняют индекс; bounds disabled, details реальные.",
+    "status": "PASS",
+    "evidence": "evidence/browser-results.json"
+  },
+  {
+    "ac": "AC-47",
+    "requirement": "В статистике корректные состояния нет данных/первый/последний период, locale/timezone, возврат на страницу; нет фиктивных данных без объяснения.",
+    "owner": "StatisticsPeriods",
+    "tests": [
+      "TC-033",
+      "TC-039",
+      "TC-040",
+      "TC-041",
+      "TC-042",
+      "TC-043",
+      "TC-044",
+      "TC-045",
+      "TC-046"
+    ],
+    "observed": "Нулевые периоды, current incomplete, locale/invalid timezone и Back/Reload→currentDays корректны.",
+    "status": "PASS",
+    "evidence": "evidence/browser-results.json"
+  },
+  {
+    "ac": "AC-48",
+    "requirement": "Изменения не сломали другие места, где используются общие FolderCard/Button/Dropdown/Dialog/Animation/Tooltip; представлены реальные тестовые доказательства и снимки экранов.",
+    "owner": "Shared consumers",
+    "tests": [
+      "TC-069",
+      "TC-074",
+      "TC-080",
+      "TC-097"
+    ],
+    "observed": "Соседние Dialog/selection/search/editor/interview/Focus реальные сценарии повторены без регрессий.",
+    "status": "PASS",
+    "evidence": "evidence/browser-results.json"
+  },
+  {
+    "ac": "AC-49",
+    "requirement": "На 320/360/390/430/768/1280/1440 ширинах: нет нежелательного горизонтального переполнения, обрезания кнопок и пересечения sticky header/footer с контентом на ВСЕХ затронутых экранах.",
+    "owner": "Shell / screen adapters",
+    "tests": [
+      "TC-005",
+      "TC-006",
+      "TC-007",
+      "TC-008",
+      "TC-009",
+      "TC-010",
+      "TC-011",
+      "TC-055",
+      "TC-057",
+      "TC-059",
+      "TC-061",
+      "TC-063",
+      "TC-065",
+      "TC-067",
+      "TC-098",
+      "TC-099",
+      "TC-100",
+      "TC-101",
+      "TC-102",
+      "TC-103",
+      "TC-104"
+    ],
+    "observed": "77 snapshots на7 размерах, overflow0; header/footer и нижние actions проверены.",
+    "status": "PASS",
+    "evidence": "evidence/browser-results.json"
+  },
+  {
+    "ac": "AC-50",
+    "requirement": "Keyboard path, focus visible, icon controls labeled, modal focus return, aria-expanded, 24px targets/spacing и контраст проверены в основных состояниях; критичные touch controls достаточно крупные.",
+    "owner": "Modal / controls / scoped MaterialDetails",
+    "tests": [
+      "TC-001",
+      "TC-097",
+      "TC-098",
+      "TC-099",
+      "TC-100",
+      "TC-101",
+      "TC-102",
+      "TC-103",
+      "TC-104",
+      "TC-115"
+    ],
+    "observed": "Все измеренные buttons≥24px, text actions40px; labels есть, keyboard/focus/contrast проверены.",
+    "status": "PASS",
+    "evidence": "evidence/browser-results.json"
+  },
+  {
+    "ac": "AC-51",
+    "requirement": "Беглые повторные переключения секций и раскрытия не вызывают stuck/ghost animations; с reduced-motion взаимодействия продолжают работать без интенсивного движения.",
+    "owner": "Motion primitives / consumers",
+    "tests": [
+      "TC-003",
+      "TC-018",
+      "TC-036",
+      "TC-093"
+    ],
+    "observed": "Прерывания не оставляют ghosts; reduced-motion отключает движение, сохраняет действия.",
+    "status": "PASS",
+    "evidence": "evidence/browser-results.json"
+  },
+  {
+    "ac": "AC-52",
+    "requirement": "Выбранное оформление не теряется при смене ширины, навигации и reload в пределах поддерживаемой mock/persistence модели; выбранные материалы и Focus history не сбрасываются произвольно.",
+    "owner": "Preferences / history / selections",
+    "tests": [
+      "TC-012",
+      "TC-020",
+      "TC-021",
+      "TC-022",
+      "TC-023",
+      "TC-024",
+      "TC-025",
+      "TC-074"
+    ],
+    "observed": "Local appearance/routes/reload/width сохраняются; selection в допустимом контексте и history стабильны.",
+    "status": "PASS",
+    "evidence": "evidence/browser-results.json"
+  },
+  {
+    "ac": "AC-53",
+    "requirement": "Базовый happy path `Главная -> Библиотека -> Папка -> Материалы -> Тренировка -> Итоги -> Статистика/Главная` и обратные переходы работают.",
+    "owner": "Routes / server integration",
+    "tests": [
+      "TC-098",
+      "TC-099",
+      "TC-100",
+      "TC-101",
+      "TC-102",
+      "TC-103",
+      "TC-104"
+    ],
+    "observed": "Home→Library→Folder→preview/details→Focus→Summary→Statistics→Back→Home пройден на7 размерах.",
+    "status": "PASS",
+    "evidence": "evidence/browser-results.json"
+  },
+  {
+    "ac": "AC-54",
+    "requirement": "Текущий стек/компоненты переиспользованы, нет новых неоправданных зависимостей, сломанных типов или глобальных CSS-утечек на соседние страницы.",
+    "owner": "Scoped CSS / existing components",
+    "tests": [
+      "TC-069",
+      "TC-071",
+      "TC-112"
+    ],
+    "observed": "Один source CSS diff этапа, прежние зависимости/API/auth/DB и shared contracts сохранены, tsc PASS.",
+    "status": "PASS",
+    "evidence": "evidence/browser-results.json"
+  },
+  {
+    "ac": "AC-55",
+    "requirement": "Проверены реальные typecheck/lint/tests/build и открыта свежая обслуживаемая версия; PASS имеет ссылку на лог/скриншот/обзор, а не только утверждение исполнителя.",
+    "owner": "Build / Playwright / served assets",
+    "tests": [
+      "TC-098",
+      "TC-099",
+      "TC-100",
+      "TC-101",
+      "TC-102",
+      "TC-103",
+      "TC-104"
+    ],
+    "observed": "npm check PASS,115 уникальных browser PASS,84 unit PASS, served JS/CSS SHA256 совпадают с dist.",
+    "status": "PASS",
+    "evidence": "evidence/browser-results.json"
+  },
+  {
+    "ac": "AC-56",
+    "requirement": "Отчет явно разграничивает: UI-only functional mock, local persistence, одинаковый визуал на device widths и **реальную server-backed межустройственную синхронизацию** (последняя может быть НЕ выполнена в UI-only и не должна маскироваться).",
+    "owner": "Production API vs local preferences",
+    "tests": [
+      "TC-012",
+      "TC-031"
+    ],
+    "observed": "Серверные учебные данные реальные; appearance/recent local, fixtures только тестовые; SYNC-01 отложен.",
+    "status": "PASS",
+    "evidence": "evidence/browser-results.json"
+  }
+]

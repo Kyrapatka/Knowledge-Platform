@@ -262,8 +262,9 @@ export function FolderPage() {
         </div>
         <div className="inline-actions">
           <button
-            className="btn primary"
+            className="btn primary folder-training-primary"
             aria-label={topic ? "Train topic" : "Train folder"}
+            disabled={!folder.material_count}
             onClick={() =>
               launch(
                 [folder.id],

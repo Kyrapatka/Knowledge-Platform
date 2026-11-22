@@ -12,9 +12,11 @@ import { useLibraryPreferences } from "./preferences-context";
 export function CustomizeDialog({
   folder,
   onClose,
+  returnFocus,
 }: {
   folder: Folder;
   onClose: () => void;
+  returnFocus?: HTMLElement | null;
 }) {
   const { preferences, dispatch } = useLibraryPreferences();
   const { preferences: visual } = useAppearance();
@@ -45,6 +47,7 @@ export function CustomizeDialog({
   const id = `appearance-${folder.id}`;
   return (
     <Modal
+      returnFocus={returnFocus}
       fidelity
       windTitle
       wide

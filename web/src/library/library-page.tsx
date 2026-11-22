@@ -1,7 +1,12 @@
 import { flushSync } from "react-dom";
 import { SoftWindText } from "../atlas/SoftWindText";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from "react-router-dom";
 import {
   Grid2X2,
   Grid3X3,
@@ -24,7 +29,11 @@ import { useAppearance } from "../atlas/provider";
 import { Select } from "../atlas/Select";
 import { SelectionIndicator } from "../atlas/selection-indicator";
 import { FolderPreview, FolderPreviewContext } from "../atlas/folder-preview";
-import { animateFolderLayout, cancelGooeyLayout } from "../atlas/gooey-layout";
+import {
+  animateFolderLayout,
+  cancelGooeyLayout,
+  captureFolderLayout,
+} from "../atlas/gooey-layout";
 import { FolderCard } from "./folder-card";
 import { FolderBulkActions } from "./folder-bulk-actions";
 import { CategoryDialog } from "./category-dialog";
@@ -53,6 +62,7 @@ export function LibraryPage({
   const { preferences, dispatch, storageFailed } = useLibraryPreferences();
   const { preferences: appearance, update } = useAppearance();
   const [params, setParams] = useSearchParams();
+  const { key: locationKey } = useLocation();
   const section = params.get("section") ?? initialSection;
   const sectionsView = params.get("view") === "sections";
   const [query, setQuery] = useState("");
@@ -74,6 +84,20 @@ export function LibraryPage({
     tabRef = useRef<HTMLDivElement>(null),
     sectionRef = useRef<HTMLDivElement>(null);
   const optionsHost = useRef<HTMLDivElement>(null);
+  const pendingLayout = useRef<ReturnType<typeof captureFolderLayout> | null>(
+    null,
+  );
+  useLayoutEffect(() => {
+    if (!pendingLayout.current) return;
+    const before = pendingLayout.current;
+    pendingLayout.current = null;
+    animateFolderLayout(
+      layout.current,
+      () => {},
+      (fn) => fn(),
+      before,
+    );
+  }, [section, locationKey]);
   useEffect(() => {
     if (!options) return;
     const pointer = (e: PointerEvent) => {
@@ -155,16 +179,25 @@ export function LibraryPage({
       flushSync,
     );
   }
+  function changeLibrary(update: () => void) {
+    animateFolderLayout(layout.current, update, flushSync);
+  }
   function toggle(id: string) {
     setSelected((ids) =>
       ids.includes(id) ? ids.filter((i) => i !== id) : [...ids, id],
     );
   }
   function chooseSection(id: string) {
+    if (id === section && !sectionsView && !pendingLayout.current) return;
+    pendingLayout.current = captureFolderLayout(layout.current);
     setSelected([]);
+    const options = {
+      preventScrollReset: true,
+      state: { preserveLibraryScroll: true },
+    };
     if (initialSection)
-      navigate(id ? `/?section=${encodeURIComponent(id)}` : "/");
-    else setParams(id ? { section: id } : {});
+      navigate(id ? `/?section=${encodeURIComponent(id)}` : "/", options);
+    else setParams(id ? { section: id } : {}, options);
   }
   if (loading) return <Spinner />;
   if (error && !data) return <ErrorBox error={error} retry={reload} />;
@@ -256,7 +289,9 @@ export function LibraryPage({
                     <Select
                       aria-label="Тип папок"
                       value={filter}
-                      onChange={(e) => setFilter(e.target.value)}
+                      onChange={(e) =>
+                        changeLibrary(() => setFilter(e.target.value))
+                      }
                     >
                       <option value="all">Все типы</option>
                       <option value="english_words">Слова</option>
@@ -309,10 +344,12 @@ export function LibraryPage({
             <button
               aria-pressed={tab === "my"}
               className={tab === "my" ? "selected" : ""}
-              onClick={() => {
-                setTab("my");
-                setSelected([]);
-              }}
+              onClick={() =>
+                changeLibrary(() => {
+                  setTab("my");
+                  setSelected([]);
+                })
+              }
             >
               Мои
             </button>
@@ -322,10 +359,12 @@ export function LibraryPage({
             <button
               aria-pressed={tab === "favorites"}
               className={tab === "favorites" ? "selected" : ""}
-              onClick={() => {
-                setTab("favorites");
-                setSelected([]);
-              }}
+              onClick={() =>
+                changeLibrary(() => {
+                  setTab("favorites");
+                  setSelected([]);
+                })
+              }
             >
               Избранное
             </button>
@@ -341,7 +380,9 @@ export function LibraryPage({
                   }
                   placeholder="Найти папку…"
                   value={query}
-                  onChange={(e) => setQuery(e.target.value)}
+                  onChange={(e) =>
+                    changeLibrary(() => setQuery(e.target.value))
+                  }
                 />
               </label>
             </div>
@@ -349,10 +390,15 @@ export function LibraryPage({
               aria-label="Sort folders"
               value={preferences.sort}
               onChange={(e) =>
-                dispatch({
-                  type: "sort",
-                  sort: e.target.value as LibraryPreferences["sort"],
-                })
+                animateFolderLayout(
+                  layout.current,
+                  () =>
+                    dispatch({
+                      type: "sort",
+                      sort: e.target.value as LibraryPreferences["sort"],
+                    }),
+                  flushSync,
+                )
               }
             >
               <option value="recent">По дате</option>

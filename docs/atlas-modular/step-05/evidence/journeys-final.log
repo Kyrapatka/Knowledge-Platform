@@ -1,0 +1,15 @@
+
+Running 7 tests using 1 worker
+
+
+
+(node:18320) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[1/7] tests\atlas-step05.spec.ts:38:3 › integrated real journey 320
+[2/7] tests\atlas-step05.spec.ts:38:3 › integrated real journey 360
+[3/7] tests\atlas-step05.spec.ts:38:3 › integrated real journey 390
+[4/7] tests\atlas-step05.spec.ts:38:3 › integrated real journey 430
+[5/7] tests\atlas-step05.spec.ts:38:3 › integrated real journey 768
+[6/7] tests\atlas-step05.spec.ts:38:3 › integrated real journey 1280
+[7/7] tests\atlas-step05.spec.ts:38:3 › integrated real journey 1440
+  7 passed (57.7s)

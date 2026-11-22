@@ -149,3 +149,273 @@
   background: var(--selected);
   border-color: var(--accent);
 }
+/* Stage 03: compact context, viewport-sized card and anchored assessment. */
+.atlas-shell .atlas-content:has(.atlas-focus-fidelity) {
+  padding: 16px 18px;
+}
+html .atlas-focus-fidelity > .page-header {
+  position: relative;
+  display: block;
+  margin-bottom: 12px;
+}
+html .atlas-focus-fidelity .training-heading-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+html
+  .atlas-focus-fidelity
+  .training-heading-controls
+  > .atlas-material-difficulty {
+  grid-column: 1/-1;
+}
+html .atlas-focus-fidelity .training-focus-title {
+  font-size: 24px;
+  padding-right: 0;
+  margin: 0;
+}
+html .atlas-focus-fidelity .breadcrumbs {
+  font-size: 11px;
+  margin-bottom: 6px;
+  overflow-wrap: anywhere;
+}
+html .atlas-focus-fidelity .page-header > .inline-actions {
+  gap: 6px;
+  margin-top: 8px;
+  justify-content: flex-start;
+}
+html .atlas-focus-fidelity .page-header .btn {
+  min-height: 36px;
+  padding: 7px 9px;
+  font-size: 12px;
+}
+html .atlas-focus-fidelity .page-header .focus-finish {
+  position: static;
+}
+html .atlas-focus-fidelity .difficulty {
+  margin: 8px 0 0;
+  gap: 6px;
+}
+html .atlas-focus-fidelity .difficulty button {
+  opacity: 1;
+  color: var(--level);
+  background: color-mix(in srgb, var(--level) 18%, var(--surface));
+  border: 1px solid var(--level);
+}
+html .atlas-focus-fidelity .difficulty button:nth-child(1) {
+  --level: #35d87c;
+}
+html .atlas-focus-fidelity .difficulty button:nth-child(2) {
+  --level: #ff9c38;
+}
+html .atlas-focus-fidelity .difficulty button:nth-child(3) {
+  --level: #ff626e;
+}
+html .atlas-focus-fidelity .difficulty button[aria-pressed="true"] {
+  color: #171b20;
+  background: var(--level);
+  box-shadow: 0 0 0 2px var(--level);
+}
+html .atlas-focus-fidelity .training-card-scroll {
+  height: var(--training-scroll-room);
+  max-height: none;
+  min-height: 0;
+}
+html .atlas-focus-fidelity .training-carousel-viewport {
+  min-height: 0;
+}
+html .atlas-focus-fidelity .learning-face {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-content: start;
+  align-items: start;
+  gap: 14px;
+  padding: 18px;
+  min-height: 230px;
+}
+html .atlas-focus-fidelity .learning-face > * {
+  grid-column: 1/-1;
+  margin: 0;
+}
+html .atlas-focus-fidelity .learning-face > .badge {
+  grid-column: 1;
+  justify-self: start;
+}
+html .atlas-focus-fidelity .learning-face > .focus-pronunciation {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+}
+html .atlas-focus-fidelity .learning-face h2 {
+  margin: 0;
+}
+html .atlas-focus-fidelity .training-nav {
+  margin: 6px auto;
+  min-height: 32px;
+}
+html .atlas-focus-fidelity .focus-toolbar-bottom {
+  display: flex;
+  justify-content: flex-end;
+  margin: 0 auto 6px;
+}
+html .atlas-focus-fidelity .focus-page > .rating-row {
+  width: min(80%, 1160px);
+  margin: 0 auto;
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  padding-bottom: max(8px, env(safe-area-inset-bottom));
+  background: var(--bg);
+}
+html .atlas-focus-fidelity .rating-row .btn {
+  min-height: 48px;
+  flex: 1;
+}
+html .atlas-focus-fidelity .rating-row .btn.primary {
+  background: #40d879;
+  color: #082314;
+  border-color: #40d879;
+}
+html .atlas-focus-fidelity .focus-page > .hint {
+  margin: 4px 0;
+  font-size: 11px;
+}
+html .atlas-focus-fidelity .summary-card {
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 24px;
+}
+html .atlas-focus-fidelity .summary-numbers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 20px 0;
+}
+html .atlas-focus-fidelity .summary-numbers > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+html .atlas-focus-fidelity .summary-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 16px;
+}
+html .atlas-focus-fidelity .summary-actions > * {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  margin: 0;
+  white-space: normal;
+}
+html .atlas-focus-fidelity .summary-actions > :nth-child(3) {
+  grid-column: 1/-1;
+}
+@media (max-width: 350px) {
+  html .atlas-focus-fidelity .summary-actions {
+    grid-template-columns: 1fr;
+  }
+}
+html .atlas-focus-fidelity .difficulty .segmented button {
+  opacity: 1;
+  color: var(--level);
+  background: color-mix(in srgb, var(--level) 18%, var(--surface));
+  border: 1px solid var(--level);
+}
+html .atlas-focus-fidelity .difficulty .segmented button[aria-pressed="true"] {
+  color: #171b20;
+  background: var(--level);
+  box-shadow: 0 0 0 2px var(--level);
+}
+html .atlas-focus-fidelity .training-audio-slot,
+html .atlas-focus-fidelity .training-audio {
+  position: relative;
+  inset: auto;
+  margin: 0;
+  transform: none;
+}
+html .atlas-focus-fidelity .training-audio-slot {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  order: 0;
+  min-width: 40px;
+}
+html .atlas-focus-fidelity .focus-toolbar-bottom {
+  height: 0;
+  width: min(80%, 1160px);
+  min-height: 0;
+  padding: 0;
+  margin: 0 auto;
+  position: relative;
+  z-index: 2;
+}
+html .atlas-focus-fidelity .focus-toolbar-bottom > .inline-actions {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  margin: 0;
+}
+html .atlas-focus-fidelity .training-nav {
+  width: calc(var(--training-card-width) - 56px);
+  padding: 0;
+}
+@media (max-width: 700px) {
+  html
+    .atlas-focus-fidelity
+    .page-header
+    button[aria-label="Edit current material"] {
+    display: none;
+  }
+  html .atlas-focus-fidelity .page-header > .inline-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+}
+@media (max-width: 800px) {
+  html .atlas-focus-fidelity .focus-toolbar-bottom,
+  html .atlas-focus-fidelity .focus-page > .rating-row {
+    width: 100%;
+  }
+}
+html .atlas-focus-fidelity .difficulty .segmented button:nth-of-type(1) {
+  --level: #35d87c;
+}
+html .atlas-focus-fidelity .difficulty .segmented button:nth-of-type(2) {
+  --level: #ff9c38;
+}
+html .atlas-focus-fidelity .difficulty .segmented button:nth-of-type(3) {
+  --level: #ff626e;
+}
+html .atlas-focus-fidelity .training-carousel-viewport {
+  transition: none;
+}
+html .atlas-focus-fidelity .summary-numbers strong {
+  font-size: clamp(26px, 5vw, 44px);
+  line-height: 1.1;
+}
+html[data-theme="light"]
+  .atlas-focus-fidelity
+  .difficulty
+  .segmented
+  button:not([aria-pressed="true"]) {
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--level) 65%, #000);
+}
+@media (max-height: 650px) and (max-width: 700px) {
+  html .atlas-focus-fidelity .breadcrumbs,
+  html .atlas-focus-fidelity .difficulty > span {
+    display: none;
+  }
+  html .atlas-focus-fidelity .training-focus-title {
+    font-size: 20px;
+  }
+  html .atlas-focus-fidelity .training-card-meta {
+    font-size: 10px;
+    line-height: 1.3;
+    padding: 8px 12px;
+    gap: 4px;
+  }
+}

@@ -1,0 +1,33 @@
+
+Running 21 tests using 1 worker
+
+
+
+(node:17056) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[1/21] tests\atlas-step04.spec.ts:31:1 › real training history sorts, deduplicates, renames and removes folders
+[2/21] tests\atlas-step04.spec.ts:138:1 › timezone is response driven with click dismissal
+[3/21] tests\atlas-step04.spec.ts:160:1 › calendar boundaries follow the response timezone rather than a fixed offset
+[4/21] tests\atlas-step04.spec.ts:175:3 › recent preview 1
+[5/21] tests\atlas-step04.spec.ts:175:3 › recent preview 5
+[6/21] tests\atlas-step04.spec.ts:192:3 › touch timezone › unknown zone and direct touch
+[7/21] tests\atlas-step04.spec.ts:336:1 › statistics composition capture
+[8/21] tests\atlas-step04.spec.ts:350:1 › opening a folder is not training history
+[9/21] tests\atlas-step04.spec.ts:380:3 › home and statistics 320
+[10/21] tests\atlas-step04.spec.ts:380:3 › home and statistics 360
+[11/21] tests\atlas-step04.spec.ts:380:3 › home and statistics 390
+[12/21] tests\atlas-step04.spec.ts:380:3 › home and statistics 430
+[13/21] tests\atlas-step04.spec.ts:380:3 › home and statistics 768
+[14/21] tests\atlas-step04.spec.ts:380:3 › home and statistics 1280
+[15/21] tests\atlas-step04.spec.ts:380:3 › home and statistics 1440
+
+(node:9044) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[16/21] tests\library-preferences.spec.ts:21:1 › preferences defaults, invalid JSON, version and blocked storage
+[17/21] tests\library-preferences.spec.ts:47:1 › preferences round trip is scoped to the signed-in user
+[18/21] tests\library-preferences.spec.ts:66:1 › category assignment/removal keeps folders and favorites; collapse persists
+[19/21] tests\library-preferences.spec.ts:100:1 › deleted folders clear stale/default targets; one-off copy keeps the default
+[20/21] tests\library-preferences.spec.ts:119:1 › folder sorting, category search and deterministic ties do not mutate API data
+[21/21] tests\library-preferences.spec.ts:160:1 › Favorites-first combines with sorting and can be disabled
+  21 passed (1.8m)

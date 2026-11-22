@@ -1,0 +1,18 @@
+
+Running 10 tests using 1 worker
+
+
+
+(node:4260) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[1/10] tests\mock-presets.spec.ts:274:1 › presets persist, session overrides stay temporary, save/reset and multiple presets
+[2/10] tests\mock-presets.spec.ts:343:1 › selector indeterminate, search, edit, duplicate, rename and delete
+[3/10] tests\mock-presets.spec.ts:398:3 › mobile selector and manual Mock 360
+[4/10] tests\mock-presets.spec.ts:398:3 › mobile selector and manual Mock 390
+[5/10] tests\mock-presets.spec.ts:398:3 › mobile selector and manual Mock 430
+[6/10] tests\mock-presets.spec.ts:440:1 › pool settings preserve threshold on invalid resize and persist after reload
+[7/10] tests\mock-presets.spec.ts:478:1 › bulk material Mock preserves exact IDs in Deep and never selects folder presets
+[8/10] tests\mock-presets.spec.ts:515:1 › bulk copy metadata and delete keep using the batch endpoint
+[9/10] tests\mock-presets.spec.ts:588:1 › uncertain Mock start retries immutable command and explicit multi settings survive
+[10/10] tests\mock-presets.spec.ts:620:1 › empty and stale presets cannot start
+  10 passed (28.4s)

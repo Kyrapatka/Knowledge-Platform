@@ -1,0 +1,691 @@
+{
+  "origin": "http://127.0.0.1:8089",
+  "stats": {
+    "startTime": "2026-11-22T10:47:31.986Z",
+    "duration": 180218.05,
+    "expected": 51,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "cases": [
+    {
+      "title": "folder editor saves real workshop and local appearance, preserves other folders and reload",
+      "file": "atlas-fidelity-interactions.spec.ts",
+      "line": 468,
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 6549
+        }
+      ]
+    },
+    {
+      "title": "real Library retains four views, selection identity, favorites, preview and editor save",
+      "file": "atlas-fidelity-interactions.spec.ts",
+      "line": 573,
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 3915
+        }
+      ]
+    },
+    {
+      "title": "keyboard-only folder, material, import and recall use the real API with named accessibility controls",
+      "file": "atlas-keyboard-flow.spec.ts",
+      "line": 16,
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 11565
+        }
+      ]
+    },
+    {
+      "title": "Atlas shell preserves production routes and has no demo operations",
+      "file": "atlas-migration.spec.ts",
+      "line": 54,
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 980
+        }
+      ]
+    },
+    {
+      "title": "palettes survive reload, isolate accounts and reset on logout",
+      "file": "atlas-migration.spec.ts",
+      "line": 77,
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 2572
+        }
+      ]
+    },
+    {
+      "title": "mobile navigation closes with Escape and restores trigger focus",
+      "file": "atlas-migration.spec.ts",
+      "line": 107,
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 1105
+        }
+      ]
+    },
+    {
+      "title": "appearance handles unavailable storage and reduced motion",
+      "file": "atlas-migration.spec.ts",
+      "line": 127,
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 980
+        }
+      ]
+    },
+    {
+      "title": "donor folder icon dropdown morph preserves keyboard choice and focus",
+      "file": "atlas-migration.spec.ts",
+      "line": 148,
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 1340
+        }
+      ]
+    },
+    {
+      "title": "library grid/list preserves card identity, selection and server state",
+      "file": "atlas-migration.spec.ts",
+      "line": 177,
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 2380
+        }
+      ]
+    },
+    {
+      "title": "library list fits mobile and tablet with touch controls reachable",
+      "file": "atlas-migration.spec.ts",
+      "line": 225,
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 1356
+        }
+      ]
+    },
+    {
+      "title": "Atlas settings fit 320px viewport",
+      "file": "atlas-migration.spec.ts",
+      "line": 250,
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 1239
+        }
+      ]
+    },
+    {
+      "title": "Atlas settings fit 375px viewport",
+      "file": "atlas-migration.spec.ts",
+      "line": 250,
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 1201
+        }
+      ]
+    },
+    {
+      "title": "Atlas settings fit 420px viewport",
+      "file": "atlas-migration.spec.ts",
+      "line": 250,
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 1240
+        }
+      ]
+    },
+    {
+      "title": "Atlas settings fit 768px viewport",
+      "file": "atlas-migration.spec.ts",
+      "line": 250,
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 1289
+        }
+      ]
+    },
+    {
+      "title": "Atlas settings fit 1024px viewport",
+      "file": "atlas-migration.spec.ts",
+      "line": 250,
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 1267
+        }
+      ]
+    },
+    {
+      "title": "Atlas settings fit 1440px viewport",
+      "file": "atlas-migration.spec.ts",
+      "line": 250,
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 1476
+        }
+      ]
+    },
+    {
+      "title": "Atlas layer exits visibly, keeps a declined draft and restores keyboard focus at 375px",
+      "file": "atlas-modal-motion.spec.ts",
+      "line": 69,
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 3516
+        }
+      ]
+    },
+    {
+      "title": "Atlas layer exits visibly, keeps a declined draft and restores keyboard focus at 1440px",
+      "file": "atlas-modal-motion.spec.ts",
+      "line": 69,
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 3725
+        }
+      ]
+    },
+    {
+      "title": "vivid surfaces retain readable normal and secondary text at intensity and brightness boundaries",
+      "file": "atlas-step01.spec.ts",
+      "line": 11,
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 372
+        }
+      ]
+    },
+    {
+      "title": "opening searchable appearance dialog keeps keyboard closed and restores focus",
+      "file": "atlas-step01.spec.ts",
+      "line": 160,
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 3147
+        }
+      ]
+    },
+    {
+      "title": "sections animate removal and reflow; interrupted transitions leave only real cards",
+      "file": "atlas-step01.spec.ts",
+      "line": 192,
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 1498
+        }
+      ]
+    },
+    {
+      "title": "mobile service actions do not overlap icon or navigate, hold cancels on scroll",
+      "file": "atlas-step01.spec.ts",
+      "line": 268,
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 1078
+        }
+      ]
+    },
+    {
+      "title": "appearance layout, full icon catalog and footer at 320",
+      "file": "atlas-step01.spec.ts",
+      "line": 304,
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 2374
+        }
+      ]
+    },
+    {
+      "title": "appearance layout, full icon catalog and footer at 360",
+      "file": "atlas-step01.spec.ts",
+      "line": 304,
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 2379
+        }
+      ]
+    },
+    {
+      "title": "appearance layout, full icon catalog and footer at 390",
+      "file": "atlas-step01.spec.ts",
+      "line": 304,
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 3188
+        }
+      ]
+    },
+    {
+      "title": "appearance layout, full icon catalog and footer at 430",
+      "file": "atlas-step01.spec.ts",
+      "line": 304,
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 2304
+        }
+      ]
+    },
+    {
+      "title": "appearance layout, full icon catalog and footer at 768",
+      "file": "atlas-step01.spec.ts",
+      "line": 304,
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 3177
+        }
+      ]
+    },
+    {
+      "title": "appearance layout, full icon catalog and footer at 1280",
+      "file": "atlas-step01.spec.ts",
+      "line": 304,
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 2377
+        }
+      ]
+    },
+    {
+      "title": "appearance layout, full icon catalog and footer at 1440",
+      "file": "atlas-step01.spec.ts",
+      "line": 304,
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 2279
+        }
+      ]
+    },
+    {
+      "title": "Save, Cancel, reload and Home preserve the same appearance at mobile and desktop",
+      "file": "atlas-step01.spec.ts",
+      "line": 364,
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 3959
+        }
+      ]
+    },
+    {
+      "title": "view, sort, section, reduced motion and safe global search focus",
+      "file": "atlas-step01.spec.ts",
+      "line": 427,
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 2004
+        }
+      ]
+    },
+    {
+      "title": "touch search opens without input focus; own-color press survives neither cancel nor release",
+      "file": "atlas-step01.spec.ts",
+      "line": 469,
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 3616
+        }
+      ]
+    },
+    {
+      "title": "global theme, accent, saturation and brightness persist without erasing folder overrides",
+      "file": "atlas-step01.spec.ts",
+      "line": 530,
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 3285
+        }
+      ]
+    },
+    {
+      "title": "all five dark folder skins match their previews",
+      "file": "atlas-step01.spec.ts",
+      "line": 576,
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 5727
+        }
+      ]
+    },
+    {
+      "title": "all five light folder skins match their previews",
+      "file": "atlas-step01.spec.ts",
+      "line": 576,
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 5590
+        }
+      ]
+    },
+    {
+      "title": "records consecutive FLIP and Gooey frames for visual acceptance",
+      "file": "atlas-step01.spec.ts",
+      "line": 628,
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 1975
+        }
+      ]
+    },
+    {
+      "title": "appearance footer and final icons remain reachable with a keyboard-sized viewport",
+      "file": "atlas-step01.spec.ts",
+      "line": 662,
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 2060
+        }
+      ]
+    },
+    {
+      "title": "folder description preserves safe links, line breaks and rejects executable markup",
+      "file": "library-ui.spec.ts",
+      "line": 120,
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 841
+        }
+      ]
+    },
+    {
+      "title": "Library organization and dialogs at 360px",
+      "file": "library-ui.spec.ts",
+      "line": 149,
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 8415
+        }
+      ]
+    },
+    {
+      "title": "Library organization and dialogs at 390px",
+      "file": "library-ui.spec.ts",
+      "line": 149,
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 8767
+        }
+      ]
+    },
+    {
+      "title": "Library organization and dialogs at 430px",
+      "file": "library-ui.spec.ts",
+      "line": 149,
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 8802
+        }
+      ]
+    },
+    {
+      "title": "Library organization and dialogs at 1280px",
+      "file": "library-ui.spec.ts",
+      "line": 149,
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 8624
+        }
+      ]
+    },
+    {
+      "title": "Library recently used, folder navigation, Back scroll and auth refresh retry",
+      "file": "library-ui.spec.ts",
+      "line": 283,
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 2293
+        }
+      ]
+    },
+    {
+      "title": "Copy dialog default, one-off target, conflict, explicit duplicate and mutation guard",
+      "file": "library-ui.spec.ts",
+      "line": 322,
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 4447
+        }
+      ]
+    },
+    {
+      "title": "Corrupt preferences recover; copy error re-enables submit",
+      "file": "library-ui.spec.ts",
+      "line": 391,
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 2966
+        }
+      ]
+    },
+    {
+      "title": "Deleted default target is pruned before opening Copy",
+      "file": "library-ui.spec.ts",
+      "line": 420,
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 1872
+        }
+      ]
+    },
+    {
+      "title": "Mobile long category header and 100 folders (360px)",
+      "file": "library-ui.spec.ts",
+      "line": 452,
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 4727
+        }
+      ]
+    },
+    {
+      "title": "Mobile long category header and 100 folders (390px)",
+      "file": "library-ui.spec.ts",
+      "line": 452,
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 4690
+        }
+      ]
+    },
+    {
+      "title": "Mobile long category header and 100 folders (430px)",
+      "file": "library-ui.spec.ts",
+      "line": 452,
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 4650
+        }
+      ]
+    },
+    {
+      "title": "Folder bulk visible selection, section, appearance and delete confirmation 390",
+      "file": "library-ui.spec.ts",
+      "line": 516,
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 6884
+        }
+      ]
+    },
+    {
+      "title": "Folder bulk visible selection, section, appearance and delete confirmation 1440",
+      "file": "library-ui.spec.ts",
+      "line": 516,
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 7476
+        }
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "file": "web/src/ui.tsx",
+      "sha256": "6ccd7efa79f21c01484bde44d02d91d1edcdd5884f08d7af388ebbbb9dc3bb1b"
+    },
+    {
+      "file": "web/src/atlas/FolderAppearance.tsx",
+      "sha256": "72d79f8b755050344e443055188f5712ec5afe3a553f92cc6774fc0be68409ad"
+    },
+    {
+      "file": "web/src/atlas/folder-color-v6.ts",
+      "sha256": "4ce8a59c8452b76c7d141bb5b6155e8e013f48c78515f3554fe185963f944f20"
+    },
+    {
+      "file": "web/src/atlas/folder-style.ts",
+      "sha256": "4ba9072a6af125b01993d8001d2b95c8e526c88dabeab19365b25c40366b25da"
+    },
+    {
+      "file": "web/src/atlas/folder-card-preview.tsx",
+      "sha256": "e9ff9a9dbaefbeab0106d662b19906fea90861dfc1a532882c00be179c45850a"
+    },
+    {
+      "file": "web/src/atlas/gooey-layout.ts",
+      "sha256": "5bda05373f3bfd752e2856a07a613d91eb440a29869c1b99f68542ceabdd46dd"
+    },
+    {
+      "file": "web/src/atlas/library-adapter.css",
+      "sha256": "0329b23fed4be5ee29c79b25e9552e0cc7d34b7fc0e87f3daddd68f486b8fbd4"
+    },
+    {
+      "file": "web/src/atlas/library-donor.css",
+      "sha256": "3e404ba1c4314cfb49cc06f6d70eeee0ae8b21033feaf0f31ebec39a13ec0286"
+    },
+    {
+      "file": "web/src/atlas/shell.tsx",
+      "sha256": "0d167ae6ecfeffdc5dd6f7a7cf409935ccc6c93cf7d1c17817af0882798e112e"
+    },
+    {
+      "file": "web/src/features/quick-import/components/input-step.tsx",
+      "sha256": "d9ed25279452d6ac341a69ef5f0ac2191a23befff54de56443eab54fc08337d9"
+    },
+    {
+      "file": "web/src/library/customize-dialog.tsx",
+      "sha256": "bff5d487c59cd3d41f942b7aaf662848be289ccffb61413eae14eced893b2bf1"
+    },
+    {
+      "file": "web/src/library/folder-card.tsx",
+      "sha256": "1f691c9e63339663d517cd5e20b86bc5da52d3e119b5c3ffc004e6f01be69a59"
+    },
+    {
+      "file": "web/src/library/library-page.tsx",
+      "sha256": "8c89511bda3250fb3c02379296a96c8c22e67a3279a9a94cf6316347102cb06e"
+    },
+    {
+      "file": "web/src/library/use-library-scroll.ts",
+      "sha256": "702729d023ece0fdcbd25f88da88aac4a1c56b849a7c8ed726e0a17b205acd69"
+    },
+    {
+      "file": "web/tests/atlas-step01.spec.ts",
+      "sha256": "7a798e418e616a8b7551ea49eb743d6b26004e31a0518dac3dd437d4c30a65eb"
+    },
+    {
+      "file": "web/tests/atlas-keyboard-flow.spec.ts",
+      "sha256": "ad5a30cb21997f840a3f6affd5ed15ddb754d169295fca2b73cd8bec68d5f6b6"
+    }
+  ]
+}

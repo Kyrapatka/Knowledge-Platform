@@ -39,16 +39,14 @@ export function FolderCard({
   const dark = useSystemDark();
   const { preferences, dispatch } = useLibraryPreferences();
   const appearance = preferences.folders[folder.id];
-  const localAppearance = appearance?.atlasAppearance
-    ? resolvedFolderAppearance(
-        visual,
-        folder.template_key,
-        appearance.categoryId,
-        appearance.color,
-        appearance.icon,
-        appearance.atlasAppearance,
-      )
-    : undefined;
+  const localAppearance = resolvedFolderAppearance(
+    visual,
+    folder.template_key,
+    appearance?.categoryId,
+    appearance?.color,
+    appearance?.icon,
+    appearance?.atlasAppearance,
+  );
   const section = preferences.categories.find(
     (c) => c.id === appearance?.categoryId,
   );
@@ -58,6 +56,36 @@ export function FolderCard({
   const [menu, setMenu] = useState<{ top: number; left: number } | null>(null);
   const trigger = useRef<HTMLButtonElement>(null),
     popup = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!editor && !deleting) return;
+    // The menu item that opened the editor is removed. Restore the surviving
+    // card trigger after the editor's modal cleanup, including guarded closes.
+    return () => {
+      requestAnimationFrame(() =>
+        trigger.current?.focus({ preventScroll: true }),
+      );
+    };
+  }, [editor, deleting]);
+  const press = useRef<{ x: number; y: number } | null>(null);
+  const suppressClick = useRef(false);
+  const [pressing, setPressing] = useState(false);
+  const release = () => {
+    press.current = null;
+    setPressing(false);
+  };
+  useEffect(() => {
+    if (!pressing) return;
+    window.addEventListener("pointerup", release);
+    window.addEventListener("pointercancel", release);
+    window.addEventListener("blur", release);
+    window.addEventListener("scroll", release, true);
+    return () => {
+      window.removeEventListener("pointerup", release);
+      window.removeEventListener("pointercancel", release);
+      window.removeEventListener("blur", release);
+      window.removeEventListener("scroll", release, true);
+    };
+  }, [pressing]);
   function close() {
     setMenu(null);
     trigger.current?.focus({ preventScroll: true });
@@ -139,6 +167,7 @@ export function FolderCard({
         className={`folder-card ${standalone ? "home-folder-container" : "folder-container"} ${selected ? "is-selected selected" : ""}`}
         data-layout-id={layoutKey || folder.id}
         data-folder-card-id={folder.id}
+        data-pressing={pressing || undefined}
         style={
           {
             ...style,
@@ -151,7 +180,31 @@ export function FolderCard({
           style={style}
           className={`fidelity-folder-surface folder-style-${localAppearance?.style || (appearance?.categoryId && visual.folderStandards[appearance.categoryId]?.style) || visual.folderStandards.global?.style || visual.folderStyle} folder-border-${localAppearance?.border || "subtle"}`}
           to={`/folders/${folder.id}`}
-          onClick={(e) => folderNavigation(e, folder.id, open)}
+          onPointerDown={(e) => {
+            if (e.button !== 0) return;
+            suppressClick.current = false;
+            press.current = { x: e.clientX, y: e.clientY };
+            setPressing(true);
+          }}
+          onPointerMove={(e) => {
+            const start = press.current;
+            if (
+              start &&
+              Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10
+            ) {
+              suppressClick.current = true;
+              release();
+            }
+          }}
+          onPointerLeave={release}
+          onClick={(e) => {
+            if (suppressClick.current) {
+              e.preventDefault();
+              suppressClick.current = false;
+              return;
+            }
+            folderNavigation(e, folder.id, open);
+          }}
           title={folder.title}
           aria-label={folder.title}
         >
@@ -163,7 +216,7 @@ export function FolderCard({
             <FolderIcon
               kind={folder.template_key}
               appearance={
-                localAppearance
+                appearance?.atlasAppearance
                   ? { ...appearance, atlasAppearance: localAppearance }
                   : appearance
               }
@@ -344,7 +397,11 @@ export function FolderCard({
           document.body,
         )}
       {customize && (
-        <CustomizeDialog folder={folder} onClose={() => setCustomize(false)} />
+        <CustomizeDialog
+          folder={folder}
+          returnFocus={trigger.current}
+          onClose={() => setCustomize(false)}
+        />
       )}
       {(editor || deleting) && (
         <FolderEditor

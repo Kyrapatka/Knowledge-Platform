@@ -1,0 +1,297 @@
+{
+  "stats": {
+    "startTime": "2026-11-22T11:11:34.397Z",
+    "duration": 78696.641,
+    "expected": 19,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "cases": [
+    {
+      "title": "real folder workspace retains identity, server progress, preview and material save",
+      "file": "atlas-fidelity-interactions.spec.ts",
+      "tests": [
+        {
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration": 5129
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "keyboard-only folder, material, import and recall use the real API with named accessibility controls",
+      "file": "atlas-keyboard-flow.spec.ts",
+      "tests": [
+        {
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration": 11633
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "opening searchable appearance dialog keeps keyboard closed and restores focus",
+      "file": "atlas-step01.spec.ts",
+      "tests": [
+        {
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration": 3166
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "sections animate removal and reflow; interrupted transitions leave only real cards",
+      "file": "atlas-step01.spec.ts",
+      "tests": [
+        {
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration": 1619
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "material selection and toolbar 320",
+      "file": "atlas-step02.spec.ts",
+      "tests": [
+        {
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration": 6933
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "material selection and toolbar 360",
+      "file": "atlas-step02.spec.ts",
+      "tests": [
+        {
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration": 4861
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "material selection and toolbar 390",
+      "file": "atlas-step02.spec.ts",
+      "tests": [
+        {
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration": 4878
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "material selection and toolbar 430",
+      "file": "atlas-step02.spec.ts",
+      "tests": [
+        {
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration": 5278
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "material selection and toolbar 1280",
+      "file": "atlas-step02.spec.ts",
+      "tests": [
+        {
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration": 4149
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "presets persist, session overrides stay temporary, save/reset and multiple presets",
+      "file": "mock-presets.spec.ts",
+      "tests": [
+        {
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration": 4396
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "selector indeterminate, search, edit, duplicate, rename and delete",
+      "file": "mock-presets.spec.ts",
+      "tests": [
+        {
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration": 4248
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "mobile selector and manual Mock 360",
+      "file": "mock-presets.spec.ts",
+      "tests": [
+        {
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration": 1518
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "mobile selector and manual Mock 390",
+      "file": "mock-presets.spec.ts",
+      "tests": [
+        {
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration": 1593
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "mobile selector and manual Mock 430",
+      "file": "mock-presets.spec.ts",
+      "tests": [
+        {
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration": 1537
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "pool settings preserve threshold on invalid resize and persist after reload",
+      "file": "mock-presets.spec.ts",
+      "tests": [
+        {
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration": 2562
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "bulk material Mock preserves exact IDs in Deep and never selects folder presets",
+      "file": "mock-presets.spec.ts",
+      "tests": [
+        {
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration": 1700
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "bulk copy metadata and delete keep using the batch endpoint",
+      "file": "mock-presets.spec.ts",
+      "tests": [
+        {
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration": 3918
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "uncertain Mock start retries immutable command and explicit multi settings survive",
+      "file": "mock-presets.spec.ts",
+      "tests": [
+        {
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration": 3003
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "empty and stale presets cannot start",
+      "file": "mock-presets.spec.ts",
+      "tests": [
+        {
+          "status": "expected",
+          "results": [
+            {
+              "status": "passed",
+              "duration": 1191
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

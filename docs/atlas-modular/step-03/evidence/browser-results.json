@@ -1,0 +1,283 @@
+{
+  "passedUnique": 28,
+  "unresolvedFailures": 0,
+  "runs": {
+    "main": {
+      "startTime": "2026-11-22T11:50:57.868Z",
+      "duration": 355294.287,
+      "expected": 27,
+      "skipped": 0,
+      "unexpected": 1,
+      "flaky": 0
+    },
+    "focusRepeat": {
+      "startTime": "2026-11-22T15:41:38.995Z",
+      "duration": 34198.149,
+      "expected": 6,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    }
+  },
+  "note": "Main run: 27 pass, one fixed-height test assumption failed at exactly 360px. Six Focus cases were repeated against the measured baseline plus free-space and console checks; latest results replace those six cases.",
+  "cases": [
+    {
+      "title": "mobile menu starts a real training session and inline difficulty persists",
+      "file": "atlas-fidelity-interactions.spec.ts",
+      "line": 651,
+      "status": "passed",
+      "durationMs": 16293,
+      "run": "main"
+    },
+    {
+      "title": "real formula exercise retains KaTeX, worked support and the actual exercise answer",
+      "file": "atlas-fidelity-interactions.spec.ts",
+      "line": 700,
+      "status": "passed",
+      "durationMs": 15495,
+      "run": "main"
+    },
+    {
+      "title": "revealed Focus Next grades once, history never grades and Undo remains server-owned",
+      "file": "atlas-fidelity-interactions.spec.ts",
+      "line": 768,
+      "status": "passed",
+      "durationMs": 17401,
+      "run": "main"
+    },
+    {
+      "title": "Focus summary keeps real review counts, the active plan, reload and server Undo",
+      "file": "atlas-fidelity-interactions.spec.ts",
+      "line": 863,
+      "status": "passed",
+      "durationMs": 17376,
+      "run": "main"
+    },
+    {
+      "title": "Focus Finish shows real results without finishing the server plan and can resume or Undo",
+      "file": "atlas-fidelity-interactions.spec.ts",
+      "line": 954,
+      "status": "passed",
+      "durationMs": 18020,
+      "run": "main"
+    },
+    {
+      "title": "Atlas interview retains every server answer field, one grade, reload, Undo and explicit finish without SRS changes",
+      "file": "atlas-fidelity-interactions.spec.ts",
+      "line": 1044,
+      "status": "passed",
+      "durationMs": 17631,
+      "run": "main"
+    },
+    {
+      "title": "Focus carousel folder override and audio settings persist without grading or changing the current card",
+      "file": "atlas-fidelity-interactions.spec.ts",
+      "line": 1481,
+      "status": "passed",
+      "durationMs": 20765,
+      "run": "main"
+    },
+    {
+      "title": "Focus Next retries a lost real answer with the identical command and one server grade",
+      "file": "atlas-fidelity-interactions.spec.ts",
+      "line": 1689,
+      "status": "passed",
+      "durationMs": 15984,
+      "run": "main"
+    },
+    {
+      "title": "answer sections reveal sequentially after continued scroll and respect manual close",
+      "file": "atlas-step03.spec.ts",
+      "line": 78,
+      "status": "passed",
+      "durationMs": 6698,
+      "run": "focus-repeat"
+    },
+    {
+      "title": "Focus layout and summary 320",
+      "file": "atlas-step03.spec.ts",
+      "line": 209,
+      "status": "passed",
+      "durationMs": 4394,
+      "run": "focus-repeat"
+    },
+    {
+      "title": "Focus layout and summary 360",
+      "file": "atlas-step03.spec.ts",
+      "line": 209,
+      "status": "passed",
+      "durationMs": 4283,
+      "run": "focus-repeat"
+    },
+    {
+      "title": "Focus layout and summary 390",
+      "file": "atlas-step03.spec.ts",
+      "line": 209,
+      "status": "passed",
+      "durationMs": 4532,
+      "run": "focus-repeat"
+    },
+    {
+      "title": "Focus layout and summary 430",
+      "file": "atlas-step03.spec.ts",
+      "line": 209,
+      "status": "passed",
+      "durationMs": 6026,
+      "run": "focus-repeat"
+    },
+    {
+      "title": "Focus layout and summary 1280",
+      "file": "atlas-step03.spec.ts",
+      "line": 209,
+      "status": "passed",
+      "durationMs": 6149,
+      "run": "focus-repeat"
+    },
+    {
+      "title": "collection entry starts at top after a deep Library click (320px)",
+      "file": "mobile-collection-recall.spec.ts",
+      "line": 184,
+      "status": "passed",
+      "durationMs": 3896,
+      "run": "main"
+    },
+    {
+      "title": "recall answers fit and controls work (320px)",
+      "file": "mobile-collection-recall.spec.ts",
+      "line": 243,
+      "status": "passed",
+      "durationMs": 18300,
+      "run": "main"
+    },
+    {
+      "title": "collection entry starts at top after a deep Library click (375px)",
+      "file": "mobile-collection-recall.spec.ts",
+      "line": 184,
+      "status": "passed",
+      "durationMs": 4069,
+      "run": "main"
+    },
+    {
+      "title": "recall answers fit and controls work (375px)",
+      "file": "mobile-collection-recall.spec.ts",
+      "line": 243,
+      "status": "passed",
+      "durationMs": 17453,
+      "run": "main"
+    },
+    {
+      "title": "collection entry starts at top after a deep Library click (390px)",
+      "file": "mobile-collection-recall.spec.ts",
+      "line": 184,
+      "status": "passed",
+      "durationMs": 5497,
+      "run": "main"
+    },
+    {
+      "title": "recall answers fit and controls work (390px)",
+      "file": "mobile-collection-recall.spec.ts",
+      "line": 243,
+      "status": "passed",
+      "durationMs": 22103,
+      "run": "main"
+    },
+    {
+      "title": "collection entry starts at top after a deep Library click (430px)",
+      "file": "mobile-collection-recall.spec.ts",
+      "line": 184,
+      "status": "passed",
+      "durationMs": 4696,
+      "run": "main"
+    },
+    {
+      "title": "recall answers fit and controls work (430px)",
+      "file": "mobile-collection-recall.spec.ts",
+      "line": 243,
+      "status": "passed",
+      "durationMs": 18204,
+      "run": "main"
+    },
+    {
+      "title": "collection entry starts at top after a deep Library click (768px)",
+      "file": "mobile-collection-recall.spec.ts",
+      "line": 184,
+      "status": "passed",
+      "durationMs": 3255,
+      "run": "main"
+    },
+    {
+      "title": "recall answers fit and controls work (768px)",
+      "file": "mobile-collection-recall.spec.ts",
+      "line": 243,
+      "status": "passed",
+      "durationMs": 16068,
+      "run": "main"
+    },
+    {
+      "title": "collection entry starts at top after a deep Library click (1440px)",
+      "file": "mobile-collection-recall.spec.ts",
+      "line": 184,
+      "status": "passed",
+      "durationMs": 3277,
+      "run": "main"
+    },
+    {
+      "title": "recall answers fit and controls work (1440px)",
+      "file": "mobile-collection-recall.spec.ts",
+      "line": 243,
+      "status": "passed",
+      "durationMs": 17656,
+      "run": "main"
+    },
+    {
+      "title": "collection entry starts at top after a deep Library click (1920px)",
+      "file": "mobile-collection-recall.spec.ts",
+      "line": 184,
+      "status": "passed",
+      "durationMs": 3559,
+      "run": "main"
+    },
+    {
+      "title": "recall answers fit and controls work (1920px)",
+      "file": "mobile-collection-recall.spec.ts",
+      "line": 243,
+      "status": "passed",
+      "durationMs": 17378,
+      "run": "main"
+    }
+  ],
+  "sources": [
+    {
+      "file": "web/src/training.tsx",
+      "sha256": "0616e1a772622ca8bd0fba7537592d68f12344b09ffff132913db696d1a720f0"
+    },
+    {
+      "file": "web/src/atlas/focus-experience.tsx",
+      "sha256": "05ae620530533059b51d8cc39162528298eadc46239e86e349c3f0d05ad8819d"
+    },
+    {
+      "file": "web/src/atlas/focus-adapter.css",
+      "sha256": "97813a506e0d0870909d2a55faf1da96ccc4139339fe24790bd28145b1087918"
+    },
+    {
+      "file": "web/src/atlas/focus-summary.tsx",
+      "sha256": "a0636943cbeabea12af1eb50528a76e5c1718a7e8c3977a7290938bb641c42c3"
+    },
+    {
+      "file": "web/src/atlas/TrainingAnswerSections.tsx",
+      "sha256": "8843d85521e3e02cb7c1b82e230747c31e40358a44e4764804cd36cfafcdb1e6"
+    },
+    {
+      "file": "web/tests/atlas-step03.spec.ts",
+      "sha256": "e954cfc63287e60764b5aacdbcf863766abb4aaf51e57daf414996802d331f9f"
+    },
+    {
+      "file": "web/tests/mobile-collection-recall.spec.ts",
+      "sha256": "f87af7981b664f5b6b5d62959f731c3318716d0541907a01df30ac7d2fc7fa5f"
+    },
+    {
+      "file": "web/tests/atlas-fidelity-interactions.spec.ts",
+      "sha256": "6db496691f3ef64b1ba3d1d1a0e585e4066ea128ca118d13b0b1347fa8600ac5"
+    }
+  ]
+}

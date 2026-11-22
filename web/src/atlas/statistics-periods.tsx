@@ -1,4 +1,11 @@
-import { useState, useRef, useEffect, useMemo } from "react";
+import {
+  useState,
+  useRef,
+  useEffect,
+  useMemo,
+  useId,
+  useLayoutEffect,
+} from "react";
 import type { Statistics } from "../types";
 export type Period = {
   start: string;
@@ -7,12 +14,28 @@ export type Period = {
   incomplete: boolean;
 };
 const DAY = 86400000,
-  moscowDay = (date: Date) =>
-    new Date(date.getTime() + 3 * 3600000).toISOString().slice(0, 10),
   stamp = (s: string) => Date.parse(s + "T00:00:00Z"),
   iso = (n: number) => new Date(n).toISOString().slice(0, 10);
-export function periods(mode: string, now = new Date()): Period[] {
-  const today = stamp(moscowDay(now));
+export function periods(
+  mode: string,
+  now = new Date(),
+  timezone = "Europe/Moscow",
+  anchorDay?: string,
+): Period[] {
+  let day = now.toISOString().slice(0, 10);
+  try {
+    const parts = new Intl.DateTimeFormat("en", {
+      timeZone: timezone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(now);
+    const part = (type: string) => parts.find((p) => p.type === type)?.value;
+    day = `${part("year")}-${part("month")}-${part("day")}`;
+  } catch {
+    /* Server daily dates remain authoritative for an unknown zone. */
+  }
+  const today = stamp(anchorDay || day);
   return Array.from(
     {
       length:
@@ -69,6 +92,19 @@ export function StatisticsPeriods({ statistics }: { statistics: Statistics }) {
     [details, setDetails] = useState<string | null>(null);
   const track = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState(13);
+  const [height, setHeight] = useState<number>();
+  const infoId = useId();
+  const [infoPosition, setInfoPosition] = useState({ left: 8, top: 80 });
+  let timezoneKnown = false;
+  try {
+    timezoneKnown =
+      !!statistics.timezone &&
+      !!new Intl.DateTimeFormat("ru-RU", {
+        timeZone: statistics.timezone,
+      }).resolvedOptions().timeZone;
+  } catch {
+    /* Explain missing server timezone without inventing a zone. */
+  }
   const layoutWidth = useRef(0);
   const resizing = useRef(false);
   const indexRef = useRef(index);
@@ -77,10 +113,9 @@ export function StatisticsPeriods({ statistics }: { statistics: Statistics }) {
     () =>
       periods(
         mode,
-        new Date(
-          (statistics.daily.at(-1)?.date ||
-            new Date().toISOString().slice(0, 10)) + "T09:00:00Z",
-        ),
+        new Date(),
+        statistics.timezone,
+        statistics.daily.at(-1)?.date,
       ),
     [mode, statistics],
   );
@@ -88,6 +123,17 @@ export function StatisticsPeriods({ statistics }: { statistics: Statistics }) {
     () => list.map((period) => aggregate(statistics.daily, period)),
     [statistics, list],
   );
+  useLayoutEffect(() => {
+    const card = track.current?.querySelector<HTMLElement>(
+      ".period-card.current",
+    );
+    if (!card) return;
+    const measure = () => setHeight(card.offsetHeight);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(card);
+    return () => observer.disconnect();
+  }, [index, details, mode, statistics]);
   const move = (i: number) => {
     i = Math.min(list.length - 1, Math.max(0, i));
     track.current?.scrollTo({
@@ -152,28 +198,77 @@ export function StatisticsPeriods({ statistics }: { statistics: Statistics }) {
   };
   return (
     <section className="period-history panel">
-      <h2>История обучения</h2>
-      <p>Повторения из вашего аккаунта · Europe/Moscow.</p>
-      <div className="segmented" role="group" aria-label="Масштаб истории">
-        {["Дни", "Недели", "Месяцы", "90 дней"].map((v) => (
+      <header className="period-heading">
+        <h2>История обучения</h2>
+        <div className="period-scale">
+          <div className="segmented" role="group" aria-label="Масштаб истории">
+            {["Дни", "Недели", "Месяцы", "90 дней"].map((v) => (
+              <button
+                key={v}
+                aria-pressed={mode === v}
+                onClick={() => {
+                  if (mode === v) return;
+                  setMode(v);
+                  setIndex(
+                    v === "Дни"
+                      ? 13
+                      : v === "Недели"
+                        ? 7
+                        : v === "Месяцы"
+                          ? 5
+                          : 2,
+                  );
+                  setDetails(null);
+                }}
+              >
+                {v}
+              </button>
+            ))}
+          </div>
           <button
-            key={v}
-            aria-pressed={mode === v}
-            onClick={() => {
-              setMode(v);
-              setIndex(
-                v === "Дни" ? 13 : v === "Недели" ? 7 : v === "Месяцы" ? 5 : 2,
-              );
-              setDetails(null);
+            type="button"
+            className="period-info"
+            aria-label="Часовой пояс статистики"
+            popoverTarget={infoId}
+            onClick={(e) => {
+              const r = e.currentTarget.getBoundingClientRect();
+              setInfoPosition({
+                left: Math.max(8, Math.min(innerWidth - 304, r.right - 296)),
+                top: Math.max(8, Math.min(innerHeight - 250, r.bottom + 8)),
+              });
             }}
           >
-            {v}
+            ⓘ
           </button>
-        ))}
+        </div>
+      </header>
+      <div
+        id={infoId}
+        className="period-timezone atlas-library-fidelity"
+        popover="auto"
+        role="dialog"
+        aria-label="Учёт времени"
+        style={infoPosition}
+      >
+        <strong>Как учитывается время</strong>
+        <p>
+          {timezoneKnown
+            ? `Часовой пояс: ${statistics.timezone}. День начинается в 00:00, неделя — в понедельник в 00:00 этого часового пояса.`
+            : "Часовой пояс не определён. Показаны даты, полученные от сервера; границы суток и недель нельзя уточнить без корректного часового пояса."}
+        </p>
+        <button
+          type="button"
+          className="btn"
+          popoverTarget={infoId}
+          popoverTargetAction="hide"
+        >
+          Закрыть
+        </button>
       </div>
       <div className="period-window">
         <div
           className="period-track"
+          style={{ height }}
           ref={track}
           tabIndex={0}
           aria-label="Карусель периодов"
@@ -242,6 +337,20 @@ export function StatisticsPeriods({ statistics }: { statistics: Statistics }) {
                   </div>
                 </dl>
                 {!data.attempts && <p>Нет повторений в этом периоде</p>}
+                {index === i && details === period.start && (
+                  <div className="period-details">
+                    <p>
+                      Уникальных материалов:{" "}
+                      {data.unique === null ? "доступно по дням" : data.unique}
+                    </p>
+                    <p>
+                      Занятий с ответами:{" "}
+                      {data.sessions === null
+                        ? "доступно по дням"
+                        : data.sessions}
+                    </p>
+                  </div>
+                )}
                 <button
                   className="btn"
                   aria-expanded={details === period.start}
@@ -255,20 +364,6 @@ export function StatisticsPeriods({ statistics }: { statistics: Statistics }) {
                 >
                   Подробнее
                 </button>
-                {index === i && details === period.start && (
-                  <div>
-                    <p>
-                      Уникальных материалов:{" "}
-                      {data.unique === null ? "доступно по дням" : data.unique}
-                    </p>
-                    <p>
-                      Занятий с ответами:{" "}
-                      {data.sessions === null
-                        ? "доступно по дням"
-                        : data.sessions}
-                    </p>
-                  </div>
-                )}
               </article>
             );
           })}

@@ -133,8 +133,10 @@ export function folderAppearanceStyle(
   );
   return {
     "--folder-color": v.color,
-    "--folder-icon-color": appearance.iconColor || v.color,
+    "--folder-icon-color": appearance.iconColor || v.iconColor,
+    "--folder-mark-color": v.iconColor,
     "--folder-tinted": v.tinted,
+    "--folder-gradient": v.gradient,
     "--folder-icon-bg": v.iconBg,
     "--folder-border": v.border,
   } as CSSProperties;
@@ -278,9 +280,9 @@ export function FolderAppearance({
           {[
             ["onyx", "Onyx", "Чёрная поверхность"],
             ["minimal", "Minimal", "Спокойная поверхность"],
-            ["tinted", "Tinted", "Мягкое тонирование"],
+            ["tinted", "Tinted", "Насыщенная поверхность"],
             ["outline", "Outline", "Цветной контур"],
-            ["gradient", "Soft Gradient", "Сдержанный градиент"],
+            ["gradient", "Soft Gradient", "Выразительный градиент"],
           ].map(([style, name, note]) => (
             <button
               type="button"

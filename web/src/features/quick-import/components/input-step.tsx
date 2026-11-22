@@ -49,7 +49,6 @@ export function InputStep({
         Исходный текст
         <textarea
           ref={textRef}
-          autoFocus
           className="qi-source source-input"
           aria-label="Import source"
           rows={12}

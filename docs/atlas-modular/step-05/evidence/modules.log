@@ -1,0 +1,121 @@
+
+Running 67 tests using 1 worker
+
+
+
+(node:9612) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[1/67] tests\atlas-step01.spec.ts:11:1 › vivid surfaces retain readable normal and secondary text at intensity and brightness boundaries
+[2/67] tests\atlas-step01.spec.ts:160:1 › opening searchable appearance dialog keeps keyboard closed and restores focus
+[3/67] tests\atlas-step01.spec.ts:192:1 › sections animate removal and reflow; interrupted transitions leave only real cards
+[4/67] tests\atlas-step01.spec.ts:268:1 › mobile service actions do not overlap icon or navigate, hold cancels on scroll
+[5/67] tests\atlas-step01.spec.ts:304:3 › appearance layout, full icon catalog and footer at 320
+[6/67] tests\atlas-step01.spec.ts:304:3 › appearance layout, full icon catalog and footer at 360
+[7/67] tests\atlas-step01.spec.ts:304:3 › appearance layout, full icon catalog and footer at 390
+[8/67] tests\atlas-step01.spec.ts:304:3 › appearance layout, full icon catalog and footer at 430
+[9/67] tests\atlas-step01.spec.ts:304:3 › appearance layout, full icon catalog and footer at 768
+[10/67] tests\atlas-step01.spec.ts:304:3 › appearance layout, full icon catalog and footer at 1280
+[11/67] tests\atlas-step01.spec.ts:304:3 › appearance layout, full icon catalog and footer at 1440
+[12/67] tests\atlas-step01.spec.ts:364:1 › Save, Cancel, reload and Home preserve the same appearance at mobile and desktop
+[13/67] tests\atlas-step01.spec.ts:427:1 › view, sort, section, reduced motion and safe global search focus
+[14/67] tests\atlas-step01.spec.ts:469:1 › touch search opens without input focus; own-color press survives neither cancel nor release
+[15/67] tests\atlas-step01.spec.ts:530:1 › global theme, accent, saturation and brightness persist without erasing folder overrides
+[16/67] tests\atlas-step01.spec.ts:576:3 › all five dark folder skins match their previews
+[17/67] tests\atlas-step01.spec.ts:576:3 › all five light folder skins match their previews
+[18/67] tests\atlas-step01.spec.ts:628:1 › records consecutive FLIP and Gooey frames for visual acceptance
+[19/67] tests\atlas-step01.spec.ts:662:1 › appearance footer and final icons remain reachable with a keyboard-sized viewport
+[20/67] tests\library-preferences.spec.ts:21:1 › preferences defaults, invalid JSON, version and blocked storage
+[21/67] tests\library-preferences.spec.ts:47:1 › preferences round trip is scoped to the signed-in user
+[22/67] tests\library-preferences.spec.ts:66:1 › category assignment/removal keeps folders and favorites; collapse persists
+[23/67] tests\library-preferences.spec.ts:100:1 › deleted folders clear stale/default targets; one-off copy keeps the default
+[24/67] tests\library-preferences.spec.ts:119:1 › folder sorting, category search and deterministic ties do not mutate API data
+[25/67] tests\library-preferences.spec.ts:160:1 › Favorites-first combines with sorting and can be disabled
+[26/67] tests\mobile-collection-recall.spec.ts:184:3 › collection entry starts at top after a deep Library click (320px)
+[27/67] tests\mobile-collection-recall.spec.ts:243:3 › recall answers fit and controls work (320px)
+[28/67] tests\mobile-collection-recall.spec.ts:184:3 › collection entry starts at top after a deep Library click (375px)
+[29/67] tests\mobile-collection-recall.spec.ts:243:3 › recall answers fit and controls work (375px)
+[30/67] tests\mobile-collection-recall.spec.ts:184:3 › collection entry starts at top after a deep Library click (390px)
+[31/67] tests\mobile-collection-recall.spec.ts:243:3 › recall answers fit and controls work (390px)
+[32/67] tests\mobile-collection-recall.spec.ts:184:3 › collection entry starts at top after a deep Library click (430px)
+[33/67] tests\mobile-collection-recall.spec.ts:243:3 › recall answers fit and controls work (430px)
+[34/67] tests\mobile-collection-recall.spec.ts:184:3 › collection entry starts at top after a deep Library click (768px)
+[35/67] tests\mobile-collection-recall.spec.ts:243:3 › recall answers fit and controls work (768px)
+[36/67] tests\mobile-collection-recall.spec.ts:184:3 › collection entry starts at top after a deep Library click (1440px)
+[37/67] tests\mobile-collection-recall.spec.ts:243:3 › recall answers fit and controls work (1440px)
+[38/67] tests\mobile-collection-recall.spec.ts:184:3 › collection entry starts at top after a deep Library click (1920px)
+[39/67] tests\mobile-collection-recall.spec.ts:243:3 › recall answers fit and controls work (1920px)
+(node:4280) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[40/67] tests\atlas-step02.spec.ts:133:3 › material selection and toolbar 320
+[41/67] tests\atlas-step02.spec.ts:133:3 › material selection and toolbar 360
+[42/67] tests\atlas-step02.spec.ts:133:3 › material selection and toolbar 390
+[43/67] tests\atlas-step02.spec.ts:133:3 › material selection and toolbar 430
+[44/67] tests\atlas-step02.spec.ts:133:3 › material selection and toolbar 1280
+[45/67] tests\atlas-step03.spec.ts:78:1 › answer sections reveal sequentially after continued scroll and respect manual close
+[46/67] tests\atlas-step03.spec.ts:209:3 › Focus layout and summary 320
+[47/67] tests\atlas-step03.spec.ts:209:3 › Focus layout and summary 360
+[48/67] tests\atlas-step03.spec.ts:209:3 › Focus layout and summary 390
+[49/67] tests\atlas-step03.spec.ts:209:3 › Focus layout and summary 430
+[50/67] tests\atlas-step03.spec.ts:209:3 › Focus layout and summary 1280
+[51/67] tests\atlas-step04.spec.ts:31:1 › real training history sorts, deduplicates, renames and removes folders
+[52/67] tests\atlas-step04.spec.ts:138:1 › timezone is response driven with click dismissal
+[53/67] tests\atlas-step04.spec.ts:160:1 › calendar boundaries follow the response timezone rather than a fixed offset
+[54/67] tests\atlas-step04.spec.ts:175:3 › recent preview 1
+[55/67] tests\atlas-step04.spec.ts:175:3 › recent preview 5
+[56/67] tests\atlas-step04.spec.ts:192:3 › touch timezone › carousel keyboard and native touch keep period navigation
+[57/67] tests\atlas-step04.spec.ts:231:3 › touch timezone › unknown zone and direct touch
+[58/67] tests\atlas-step04.spec.ts:252:1 › Home hold lifts the folder with normal motion
+[59/67] tests\atlas-step04.spec.ts:415:1 › statistics composition capture
+[60/67] tests\atlas-step04.spec.ts:429:1 › opening a folder is not training history
+[61/67] tests\atlas-step04.spec.ts:459:3 › home and statistics 320
+[62/67] tests\atlas-step04.spec.ts:459:3 › home and statistics 360
+[63/67] tests\atlas-step04.spec.ts:459:3 › home and statistics 390
+[64/67] tests\atlas-step04.spec.ts:459:3 › home and statistics 430
+[65/67] tests\atlas-step04.spec.ts:459:3 › home and statistics 768
+[66/67] tests\atlas-step04.spec.ts:459:3 › home and statistics 1280
+  1) tests\atlas-step04.spec.ts:459:3 › home and statistics 1280 ───────────────────────────────────
+
+    Error: locator.scrollIntoViewIfNeeded: Element is not attached to the DOM
+    Call log:
+      - attempting scroll into view action
+        - waiting for element to be stable
+
+
+      557 |     const history = page.locator(".period-history");
+      558 |     await expect(history).toBeVisible();
+    > 559 |     await history.scrollIntoViewIfNeeded();
+          |                   ^
+      560 |     await page.screenshot({ path: info.outputPath("statistics.png") });
+      561 |     await expect(history).not.toContainText("Повторения из вашего аккаунта ·");
+      562 |     const infoButton = history.getByRole("button", {
+        at E:\go_pr\knowledge-platform\web\tests\atlas-step04.spec.ts:559:19
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\step05-modules\atlas-step04-home-and-statistics-1280\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\step05-modules\atlas-step04-home-and-statistics-1280\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\step05-modules\atlas-step04-home-and-statistics-1280\error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\step05-modules\atlas-step04-home-and-statistics-1280\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\step05-modules\atlas-step04-home-and-statistics-1280\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+
+(node:1788) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[67/67] tests\atlas-step04.spec.ts:459:3 › home and statistics 1440
+  1 failed
+    tests\atlas-step04.spec.ts:459:3 › home and statistics 1280 ────────────────────────────────────
+  66 passed (7.1m)

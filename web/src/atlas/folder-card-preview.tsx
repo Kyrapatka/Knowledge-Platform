@@ -43,7 +43,11 @@ export function FolderCardPreview({
       <span className={`folder-symbol shape-${value.shape}`}>
         <FolderIcon
           kind={folder.template_key}
-          appearance={{ ...appearance, atlasAppearance: value }}
+          appearance={
+            appearance.atlasAppearance
+              ? { ...appearance, atlasAppearance: value }
+              : appearance
+          }
           size={25}
         />
       </span>

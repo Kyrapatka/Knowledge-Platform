@@ -94,7 +94,7 @@ export function FocusSummary({
         </div>
       ) : null}
       <p>Ответы сохранены в вашем аккаунте.</p>
-      <div className="inline-actions">
+      <div className="inline-actions summary-actions">
         <Link className="btn" to="/">
           В библиотеку
         </Link>

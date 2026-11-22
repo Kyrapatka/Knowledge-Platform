@@ -5383,8 +5383,8 @@ dialog:not([open]):where(.atlas-library-fidelity, .atlas-library-fidelity *) {
     .atlas-library-fidelity,
     .atlas-library-fidelity *
   ) {
-    padding: 24px 20px !important;
-    min-height: 125px !important;
+    padding: 24px 20px;
+    min-height: 125px;
   }
   .fidelity-folder-surface
     strong:where(.atlas-library-fidelity, .atlas-library-fidelity *) {

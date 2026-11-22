@@ -1,4 +1,50 @@
 /* Production-only adapters to the original donor composition; library-donor.css holds source geometry. */
+.home-v1 .hp-explore-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.home-v1 .hp-recent-list {
+  margin-bottom: 18px;
+  padding: 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.home-v1 .hp-recent-list h3 {
+  margin-top: 0;
+}
+.home-v1 .hp-recent-list ol {
+  list-style: none;
+  padding: 0;
+}
+.home-v1 .hp-recent-list a {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 10px 0;
+  color: var(--text);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.home-v1 .hp-recent-list a:hover {
+  text-decoration: underline;
+}
+.home-v1 .hp-recent-list time {
+  color: var(--muted);
+  font-size: 12px;
+}
+html
+  .home-v1
+  .home-folder-container
+  > .fidelity-folder-surface:is(:hover, :active, :focus-visible) {
+  background: var(--folder-skin);
+  border-color: var(--folder-color);
+}
+html .home-v1 .home-folder-container > .fidelity-folder-surface:focus-visible {
+  outline-color: var(--folder-color);
+}
 .atlas-content:has(.atlas-library-fidelity) {
   padding: 30px 36px 48px;
   max-width: 1670px;
@@ -314,4 +360,209 @@
 }
 .atlas-library-fidelity .bulk-toolbar .atlas-select {
   width: 100px;
+}
+
+/* Module 01: one appearance surface in Library, Home and editor previews. */
+html .atlas-library-fidelity .fidelity-folder-surface .folder-symbol {
+  color: var(--folder-icon-color);
+  background: var(--folder-icon-bg);
+  border-color: var(--folder-border);
+}
+html
+  .atlas-library-fidelity
+  .fidelity-folder-surface
+  .folder-symbol.shape-bare {
+  background: transparent;
+  border-color: transparent;
+}
+html .atlas-library-fidelity .fidelity-folder-surface {
+  --folder-skin: var(--surface);
+}
+html .atlas-library-fidelity .fidelity-folder-surface.folder-style-onyx {
+  --folder-skin: #0b0d10;
+}
+html .atlas-library-fidelity .fidelity-folder-surface.folder-style-tinted {
+  --folder-skin: var(--folder-tinted);
+}
+html .atlas-library-fidelity .fidelity-folder-surface.folder-style-gradient {
+  --folder-skin: var(--folder-gradient);
+}
+html .atlas-library-fidelity .fidelity-folder-surface.folder-style-gradient,
+html .atlas-library-fidelity .folder-style-option.style-gradient {
+  background: var(--folder-gradient);
+}
+html .atlas-library-fidelity .folder-style-option.style-tinted {
+  background: var(--folder-tinted);
+}
+html .atlas-library-fidelity .fidelity-folder-surface.folder-style-outline,
+html .atlas-library-fidelity .folder-style-option.style-outline {
+  border-color: var(--folder-color);
+}
+html .atlas-library-fidelity .fidelity-folder-surface.folder-style-onyx {
+  box-shadow: inset 0 1px 24px
+    color-mix(in srgb, var(--folder-color) 10%, transparent);
+}
+html .atlas-library-fidelity .fidelity-folder-surface.folder-style-onyx strong {
+  color: #ecedef;
+}
+
+/* Reserve a complete service row. The icon and copy never share its space,
+   including dense/list views and narrow two-column cards. */
+html
+  .atlas-library-fidelity
+  .folder-grid[data-view]
+  .folder-container
+  > .fidelity-folder-surface {
+  padding: 62px 18px 20px;
+  min-height: 190px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 14px;
+  overflow: visible;
+}
+html .atlas-library-fidelity .folder-grid[data-view] .folder-controls {
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  transform: none;
+  gap: 0;
+  justify-content: flex-end;
+}
+html .atlas-library-fidelity .folder-grid[data-view] .folder-controls > * {
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  margin: 0;
+}
+html .atlas-library-fidelity .folder-grid[data-view] .folder-select-target {
+  margin-right: auto;
+}
+html .atlas-library-fidelity .folder-grid[data-view] .folder-bookmark,
+html
+  .atlas-library-fidelity
+  .folder-grid[data-view]
+  .folder-bookmark:is(:hover, [aria-pressed="true"]) {
+  background: transparent;
+  border-color: transparent;
+  color: var(--folder-mark-color);
+  box-shadow: none;
+}
+html .atlas-library-fidelity .folder-card-copy {
+  min-width: 0;
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+html .atlas-library-fidelity .folder-card-copy strong {
+  white-space: normal;
+  overflow: visible;
+  -webkit-line-clamp: unset;
+}
+html
+  .atlas-library-fidelity
+  .folder-grid[data-view]
+  .folder-container.is-selected
+  > .fidelity-folder-surface {
+  background: var(--folder-skin);
+  border-color: var(--folder-color);
+  box-shadow: 0 0 0 2px var(--folder-color);
+}
+html
+  .atlas-library-fidelity
+  .folder-grid[data-view]
+  .folder-container.is-selected
+  > .folder-style-tinted {
+  background: var(--folder-tinted);
+}
+html
+  .atlas-library-fidelity
+  .folder-grid[data-view]
+  .folder-container.is-selected
+  > .folder-style-gradient {
+  background: var(--folder-gradient);
+}
+html
+  .atlas-library-fidelity
+  .folder-grid[data-view]
+  .folder-container.is-selected
+  > .folder-style-onyx {
+  background: #0b0d10;
+}
+/* Press lives on the link; FLIP owns its parent. Neither effect moves text
+   through a filter or replaces the selected folder's skin with global green. */
+html
+  .atlas-library-fidelity
+  .folder-card[data-pressing]
+  > .fidelity-folder-surface,
+html
+  .atlas-library-fidelity
+  .folder-card
+  > .fidelity-folder-surface:focus-visible {
+  transform: translateY(-4px);
+  box-shadow:
+    0 8px 24px color-mix(in srgb, var(--folder-color) 32%, transparent),
+    0 0 0 1px var(--folder-color);
+  transition:
+    transform 180ms ease-out,
+    box-shadow 180ms ease-out;
+}
+html .atlas-library-fidelity .fidelity-folder-surface:is(:hover, :active) {
+  background: var(--folder-skin);
+  border-color: var(--folder-color);
+}
+html .atlas-library-fidelity .quick-appearance-editor .folder-icon-catalog {
+  max-height: min(32dvh, 280px);
+  min-height: 100px;
+  overflow: auto;
+  scroll-padding-block: 10px;
+}
+html dialog:has(.quick-appearance-editor) > .layer-foot {
+  flex: none;
+  position: relative;
+  padding-bottom: max(14px, env(safe-area-inset-bottom));
+}
+html dialog:has(.quick-appearance-editor) > .layer-body {
+  scroll-padding-bottom: 24px;
+}
+@media (max-width: 700px) {
+  .atlas-shell .atlas-content:has(.library-navigation-root) {
+    padding-top: 28px;
+  }
+  html
+    .atlas-library-fidelity
+    .folder-grid[data-view]
+    .folder-container
+    > .fidelity-folder-surface {
+    padding-inline: 12px;
+  }
+  html .atlas-library-fidelity .folder-grid[data-view] .folder-controls {
+    left: 4px;
+    right: 4px;
+  }
+  html .atlas-library-fidelity .folder-grid[data-view] .folder-controls > * {
+    width: 36px;
+    min-width: 36px;
+    height: 40px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html
+    .atlas-library-fidelity
+    .folder-card[data-pressing]
+    > .fidelity-folder-surface,
+  html
+    .atlas-library-fidelity
+    .folder-card
+    > .fidelity-folder-surface:focus-visible {
+    transform: none;
+    transition: none;
+  }
+}
+:root[data-motion="minimal"]
+  .atlas-library-fidelity
+  .folder-card
+  > .fidelity-folder-surface {
+  transform: none;
 }

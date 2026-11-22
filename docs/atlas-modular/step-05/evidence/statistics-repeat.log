@@ -1,0 +1,15 @@
+
+Running 7 tests using 1 worker
+
+
+
+(node:6520) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[1/7] tests\atlas-step04.spec.ts:459:3 › home and statistics 320
+[2/7] tests\atlas-step04.spec.ts:459:3 › home and statistics 360
+[3/7] tests\atlas-step04.spec.ts:459:3 › home and statistics 390
+[4/7] tests\atlas-step04.spec.ts:459:3 › home and statistics 430
+[5/7] tests\atlas-step04.spec.ts:459:3 › home and statistics 768
+[6/7] tests\atlas-step04.spec.ts:459:3 › home and statistics 1280
+[7/7] tests\atlas-step04.spec.ts:459:3 › home and statistics 1440
+  7 passed (41.6s)

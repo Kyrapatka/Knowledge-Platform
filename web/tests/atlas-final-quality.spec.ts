@@ -2,6 +2,9 @@ import { expect, test, type Page } from "@playwright/test";
 test.use({ hasTouch: true });
 
 async function account(page: Page) {
+  const interval = Number(process.env.ATLAS_QA_AUTH_INTERVAL_MS || 0);
+  if (interval > 0)
+    await new Promise((resolve) => setTimeout(resolve, interval));
   await page.goto("/");
   await page.getByRole("button", { name: "Sign in", exact: true }).waitFor();
   const auth = await page.evaluate(async () => {

@@ -18,3 +18,118 @@
 .atlas-statistics-fidelity .period-card dd {
   overflow-wrap: anywhere;
 }
+
+/* Module 04: the scale and its explanation share one compact heading. */
+.atlas-statistics-fidelity .period-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+}
+.atlas-statistics-fidelity .period-heading h2 {
+  margin: 0;
+}
+.atlas-statistics-fidelity .period-scale {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+}
+.atlas-statistics-fidelity .period-scale .segmented {
+  margin: 0;
+}
+.atlas-statistics-fidelity .period-info {
+  flex: none;
+  width: 32px;
+  height: 36px;
+  border-radius: 8px;
+  opacity: 0;
+}
+.atlas-statistics-fidelity
+  .period-scale:is(:hover, :focus-within)
+  .period-info {
+  opacity: 1;
+}
+.period-timezone[popover] {
+  position: fixed;
+  margin: 0;
+  width: min(296px, calc(100vw - 16px));
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
+  padding: 16px;
+  background: var(--elevated);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 12px 40px #0005;
+  font-size: 14px;
+}
+.atlas-statistics-fidelity .period-track {
+  align-items: flex-start;
+  transition: height 220ms ease-out;
+}
+.atlas-statistics-fidelity .period-window {
+  padding-block: 12px 8px;
+}
+.atlas-statistics-fidelity .period-card {
+  display: flex;
+  flex-direction: column;
+  height: auto;
+  min-height: 0;
+  gap: 8px;
+}
+.atlas-statistics-fidelity .period-card :is(h3, dl, p) {
+  margin-block: 0;
+}
+.atlas-statistics-fidelity .period-card > .btn {
+  align-self: flex-start;
+  margin-top: 4px;
+}
+.atlas-statistics-fidelity .period-details {
+  display: grid;
+  gap: 8px;
+}
+.atlas-statistics-fidelity .period-navigation {
+  margin-top: 0;
+}
+.atlas-statistics-fidelity .period-dots {
+  margin-top: 4px;
+}
+@media (hover: none), (pointer: coarse), (max-width: 700px) {
+  .atlas-statistics-fidelity .period-info {
+    opacity: 1;
+  }
+}
+@media (max-width: 430px) {
+  .atlas-statistics-fidelity .period-scale {
+    width: 100%;
+  }
+  .atlas-statistics-fidelity .period-scale .segmented {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    min-width: 0;
+    padding: 3px;
+  }
+  .atlas-statistics-fidelity .period-scale .segmented button {
+    min-width: 0;
+    padding: 8px 3px;
+    font-size: 12px;
+  }
+  .atlas-statistics-fidelity .period-navigation {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+  .atlas-statistics-fidelity .period-navigation .btn {
+    min-width: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .atlas-statistics-fidelity .period-track {
+    transition: none;
+  }
+}
+:root[data-motion="minimal"] .atlas-statistics-fidelity .period-track {
+  transition: none;
+}

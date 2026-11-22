@@ -1,0 +1,14 @@
+{
+  "date": "2026-11-22",
+  "baselineCommit": "03bae92",
+  "infrastructureFailuresExcluded": true,
+  "confirmedProductFailures": [
+    { "scenario": "open appearance dialog", "expected": "heading focused", "actual": "heading inactive; automatic input focus" },
+    { "scenario": "All to Base", "expected": "reflow and exit animation", "actual": "no exit ghost and no animated reflow" },
+    { "scenario": "390px service controls", "expected": "service row above icon", "actual": "control bottom 532.8px; icon top 513.8px" },
+    { "scenario": "exiting gradient folder during animation", "expected": "same gradient as before removal", "actual": "background image none because body clone lost scoped styles" },
+    { "scenario": "light theme Onyx icon", "expected": "icon contrast at least 3:1 against actual rendered background", "actualContrast": 2.2996563655164386, "reason": "legacy CSS replaced the calculated icon background" },
+    { "scenario": "close folder settings opened from card menu", "expected": "focus returns to surviving card menu trigger", "actual": "trigger inactive because the original menu item had unmounted" }
+  ],
+  "tests": "web/tests/atlas-step01.spec.ts"
+}

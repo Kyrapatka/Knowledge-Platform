@@ -1,0 +1,78 @@
+
+Running 26 tests using 1 worker
+
+
+
+(node:15636) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[1/26] tests\atlas-fidelity-interactions.spec.ts:86:1 › Home resumes the real session without grading and tolerates malformed saved shortcuts
+[2/26] tests\atlas-fidelity-interactions.spec.ts:180:1 › real folder workspace retains identity, server progress, preview and material save
+[3/26] tests\atlas-fidelity-interactions.spec.ts:251:1 › material editor preserves its draft after forbidden and conflict responses, then saves through the real API
+[4/26] tests\atlas-fidelity-interactions.spec.ts:313:1 › donor material drawer preserves every active schema and metadata field across all templates
+[5/26] tests\atlas-fidelity-interactions.spec.ts:449:1 › Atlas bulk delete requires confirmation and the real server removes the selected folder
+[6/26] tests\atlas-fidelity-interactions.spec.ts:476:1 › folder editor saves real workshop and local appearance, preserves other folders and reload
+[7/26] tests\atlas-fidelity-interactions.spec.ts:581:1 › real Library retains four views, selection identity, favorites, preview and editor save
+[8/26] tests\atlas-fidelity-interactions.spec.ts:651:1 › mobile menu starts a real training session and inline difficulty persists
+[9/26] tests\atlas-fidelity-interactions.spec.ts:700:1 › real formula exercise retains KaTeX, worked support and the actual exercise answer
+[10/26] tests\atlas-fidelity-interactions.spec.ts:768:1 › revealed Focus Next grades once, history never grades and Undo remains server-owned
+[11/26] tests\atlas-fidelity-interactions.spec.ts:863:1 › Focus summary keeps real review counts, the active plan, reload and server Undo
+[12/26] tests\atlas-fidelity-interactions.spec.ts:954:1 › Focus Finish shows real results without finishing the server plan and can resume or Undo
+[13/26] tests\atlas-fidelity-interactions.spec.ts:1044:1 › Atlas interview retains every server answer field, one grade, reload, Undo and explicit finish without SRS changes
+[14/26] tests\atlas-fidelity-interactions.spec.ts:1221:1 › Atlas interview setup saves versioned server presets, edits defaults and starts their real Deep configuration
+[15/26] tests\atlas-fidelity-interactions.spec.ts:1334:1 › Atlas Home shows real daily counts and favorites, and creates the selected folder template
+[16/26] tests\atlas-fidelity-interactions.spec.ts:1412:1 › Atlas Statistics keeps real totals, period navigation, daily history and current folder directions
+[17/26] tests\atlas-fidelity-interactions.spec.ts:1481:1 › Focus carousel folder override and audio settings persist without grading or changing the current card
+[18/26] tests\atlas-fidelity-interactions.spec.ts:1588:1 › training drawer presets persist locally and start the real server with their configured parameters
+  1) tests\atlas-fidelity-interactions.spec.ts:1588:1 › training drawer presets persist locally and start the real server with their configured parameters 
+
+    Error: dialog.accept: Protocol error (Page.handleJavaScriptDialog): Not attached to an active page
+
+      1634 |     "17",
+      1635 |   );
+    > 1636 |   page.once("dialog", (d) => d.accept());
+           |                                ^
+      1637 |   await dialog
+      1638 |     .getByRole("button", { name: "Close dialog", exact: true })
+      1639 |     .click();
+        at _Page.<anonymous> (E:\go_pr\knowledge-platform\web\tests\atlas-fidelity-interactions.spec.ts:1636:32)
+
+    Error: page.reload: net::ERR_ABORTED; maybe frame was detached?
+    Call log:
+      - waiting for navigation until "load"
+
+
+      1638 |     .getByRole("button", { name: "Close dialog", exact: true })
+      1639 |     .click();
+    > 1640 |   await page.reload();
+           |              ^
+      1641 |   await page
+      1642 |     .getByRole("button", { name: "Настройки тренировки", exact: true })
+      1643 |     .click();
+        at E:\go_pr\knowledge-platform\web\tests\atlas-fidelity-interactions.spec.ts:1640:14
+
+    Error Context: test-results\step05-real\atlas-fidelity-interaction-1ee7c-their-configured-parameters\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\step05-real\atlas-fidelity-interaction-1ee7c-their-configured-parameters\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\step05-real\atlas-fidelity-interaction-1ee7c-their-configured-parameters\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+
+(node:13564) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[19/26] tests\atlas-fidelity-interactions.spec.ts:1689:1 › Focus Next retries a lost real answer with the identical command and one server grade
+[20/26] tests\atlas-fidelity-interactions.spec.ts:1756:1 › donor import wizard edits, undoes and commits once through the real Go API
+[21/26] tests\atlas-fidelity-interactions.spec.ts:1829:1 › folder import validates edited versioned JSON and atomically creates a real folder once
+[22/26] tests\atlas-fidelity-interactions.spec.ts:1950:1 › lost real import response restores the saved command after reload without duplicates
+[23/26] tests\atlas-fidelity-interactions.spec.ts:2015:1 › scoped header search and old section deep links remain functional
+[24/26] tests\atlas-fidelity-interactions.spec.ts:2038:1 › settings preview and future folder defaults persist without changing real learning data
+[25/26] tests\atlas-fidelity-interactions.spec.ts:2211:1 › settings reports blocked local storage without claiming future folder settings were saved
+[26/26] tests\atlas-fidelity-interactions.spec.ts:2237:1 › view reflow animates actual cards with clear text and reduced-motion fallback
+  1 failed
+    tests\atlas-fidelity-interactions.spec.ts:1588:1 › training drawer presets persist locally and start the real server with their configured parameters 
+  25 passed (8.7m)

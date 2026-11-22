@@ -1,0 +1,10 @@
+
+Running 2 tests using 1 worker
+
+
+
+(node:14876) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[1/2] tests\atlas-step04.spec.ts:192:3 › touch timezone › carousel keyboard and native touch keep period navigation
+[2/2] tests\atlas-step04.spec.ts:252:1 › Home hold lifts the folder with normal motion
+  2 passed (7.5s)

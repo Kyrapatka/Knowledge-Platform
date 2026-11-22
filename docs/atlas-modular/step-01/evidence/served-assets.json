@@ -1,0 +1,33 @@
+{
+  "origin": "http://127.0.0.1:8089",
+  "records": [
+    {
+      "url": "/assets/index-D0OaUbGz.js",
+      "status": 200,
+      "built": "966739e97be1c7c2f057a8f04b2366ec23a026572f6e55a10df7a4a4c9679db3",
+      "served": "966739e97be1c7c2f057a8f04b2366ec23a026572f6e55a10df7a4a4c9679db3",
+      "match": true
+    },
+    {
+      "url": "/assets/markdown-C1ujwWlH.js",
+      "status": 200,
+      "built": "eebb4c3b47f7cd49010be161b121a300dea327ea4e358e78a53d2fff88cc53f0",
+      "served": "eebb4c3b47f7cd49010be161b121a300dea327ea4e358e78a53d2fff88cc53f0",
+      "match": true
+    },
+    {
+      "url": "/assets/math-2RVCcbwA.js",
+      "status": 200,
+      "built": "d9df30004ffc52bac81ecc29f852265c73908bf975762f0619bb94a260a70a33",
+      "served": "d9df30004ffc52bac81ecc29f852265c73908bf975762f0619bb94a260a70a33",
+      "match": true
+    },
+    {
+      "url": "/assets/index-DofoqwrN.css",
+      "status": 200,
+      "built": "e949b92dc8cdb03884dcba322617ae66083f913253311707f0567a4b32cccb30",
+      "served": "e949b92dc8cdb03884dcba322617ae66083f913253311707f0567a4b32cccb30",
+      "match": true
+    }
+  ]
+}

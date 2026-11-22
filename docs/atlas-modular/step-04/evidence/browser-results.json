@@ -1,0 +1,432 @@
+{
+  "baseURL": "http://127.0.0.1:8089",
+  "browser": "headless Microsoft Edge",
+  "finalPassed": 34,
+  "runs": [
+    {
+      "label": "final",
+      "stats": {
+        "startTime": "2026-11-22T16:13:05.006Z",
+        "duration": 105273.55500000001,
+        "expected": 21,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "cases": [
+        {
+          "title": "real training history sorts, deduplicates, renames and removes folders",
+          "file": "atlas-step04.spec.ts",
+          "status": "passed",
+          "durationMs": 15770,
+          "console-check": []
+        },
+        {
+          "title": "timezone is response driven with click dismissal",
+          "file": "atlas-step04.spec.ts",
+          "status": "passed",
+          "durationMs": 1492,
+          "console-check": []
+        },
+        {
+          "title": "calendar boundaries follow the response timezone rather than a fixed offset",
+          "file": "atlas-step04.spec.ts",
+          "status": "passed",
+          "durationMs": 714,
+          "console-check": []
+        },
+        {
+          "title": "recent preview 1",
+          "file": "atlas-step04.spec.ts",
+          "status": "passed",
+          "durationMs": 1610,
+          "console-check": []
+        },
+        {
+          "title": "recent preview 5",
+          "file": "atlas-step04.spec.ts",
+          "status": "passed",
+          "durationMs": 1412,
+          "console-check": []
+        },
+        {
+          "title": "statistics composition capture",
+          "file": "atlas-step04.spec.ts",
+          "status": "passed",
+          "durationMs": 1436,
+          "geometry": {
+            "x": 76.0625,
+            "y": 256.03125,
+            "width": 237.125,
+            "height": 298
+          },
+          "console-check": []
+        },
+        {
+          "title": "opening a folder is not training history",
+          "file": "atlas-step04.spec.ts",
+          "status": "passed",
+          "durationMs": 2741,
+          "console-check": []
+        },
+        {
+          "title": "home and statistics 320",
+          "file": "atlas-step04.spec.ts",
+          "status": "passed",
+          "durationMs": 8648,
+          "geometry": {
+            "width": 320,
+            "footerGap": 19,
+            "card": {
+              "x": 68.21875,
+              "y": 122.46875,
+              "width": 183.9375,
+              "height": 350
+            },
+            "navigation": {
+              "x": 39,
+              "y": 480.46875,
+              "width": 242,
+              "height": 49.1875
+            }
+          },
+          "console-check": []
+        },
+        {
+          "title": "home and statistics 360",
+          "file": "atlas-step04.spec.ts",
+          "status": "passed",
+          "durationMs": 10715,
+          "geometry": {
+            "width": 360,
+            "footerGap": 19,
+            "card": {
+              "x": 73.296875,
+              "y": 192.46875,
+              "width": 214.34375,
+              "height": 318
+            },
+            "navigation": {
+              "x": 39,
+              "y": 518.46875,
+              "width": 282,
+              "height": 49.1875
+            }
+          },
+          "console-check": []
+        },
+        {
+          "title": "home and statistics 390",
+          "file": "atlas-step04.spec.ts",
+          "status": "passed",
+          "durationMs": 9656,
+          "geometry": {
+            "width": 390,
+            "footerGap": 19,
+            "card": {
+              "x": 76.0625,
+              "y": 256.03125,
+              "width": 237.125,
+              "height": 298
+            },
+            "navigation": {
+              "x": 39,
+              "y": 562.03125,
+              "width": 312,
+              "height": 49.1875
+            }
+          },
+          "console-check": []
+        },
+        {
+          "title": "home and statistics 430",
+          "file": "atlas-step04.spec.ts",
+          "status": "passed",
+          "durationMs": 7617,
+          "geometry": {
+            "width": 430,
+            "footerGap": 19,
+            "card": {
+              "x": 81.140625,
+              "y": 293.03125,
+              "width": 267.53125,
+              "height": 280
+            },
+            "navigation": {
+              "x": 39,
+              "y": 581.03125,
+              "width": 352,
+              "height": 44
+            }
+          },
+          "console-check": []
+        },
+        {
+          "title": "home and statistics 768",
+          "file": "atlas-step04.spec.ts",
+          "status": "passed",
+          "durationMs": 6639,
+          "geometry": {
+            "width": 768,
+            "footerGap": 25,
+            "card": {
+              "x": 288.328125,
+              "y": 331.734375,
+              "width": 370.90625,
+              "height": 306
+            },
+            "navigation": {
+              "x": 230,
+              "y": 645.734375,
+              "width": 488,
+              "height": 42
+            }
+          },
+          "console-check": []
+        },
+        {
+          "title": "home and statistics 1280",
+          "file": "atlas-step04.spec.ts",
+          "status": "passed",
+          "durationMs": 9252,
+          "geometry": {
+            "width": 1280,
+            "footerGap": 25,
+            "card": {
+              "x": 404.265625,
+              "y": 268.9375,
+              "width": 703.78125,
+              "height": 306
+            },
+            "navigation": {
+              "x": 293,
+              "y": 582.9375,
+              "width": 926,
+              "height": 42
+            }
+          },
+          "console-check": []
+        },
+        {
+          "title": "home and statistics 1440",
+          "file": "atlas-step04.spec.ts",
+          "status": "passed",
+          "durationMs": 8818,
+          "geometry": {
+            "width": 1440,
+            "footerGap": 25,
+            "card": {
+              "x": 423.1875,
+              "y": 294.9375,
+              "width": 825.375,
+              "height": 306
+            },
+            "navigation": {
+              "x": 293,
+              "y": 608.9375,
+              "width": 1086,
+              "height": 42
+            }
+          },
+          "console-check": []
+        },
+        {
+          "title": "unknown zone and direct touch",
+          "file": "atlas-step04.spec.ts",
+          "status": "passed",
+          "durationMs": 1382,
+          "console-check": []
+        },
+        {
+          "title": "preferences defaults, invalid JSON, version and blocked storage",
+          "file": "library-preferences.spec.ts",
+          "status": "passed",
+          "durationMs": 126
+        },
+        {
+          "title": "preferences round trip is scoped to the signed-in user",
+          "file": "library-preferences.spec.ts",
+          "status": "passed",
+          "durationMs": 31
+        },
+        {
+          "title": "category assignment/removal keeps folders and favorites; collapse persists",
+          "file": "library-preferences.spec.ts",
+          "status": "passed",
+          "durationMs": 17
+        },
+        {
+          "title": "deleted folders clear stale/default targets; one-off copy keeps the default",
+          "file": "library-preferences.spec.ts",
+          "status": "passed",
+          "durationMs": 8
+        },
+        {
+          "title": "folder sorting, category search and deterministic ties do not mutate API data",
+          "file": "library-preferences.spec.ts",
+          "status": "passed",
+          "durationMs": 34
+        },
+        {
+          "title": "Favorites-first combines with sorting and can be disabled",
+          "file": "library-preferences.spec.ts",
+          "status": "passed",
+          "durationMs": 5
+        }
+      ]
+    },
+    {
+      "label": "regression",
+      "stats": {
+        "startTime": "2026-11-22T16:13:34.003Z",
+        "duration": 105263.674,
+        "expected": 11,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "cases": [
+        {
+          "title": "Atlas Home shows real daily counts and favorites, and creates the selected folder template",
+          "file": "atlas-fidelity-interactions.spec.ts",
+          "status": "passed",
+          "durationMs": 20439
+        },
+        {
+          "title": "Atlas Statistics keeps real totals, period navigation, daily history and current folder directions",
+          "file": "atlas-fidelity-interactions.spec.ts",
+          "status": "passed",
+          "durationMs": 15945
+        },
+        {
+          "title": "opening searchable appearance dialog keeps keyboard closed and restores focus",
+          "file": "atlas-step01.spec.ts",
+          "status": "passed",
+          "durationMs": 3775
+        },
+        {
+          "title": "mobile service actions do not overlap icon or navigate, hold cancels on scroll",
+          "file": "atlas-step01.spec.ts",
+          "status": "passed",
+          "durationMs": 1698
+        },
+        {
+          "title": "Save, Cancel, reload and Home preserve the same appearance at mobile and desktop",
+          "file": "atlas-step01.spec.ts",
+          "status": "passed",
+          "durationMs": 4727
+        },
+        {
+          "title": "material selection and toolbar 320",
+          "file": "atlas-step02.spec.ts",
+          "status": "passed",
+          "durationMs": 6926
+        },
+        {
+          "title": "material selection and toolbar 360",
+          "file": "atlas-step02.spec.ts",
+          "status": "passed",
+          "durationMs": 9442
+        },
+        {
+          "title": "material selection and toolbar 390",
+          "file": "atlas-step02.spec.ts",
+          "status": "passed",
+          "durationMs": 5523
+        },
+        {
+          "title": "material selection and toolbar 430",
+          "file": "atlas-step02.spec.ts",
+          "status": "passed",
+          "durationMs": 6048
+        },
+        {
+          "title": "material selection and toolbar 1280",
+          "file": "atlas-step02.spec.ts",
+          "status": "passed",
+          "durationMs": 5091
+        },
+        {
+          "title": "Focus layout and summary 390",
+          "file": "atlas-step03.spec.ts",
+          "status": "passed",
+          "durationMs": 7616,
+          "geometry": [
+            {
+              "cls": "training-carousel-viewport",
+              "h": 425,
+              "y": 245.984375,
+              "cssH": "425px",
+              "max": "none"
+            },
+            {
+              "cls": "training-slide slot-current",
+              "h": 425,
+              "y": 245.984375,
+              "cssH": "424.578px",
+              "max": "none"
+            },
+            {
+              "cls": "training-card-scroll question-card",
+              "h": 360,
+              "y": 246.984375,
+              "cssH": "359.578px",
+              "max": "none"
+            },
+            {
+              "cls": "training-card-meta",
+              "h": 63,
+              "y": 606.5625,
+              "cssH": "63px",
+              "max": "none"
+            }
+          ],
+          "console-check": {
+            "errors": []
+          }
+        }
+      ]
+    },
+    {
+      "label": "inputs",
+      "stats": {
+        "startTime": "2026-11-22T16:15:46.232Z",
+        "duration": 7511.913,
+        "expected": 2,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "cases": [
+        {
+          "title": "Home hold lifts the folder with normal motion",
+          "file": "atlas-step04.spec.ts",
+          "status": "passed",
+          "durationMs": 2469,
+          "console-check": []
+        },
+        {
+          "title": "carousel keyboard and native touch keep period navigation",
+          "file": "atlas-step04.spec.ts",
+          "status": "passed",
+          "durationMs": 2763,
+          "console-check": []
+        }
+      ]
+    }
+  ],
+  "superseded": [
+    {
+      "label": "initial final",
+      "expected": 14,
+      "unexpected": 7,
+      "reason": "Synthetic pointerdown did not establish native hover/active; native hold needed keyboard/scroll settling. Replaced with real pointer and rerun all seven widths."
+    },
+    {
+      "label": "initial regression",
+      "expected": 9,
+      "unexpected": 1,
+      "reason": "Material menu opened before debounced sort response; test now waits for the requested response. All five material widths rerun."
+    }
+  ]
+}

@@ -52,11 +52,16 @@ export function MaterialWorkspace({
         return "list";
       }
     }),
-    [selectionMode, setSelectionMode] = useState(false),
+    [selectionMode, setSelectionMode] = useState(true),
     [previewId, setPreviewId] = useState(""),
     [menu, setMenu] = useState(""),
     [progressId, setProgressId] = useState("");
   const [storageError, setStorageError] = useState(false);
+  const [selectionNotice, setSelectionNotice] = useState("");
+  useEffect(() => {
+    setSelectionMode(true);
+    setSelectionNotice("");
+  }, [folder.id]);
   useEffect(() => {
     try {
       localStorage.setItem(`knowledge:material-view:v1:${folder.id}`, view);
@@ -180,11 +185,18 @@ export function MaterialWorkspace({
               aria-pressed={selectionMode}
               onClick={() => {
                 setSelectionMode(!selectionMode);
-                if (selectionMode) onSelectVisible([]);
+                if (selectionMode) {
+                  onSelectVisible([]);
+                  setSelectionNotice(
+                    selected.length
+                      ? "Выделение снято. Материалы не изменены."
+                      : "",
+                  );
+                } else setSelectionNotice("");
               }}
             >
               <CheckSquare size={17} />
-              Выделение
+              {selectionMode ? "Скрыть выделение" : "Показать выделение"}
             </button>
             {selectionMode && (
               <label className="material-select-all">
@@ -202,6 +214,7 @@ export function MaterialWorkspace({
             )}
           </div>
         </div>
+        {selectionNotice && <p role="status">{selectionNotice}</p>}
         <p className="material-progress-note">
           Показаны данные текущего серверного плана. Для новых материалов
           прогресс ещё не начат.
@@ -244,18 +257,20 @@ export function MaterialWorkspace({
                   className="material-main"
                   role={view === "table" ? "cell" : undefined}
                 >
-                  <input
-                    className={`atlas-checkbox material-row-checkbox ${selectionMode ? "" : "peek"}`}
-                    type="checkbox"
-                    aria-label={`Select ${title}`}
-                    checked={selected.includes(m.id)}
-                    onChange={() => toggle(m.id)}
-                  />
+                  {selectionMode && (
+                    <input
+                      className="atlas-checkbox material-row-checkbox"
+                      type="checkbox"
+                      aria-label={`Select ${title}`}
+                      checked={selected.includes(m.id)}
+                      onChange={() => toggle(m.id)}
+                    />
+                  )}
                   <button
                     className="material-row-open"
                     title={title}
                     onClick={() =>
-                      selectionMode ? toggle(m.id) : setPreviewId(m.id)
+                      selected.length ? toggle(m.id) : setPreviewId(m.id)
                     }
                   >
                     <span className={`type-icon ${kind}`}>

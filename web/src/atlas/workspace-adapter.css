@@ -126,6 +126,78 @@
   display: block;
   width: 100%;
 }
+
+/* Stage 02: compact tools with permanent selection affordances. */
+.atlas-folder-workspace
+  .library-folder-header
+  .btn.primary.folder-training-primary {
+  background: #40d879;
+  border-color: #40d879;
+  color: #082314;
+}
+.atlas-folder-workspace
+  .library-folder-header
+  .btn.primary.folder-training-primary:hover:not(:disabled) {
+  background: #55e58a;
+}
+.atlas-folder-workspace
+  .library-folder-header
+  .btn.primary.folder-training-primary:active:not(:disabled) {
+  background: #30c768;
+  transform: translateY(1px);
+}
+.atlas-folder-workspace .selection-clear-slot:not(.visible) {
+  display: none;
+}
+.atlas-folder-workspace .folder-material-toolbar {
+  margin-bottom: 12px;
+  gap: 12px;
+}
+html .atlas-folder-workspace .material-controls {
+  margin: 0;
+  gap: 10px;
+  align-items: end;
+}
+html .atlas-folder-workspace .material-progress-note {
+  margin: 10px 0;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.atlas-folder-workspace .material-main:not(:has(.material-row-checkbox)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+html .atlas-folder-workspace .material-selection-anchor {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+html .atlas-folder-workspace .material-controls .material-view-switch,
+html .atlas-folder-workspace .material-controls .material-selection-anchor {
+  margin: 0;
+  height: auto;
+}
+html .atlas-folder-workspace .material-controls .material-select-all {
+  position: static;
+  height: auto;
+  min-height: 36px;
+}
+html .atlas-folder-workspace .material-workspace-v2 {
+  margin-top: 0;
+}
+@media (max-width: 700px) {
+  html .atlas-folder-workspace .material-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  html .atlas-folder-workspace .material-selection-anchor {
+    grid-column: 1 / -1;
+    justify-content: space-between;
+    width: 100%;
+  }
+  html .atlas-folder-workspace .material-controls > label {
+    grid-column: auto;
+    margin: 0;
+  }
+}
 .atlas-folder-workspace .folder-toolbar-end > .atlas-select {
   width: 160px;
   flex-shrink: 0;
@@ -206,6 +278,10 @@
   display: grid;
   gap: 20px;
   overflow-wrap: anywhere;
+}
+.atlas-editor-fidelity .material-details-body .text-button {
+  min-height: 40px;
+  padding-block: 8px;
 }
 .atlas-editor-fidelity .material-details-body .detail-field {
   margin: 0;

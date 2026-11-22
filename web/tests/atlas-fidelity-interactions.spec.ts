@@ -1,5 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 async function seed(page: Page) {
+  // Optional pacing for the local QA server's unchanged registration limit.
+  const interval = Number(process.env.ATLAS_QA_AUTH_INTERVAL_MS || 0);
+  if (interval > 0)
+    await new Promise((resolve) => setTimeout(resolve, interval));
   await page.goto("/");
   await page.getByRole("button", { name: "Sign in", exact: true }).waitFor();
   const auth = await page.evaluate(async () => {
@@ -197,12 +201,16 @@ test("real folder workspace retains identity, server progress, preview and mater
   await page
     .getByRole("button", { name: "Компактный список", exact: true })
     .click();
-  await page.getByRole("button", { name: "Выделение", exact: true }).click();
   await row.getByRole("checkbox").check();
   await expect(
     page.getByRole("region", { name: "Material bulk actions" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Выделение", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Скрыть выделение", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Показать выделение", exact: true })
+    .click();
   await expect(row.getByRole("checkbox")).not.toBeChecked();
   await row.locator(".material-row-open").click();
   const preview = page.getByRole("complementary", { name: "Material preview" });
@@ -1629,6 +1637,7 @@ test("training drawer presets persist locally and start the real server with the
   await dialog
     .getByRole("button", { name: "Close dialog", exact: true })
     .click();
+  await expect(dialog).not.toBeVisible();
   await page.reload();
   await page
     .getByRole("button", { name: "Настройки тренировки", exact: true })
