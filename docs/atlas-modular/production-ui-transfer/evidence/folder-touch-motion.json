@@ -1,0 +1,32 @@
+{
+  "initial": {
+    "transform": "none",
+    "translate": "none",
+    "background": "linear-gradient(130deg, rgb(77, 62, 91), rgb(67, 45, 60) 58%, rgb(23, 25, 28))",
+    "color": "rgba(0, 0, 0, 0)",
+    "duration": "0.2s"
+  },
+  "down": {
+    "transform": "matrix(1, 0, 0, 1, 0, -2)",
+    "translate": "none",
+    "background": "linear-gradient(130deg, rgb(77, 62, 91), rgb(67, 45, 60) 58%, rgb(23, 25, 28))",
+    "color": "rgba(0, 0, 0, 0)",
+    "duration": "0s"
+  },
+  "frames": [
+    "matrix(1, 0, 0, 1, 0, -1.38589)",
+    "matrix(1, 0, 0, 1, 0, -1.1023)",
+    "matrix(1, 0, 0, 1, 0, -0.849664)",
+    "matrix(1, 0, 0, 1, 0, -0.630145)",
+    "matrix(1, 0, 0, 1, 0, -0.446773)",
+    "matrix(1, 0, 0, 1, 0, -0.299547)",
+    "matrix(1, 0, 0, 1, 0, -0.18541)",
+    "matrix(1, 0, 0, 1, 0, -0.098501)",
+    "matrix(1, 0, 0, 1, 0, -0.0374952)",
+    "none",
+    "none",
+    "none",
+    "none",
+    "none"
+  ]
+}

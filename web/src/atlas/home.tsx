@@ -4,7 +4,6 @@ import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowRight,
   Clock3,
-  FolderOpen,
   FolderPlus,
   Mic,
   Play,
@@ -13,9 +12,13 @@ import {
 import { useAuth } from "../auth";
 import { useLibrary } from "../library/context";
 import { useLibraryPreferences } from "../library/preferences-context";
-import { api, errorText, readStored } from "../api";
-import type { Folder, Statistics } from "../types";
-import { readSavedTraining } from "../training-state";
+import { api, ApiError, errorText, readStored } from "../api";
+import type { Folder, MaterialPage, Plan, Statistics } from "../types";
+import {
+  hasTrainingSnapshot,
+  lastTrainingSources,
+  readSavedTraining,
+} from "../training-state";
 import { FolderEditor } from "../editors";
 import { ImportFolder } from "../import-folder";
 import { ErrorBox, Spinner } from "../ui";
@@ -30,7 +33,8 @@ type Template = "english_words" | "interview_questions" | "formulas";
 
 export function AtlasHome() {
   const { user } = useAuth(),
-    { data, loading, error, reload, launch, notify } = useLibrary();
+    { data, loading, error, reload, launch, repeatTraining, notify } =
+      useLibrary();
   const { preferences } = useLibraryPreferences();
   const navigate = useNavigate();
   const [statistics, setStatistics] = useState<Statistics | null>(null),
@@ -50,6 +54,7 @@ export function AtlasHome() {
   const recentId = useId();
   const [recentOpen, setRecentOpen] = useState(false),
     [allRecent, setAllRecent] = useState(false);
+  const checkingLast = useRef(false);
   const saved = readSavedTraining(`knowledge:training:${user.id}`);
   const interviewId = readStored<string>(`knowledge:interview:${user.id}`);
   // Saved IDs are navigation shortcuts, not proof of a current server status.
@@ -83,6 +88,125 @@ export function AtlasHome() {
   if (loading && !data) return <Spinner />;
   if (!data) return error ? <ErrorBox error={error} retry={reload} /> : null;
   const folders = data.folders;
+  const activeFocus = !!saved?.session_ids.length && !saved.completed;
+  const activeSources = saved?.sources.length ? saved.sources : null;
+  const lastSources =
+    (activeFocus ? activeSources : null) ??
+    lastTrainingSources(user.id) ??
+    activeSources;
+  let lastIssue = "";
+  if (
+    (lastSources || saved?.sources)?.some(
+      (s) => !folders.some((f) => f.id === s.folder_id && f.material_count),
+    )
+  )
+    lastIssue = "Исходная папка удалена, пуста или недоступна.";
+  else if (
+    (!saved && hasTrainingSnapshot(`knowledge:training:${user.id}`)) ||
+    (!lastSources && hasTrainingSnapshot(`knowledge:last-training:${user.id}`))
+  )
+    lastIssue = "Сохранённые настройки тренировки повреждены.";
+  const chooseSources = () => {
+    if (data.totals.material_count) launch([]);
+    else if (folders.length) navigate(`/folders/${folders[0].id}`);
+    else setCreating("english_words");
+  };
+  async function openLastTraining() {
+    if (checkingLast.current) return;
+    if (lastIssue) {
+      notify(lastIssue);
+      chooseSources();
+      return;
+    }
+    if (activeFocus) {
+      navigate("/train");
+      return;
+    }
+    if (!lastSources) {
+      chooseSources();
+      return;
+    }
+    checkingLast.current = true;
+    try {
+      for (const source of lastSources) {
+        const folder = folders.find((f) => f.id === source.folder_id);
+        if (
+          source.topics?.some(
+            (topic) =>
+              !folder?.topics.some((t) => (t.name || "__none__") === topic),
+          )
+        ) {
+          notify(
+            "Темы последней тренировки недоступны. Выберите папки заново.",
+          );
+          chooseSources();
+          return;
+        }
+        const missing = new Set(source.material_ids);
+        let offset = 0;
+        while (missing.size) {
+          const page = await api<MaterialPage>(
+            `/library/folders/${encodeURIComponent(source.folder_id)}/materials?limit=100&offset=${offset}`,
+          );
+          for (const item of page.items) missing.delete(item.id);
+          offset += page.items.length;
+          if (!page.items.length || offset >= page.total) break;
+        }
+        if (missing.size) {
+          notify(
+            "Материалы последней тренировки недоступны. Выберите папки заново.",
+          );
+          chooseSources();
+          return;
+        }
+      }
+      for (const id of new Set(
+        lastSources.map((s) => s.plan_id).filter((id): id is string => !!id),
+      )) {
+        const plan = await api<Plan>(
+          `/training/plans/${encodeURIComponent(id)}`,
+        );
+        if (plan.status === "cancelled") {
+          notify("План последней тренировки отменён. Выберите папки заново.");
+          chooseSources();
+          return;
+        }
+        if (
+          lastSources.some(
+            (s) =>
+              s.plan_id === id && !plan.source_folder_ids.includes(s.folder_id),
+          )
+        ) {
+          notify(
+            "План тренировки недоступен для сохранённой папки. Выберите папки заново.",
+          );
+          chooseSources();
+          return;
+        }
+      }
+      repeatTraining(lastSources);
+    } catch (error) {
+      notify(
+        error instanceof ApiError && [400, 403, 404].includes(error.status)
+          ? "План тренировки недоступен. Выберите папки заново."
+          : errorText(error),
+      );
+      chooseSources();
+    } finally {
+      checkingLast.current = false;
+    }
+  }
+  const lastHint = lastIssue
+    ? lastIssue + " Выберите папки для нового занятия."
+    : activeFocus
+      ? "Продолжить тренировку с текущей карточки."
+      : lastSources
+        ? "Начать новое занятие с папками и настройками последней тренировки."
+        : data.totals.material_count
+          ? "Выберите папки для первой тренировки."
+          : folders.length
+            ? "Добавьте материалы в папку для первой тренировки."
+            : "Создайте папку для первой тренировки.";
   const favourites = folders.filter(
     (folder) => preferences.folders[folder.id]?.favorite,
   );
@@ -127,10 +251,10 @@ export function AtlasHome() {
       text: "Импорт JSON с проверкой данных перед добавлением.",
     },
     {
-      title: "Открыть библиотеку",
-      icon: FolderOpen,
-      run: () => navigate("/"),
-      text: "Ваши папки и материалы. Выберите секцию, откройте папку и начните тренировку.",
+      title: "Последняя тренировка",
+      icon: Play,
+      run: openLastTraining,
+      text: lastHint,
     },
     {
       title: "Интервью",

@@ -6,11 +6,11 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
-import type { CardField, Presentation } from "../types";
+import { createPortal } from "react-dom";
+import type { CardField, Presentation, TrainingPoolPreview } from "../types";
 import { Markdown } from "../ui";
 import { WordExample } from "../example";
 import { PronounceButton } from "../speech";
-import { SoftWindText } from "./SoftWindText";
 import { TrainingAnswerSections } from "./TrainingAnswerSections";
 import { SupplementaryCarousel } from "./SupplementaryCarousel";
 import { focusMotionQuiet as quiet } from "./focus-motion";
@@ -21,9 +21,25 @@ type Snapshot = {
   folder: string;
   revealed: boolean;
 };
+type PreviewSnapshot = {
+  card: TrainingPoolPreview & { id: string };
+  algorithm: string;
+  folder: string;
+  preview: true;
+};
+type LearningCardData = Pick<
+  Presentation,
+  | "id"
+  | "material_id"
+  | "question"
+  | "answer"
+  | "foreign_word"
+  | "direction"
+  | "example"
+>;
 
-// A presentation adapter only. Snapshots are previously displayed server DTOs;
-// they never form a local queue or change the server's current presentation.
+// The server supplies one current presentation at a time. The carousel can
+// revisit delivered presentations without changing which attempt is gradable.
 export function FocusExperience({
   card,
   algorithm,
@@ -35,23 +51,33 @@ export function FocusExperience({
   carousel,
   onBrowsing,
   answered,
-  automaticNext = true,
   mode = "Focus",
   metaControl,
+  desktopAudioHost,
+  cardAudio,
+  navActions,
+  previews,
 }: {
   card: Presentation;
   algorithm: string;
   folder: string;
   shown: boolean;
   flip: () => void;
-  next: () => void;
+  next?: () => void;
   busy: boolean;
   carousel: boolean;
   onBrowsing: (value: boolean) => void;
   answered: number;
-  automaticNext?: boolean;
   mode?: string;
   metaControl?: ReactNode;
+  desktopAudioHost?: HTMLDivElement | null;
+  cardAudio?: (snapshot: {
+    card: LearningCardData;
+    algorithm: string;
+    revealed: boolean;
+  }) => ReactNode;
+  navActions?: ReactNode;
+  previews?: (TrainingPoolPreview & { folder: string; algorithm: string })[];
 }) {
   const previous = useRef<Snapshot>({
     card,
@@ -63,29 +89,57 @@ export function FocusExperience({
     closedMemory = useRef(new Map<string, string[]>()),
     scrollMemory = useRef(new Map<string, number>());
   const [history, setHistory] = useState<Snapshot[]>([]),
-    [browsing, setBrowsing] = useState<number | null>(null);
+    [browsedId, setBrowsedId] = useState<string | null>(null);
   const priorVisible = useRef<string[]>([]);
+  const moveDirection = useRef<-1 | 1>(1);
   const viewport = useRef<HTMLDivElement>(null),
     centre = useRef<HTMLDivElement>(null),
     scroll = useRef<HTMLElement>(null);
   const [height, setHeight] = useState(320);
+  const [mobileAudioHost, setMobileAudioHost] = useState<HTMLDivElement | null>(
+    null,
+  );
+  const active = { card, algorithm, folder, revealed: shown };
+  const activeIndex = history.length;
+  const pool: PreviewSnapshot[] = carousel
+    ? (previews ?? []).map(({ folder, algorithm, ...preview }) => ({
+        card: {
+          ...preview,
+          id: `pool-${preview.session_id}-${preview.material_id}`,
+        },
+        folder,
+        algorithm,
+        preview: true,
+      }))
+    : [];
+  const snapshots = [...history, active, ...pool];
+  const browsing = browsedId
+    ? snapshots.findIndex((snapshot) => snapshot.card.id === browsedId)
+    : -1;
+  const index = browsing >= 0 ? browsing : activeIndex;
+  const displayed = snapshots[index];
+  const viewingCurrent = index === activeIndex;
   useLayoutEffect(() => {
     if (previous.current.card.id !== card.id) {
       const prior = previous.current;
-      setHistory((h) =>
-        [
-          ...h.filter(
-            (s) => s.card.id !== prior.card.id && s.card.id !== card.id,
-          ),
-          prior,
-        ].slice(-3),
-      );
-      setBrowsing(null);
+      setHistory((h) => [
+        ...h.filter(
+          (s) => s.card.id !== prior.card.id && s.card.id !== card.id,
+        ),
+        prior,
+      ]);
+      setBrowsedId(null);
       onBrowsing(false);
       scroll.current?.scrollTo(0, 0);
     }
     previous.current = { card, algorithm, folder, revealed: shown };
   }, [card.id, shown]);
+  useLayoutEffect(() => {
+    if (browsedId && browsing < 0) {
+      setBrowsedId(null);
+      onBrowsing(false);
+    }
+  }, [browsedId, browsing, onBrowsing]);
   useEffect(() => {
     const retained = new Set([card.id, ...history.map((h) => h.card.id)]);
     for (const memory of [
@@ -98,39 +152,33 @@ export function FocusExperience({
   useLayoutEffect(() => {
     const node = centre.current;
     if (!node) return;
-    const displayedId =
-      browsing === null ? card.id : history[browsing]?.card.id || card.id;
+    const displayedId = displayed.card.id;
     if (scroll.current)
       scroll.current.scrollTop = scrollMemory.current.get(displayedId) || 0;
     const measure = () => {
       setHeight(node.offsetHeight);
       // Keep card height stable when the outer page scrolls to a long answer.
       // Viewport-relative top alone would grow the card behind sticky ratings.
-      const top =
-        (viewport.current?.getBoundingClientRect().top || 0) + window.scrollY;
-      const page = viewport.current?.closest<HTMLElement>(".focus-page");
-      const controls = page
-        ? [...page.children]
-            .filter((n) => n !== viewport.current?.parentElement)
-            .reduce((sum, n) => sum + (n as HTMLElement).offsetHeight, 0)
-        : 150;
-      const nav =
-        viewport.current?.parentElement?.querySelector<HTMLElement>(
-          ".training-nav",
-        )?.offsetHeight || 0;
-      const meta =
-        centre.current?.querySelector<HTMLElement>(".training-card-meta")
-          ?.offsetHeight || 0;
-      viewport.current?.style.setProperty(
+      const stage = viewport.current;
+      if (!stage) return;
+      const top = stage.getBoundingClientRect().top + window.scrollY;
+      const page = stage.closest(".focus-page, .interview-session");
+      const reserved = [
+        stage.parentElement?.querySelector(".training-nav"),
+        node.querySelector(".training-card-meta"),
+        page?.querySelector(".rating-row"),
+      ].reduce(
+        (height, control) =>
+          height + (control?.getBoundingClientRect().height || 0),
+        20,
+      );
+      stage.style.setProperty(
         "--training-scroll-room",
         Math.max(
           180,
           (window.visualViewport?.height || innerHeight) -
             Math.max(0, top) -
-            controls -
-            nav -
-            meta -
-            32,
+            reserved,
         ) + "px",
       );
     };
@@ -146,33 +194,49 @@ export function FocusExperience({
       observer.disconnect();
       window.removeEventListener("resize", measure);
     };
-  }, [card.id, browsing]);
-  const active = { card, algorithm, folder, revealed: shown },
-    index = browsing ?? history.length;
-  const displayed = browsing === null ? active : history[browsing] || active;
+  }, [displayed.card.id]);
   const [historyShown, setHistoryShown] = useState(false);
+  const audioHost = desktopAudioHost ?? mobileAudioHost;
+  const canAdvance = viewingCurrent && shown && !!next;
+  const neighbour = (direction: -1 | 1) =>
+    snapshots.length > 1
+      ? (index + direction + snapshots.length) % snapshots.length
+      : -1;
+  function canGo(direction: -1 | 1) {
+    return (
+      !busy && ((direction === 1 && canAdvance) || neighbour(direction) >= 0)
+    );
+  }
   function go(direction: -1 | 1) {
+    if (!canGo(direction)) return;
+    moveDirection.current = direction;
+    if (direction === 1 && canAdvance) next?.();
+    else viewAt(neighbour(direction));
+  }
+  function viewAt(to: number) {
     if (busy) return;
-    if (direction === 1 && browsing === null) {
-      if (shown && automaticNext) next();
-      return;
-    }
-    const to = index + direction;
-    if (to < 0 || to > history.length) return;
-    setBrowsing(to === history.length ? null : to);
-    setHistoryShown(history[to]?.revealed || false);
-    onBrowsing(to !== history.length);
+    const target = snapshots[to];
+    if (!target) return;
+    setBrowsedId(to === activeIndex ? null : target.card.id);
+    setHistoryShown("preview" in target ? false : target.revealed);
+    onBrowsing(to !== activeIndex);
     requestAnimationFrame(() => {
       scroll.current?.focus({ preventScroll: true });
     });
   }
+  const previousIndex = neighbour(-1);
+  const nextIndex = neighbour(1);
   const visible = [
-    { slot: "current", snapshot: displayed },
-    ...(carousel && index > 0
-      ? [{ slot: "previous", snapshot: history[index - 1] }]
-      : []),
-    ...(carousel && browsing !== null
-      ? [{ slot: "next", snapshot: history[index + 1] || active }]
+    { slot: "current", snapshot: displayed, target: index },
+    ...(carousel
+      ? [
+          {
+            slot: "previous",
+            snapshot: snapshots[previousIndex],
+            target: previousIndex,
+          },
+          { slot: "next", snapshot: snapshots[nextIndex], target: nextIndex },
+        ]
       : []),
   ];
   useLayoutEffect(() => {
@@ -186,7 +250,10 @@ export function FocusExperience({
       return;
     const animation = node.animate(
       [
-        { transform: "translateX(calc(-50% + 24px)) scale(1)", opacity: 0.7 },
+        {
+          transform: `translateX(calc(-50% + ${24 * moveDirection.current}px)) scale(1)`,
+          opacity: 0.7,
+        },
         { transform: "translateX(-50%) scale(1)", opacity: 1 },
       ],
       { duration: 380, easing: "cubic-bezier(.22,.8,.25,1)" },
@@ -195,7 +262,9 @@ export function FocusExperience({
     return () => animation.cancel();
   }, [displayed.card.id]);
   useLayoutEffect(() => {
-    priorVisible.current = visible.map(({ snapshot }) => snapshot.card.id);
+    priorVisible.current = visible.flatMap(({ snapshot }) =>
+      snapshot ? [snapshot.card.id] : [],
+    );
   });
   return (
     <section
@@ -203,11 +272,18 @@ export function FocusExperience({
       data-carousel={carousel ? "on" : "off"}
       aria-label="Учебные карточки"
     >
+      {cardAudio &&
+        audioHost &&
+        createPortal(
+          cardAudio({
+            ...displayed,
+            revealed: viewingCurrent ? shown : historyShown,
+          }),
+          audioHost,
+        )}
       <p className="sr-only" aria-live="polite">
-        {browsing === null
-          ? "Текущая карточка"
-          : "История просмотра, без изменения оценки"}
-        : {displayed.card.question.map((f) => f.value).join(". ")}
+        {viewingCurrent ? "Текущая карточка" : "Просмотр без оценки"}:{" "}
+        {displayed.card.question.map((f) => f.value).join(". ")}
       </p>
       <div
         className="training-carousel-viewport"
@@ -233,103 +309,149 @@ export function FocusExperience({
           }
         }}
       >
-        {visible.map(({ slot, snapshot }) => (
-          <div
-            key={snapshot.card.id}
-            ref={slot === "current" ? centre : undefined}
-            className={`training-slide slot-${slot}`}
-            data-material={snapshot.card.material_id}
-          >
-            {slot === "current" ? (
-              <>
-                <section
-                  ref={scroll}
-                  className="training-card-scroll question-card"
-                  tabIndex={0}
-                  aria-label="Содержимое учебной карточки"
-                  onScroll={(e) =>
-                    scrollMemory.current.set(
-                      snapshot.card.id,
-                      e.currentTarget.scrollTop,
-                    )
-                  }
-                >
-                  <FocusLearningCard
-                    key={snapshot.card.id}
-                    card={snapshot.card}
-                    algorithm={snapshot.algorithm}
-                    shown={browsing === null ? shown : historyShown}
-                    busy={busy}
-                    initialOpen={
-                      sectionMemory.current.get(snapshot.card.id) || []
-                    }
-                    initialClosed={
-                      closedMemory.current.get(snapshot.card.id) || []
-                    }
-                    onClosedChange={(ids) =>
-                      closedMemory.current.set(snapshot.card.id, ids)
-                    }
-                    onOpenChange={(open) =>
-                      sectionMemory.current.set(snapshot.card.id, open)
-                    }
-                    flip={
-                      browsing === null
-                        ? flip
-                        : () => {
-                            setHistoryShown((v) => !v);
-                            setHistory((h) =>
-                              h.map((s) =>
-                                s.card.id === snapshot.card.id
-                                  ? { ...s, revealed: !historyShown }
-                                  : s,
-                              ),
-                            );
-                          }
-                    }
-                  />
-                </section>
-                <footer className="training-card-meta">
-                  <span>
-                    {mode} · {snapshot.folder}
-                  </span>
-                  {browsing === null && metaControl ? (
-                    metaControl
-                  ) : (
-                    <span>
-                      {browsing === null
-                        ? `Самооценка · Этап ${snapshot.card.stage}`
-                        : "История просмотра · оценка сохранена"}
-                    </span>
-                  )}
-                </footer>
-              </>
-            ) : (
+        {visible.map(({ slot, snapshot, target }) =>
+          !snapshot && slot === "next" && canAdvance ? (
+            <div
+              key="advance"
+              className="training-slide slot-next training-advance-edge"
+            >
               <button
-                type="button"
                 className="training-side"
-                aria-label={
-                  slot === "previous"
-                    ? "Предыдущий просмотренный вопрос"
-                    : "Вернуться к текущему вопросу"
-                }
+                type="button"
+                aria-label="Помню и перейти вперёд"
+                title="Помню и перейти вперёд"
                 disabled={busy}
-                onClick={() => go(slot === "previous" ? -1 : 1)}
+                onClick={() => go(1)}
               >
-                <div className="training-side-copy" aria-hidden="true" inert>
-                  <span className="badge">Question</span>
-                  <h3>
-                    {snapshot.card.question.map((f) => f.value).join(" · ")}
-                  </h3>
-                </div>
+                <span aria-hidden="true">→</span>
               </button>
-            )}
-            <div className="training-progressive-blur" aria-hidden="true">
-              <i />
-              <i />
-              <i />
             </div>
-          </div>
-        ))}
+          ) : !snapshot ? (
+            <div
+              key={slot}
+              className={`training-slide slot-${slot} training-empty-edge`}
+              aria-hidden="true"
+              inert
+            />
+          ) : (
+            <div
+              key={
+                slot === "next" && nextIndex === previousIndex
+                  ? `mirror-${snapshot.card.id}`
+                  : snapshot.card.id
+              }
+              ref={slot === "current" ? centre : undefined}
+              className={`training-slide slot-${slot}`}
+              data-material={snapshot.card.material_id}
+              data-presentation={
+                "preview" in snapshot ? undefined : snapshot.card.id
+              }
+            >
+              {slot === "current" ? (
+                <>
+                  <section
+                    ref={scroll}
+                    className="training-card-scroll question-card"
+                    tabIndex={0}
+                    aria-label="Содержимое учебной карточки"
+                    onScroll={(e) =>
+                      scrollMemory.current.set(
+                        snapshot.card.id,
+                        e.currentTarget.scrollTop,
+                      )
+                    }
+                  >
+                    {cardAudio && (
+                      <div
+                        className="focus-mobile-audio"
+                        ref={setMobileAudioHost}
+                      />
+                    )}
+                    <FocusLearningCard
+                      key={snapshot.card.id}
+                      card={snapshot.card}
+                      algorithm={snapshot.algorithm}
+                      focusTraining={mode === "Focus"}
+                      shown={viewingCurrent ? shown : historyShown}
+                      busy={busy}
+                      initialOpen={
+                        sectionMemory.current.get(snapshot.card.id) || []
+                      }
+                      initialClosed={
+                        closedMemory.current.get(snapshot.card.id) || []
+                      }
+                      onClosedChange={(ids) =>
+                        closedMemory.current.set(snapshot.card.id, ids)
+                      }
+                      onOpenChange={(open) =>
+                        sectionMemory.current.set(snapshot.card.id, open)
+                      }
+                      flip={
+                        viewingCurrent
+                          ? flip
+                          : () => {
+                              setHistoryShown((v) => !v);
+                              if ("preview" in snapshot) return;
+                              setHistory((h) =>
+                                h.map((s) =>
+                                  s.card.id === snapshot.card.id
+                                    ? { ...s, revealed: !historyShown }
+                                    : s,
+                                ),
+                              );
+                            }
+                      }
+                    />
+                  </section>
+                  <footer className="training-card-meta">
+                    <span>
+                      {mode} · {snapshot.folder}
+                    </span>
+                    {viewingCurrent && metaControl ? (
+                      metaControl
+                    ) : (
+                      <span>
+                        {"preview" in snapshot
+                          ? "Предпросмотр · без оценки"
+                          : viewingCurrent
+                            ? `Самооценка · Этап ${snapshot.card.stage}`
+                            : "История просмотра · без оценки"}
+                      </span>
+                    )}
+                  </footer>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  className="training-side"
+                  aria-label={
+                    slot === "next" && canAdvance
+                      ? "Помню и перейти вперёд"
+                      : target === activeIndex
+                        ? "Вернуться к текущему вопросу"
+                        : slot === "previous"
+                          ? "Предыдущий просмотренный вопрос"
+                          : "Следующий просмотренный вопрос"
+                  }
+                  disabled={busy}
+                  onClick={() => go(slot === "previous" ? -1 : 1)}
+                >
+                  <div className="training-side-copy" aria-hidden="true" inert>
+                    <span className="badge">Question</span>
+                    <h3>
+                      {snapshot.card.question.map((f) => f.value).join(" · ")}
+                    </h3>
+                  </div>
+                </button>
+              )}
+              <div className="training-progressive-blur" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+              </div>
+            </div>
+          ),
+        )}
       </div>
       <nav
         className="training-nav training-nav-bottom"
@@ -338,32 +460,37 @@ export function FocusExperience({
         <button
           className="icon-btn"
           aria-label="Назад по вопросам"
-          disabled={busy || index === 0}
+          disabled={!canGo(-1)}
           onClick={() => go(-1)}
           title="Просмотр предыдущей карточки без отмены оценки"
         >
           ←
         </button>
         <span>
-          {browsing === null
+          {viewingCurrent
             ? `Текущая карточка · Ответов: ${answered}`
-            : "История просмотра"}
+            : "preview" in displayed
+              ? `Предпросмотр · ${index + 1} / ${snapshots.length}`
+              : "История просмотра"}
         </span>
         <button
           className="icon-btn"
           aria-label="Вперёд по вопросам"
-          disabled={busy || (browsing === null && (!shown || !automaticNext))}
+          disabled={!canGo(1)}
           title={
-            browsing === null
-              ? automaticNext
+            viewingCurrent
+              ? canAdvance
                 ? "Раскрытая карточка будет засчитана как правильная"
-                : "Оцените ответ, чтобы перейти к следующему вопросу"
+                : canGo(1)
+                  ? "Следующий просмотренный вопрос"
+                  : "Откройте ответ или выставьте оценку, чтобы продолжить"
               : "Следующий просмотренный вопрос"
           }
           onClick={() => go(1)}
         >
           →
         </button>
+        {navActions}
       </nav>
     </section>
   );
@@ -372,6 +499,7 @@ export function FocusExperience({
 function FocusLearningCard({
   card,
   algorithm,
+  focusTraining,
   shown,
   flip,
   busy,
@@ -380,8 +508,9 @@ function FocusLearningCard({
   initialClosed,
   onClosedChange,
 }: {
-  card: Presentation;
+  card: LearningCardData;
   algorithm: string;
+  focusTraining: boolean;
   shown: boolean;
   flip: () => void;
   busy: boolean;
@@ -400,9 +529,57 @@ function FocusLearningCard({
   const lastReveal = useRef(0);
   const gesture = useRef({ since: 0, touchY: 0, bottom: false });
   const wheel = useRef({ time: 0, total: 0, fromBottom: false });
+  const intent = useRef({ topic: "", distance: 0, consumed: false, last: 0 });
+  const fingers = useRef<{ x: number; y: number; eligible: boolean } | null>(
+    null,
+  );
+  const freshGesture = () => {
+    intent.current = {
+      topic: "",
+      distance: 0,
+      consumed: false,
+      last: performance.now(),
+    };
+  };
+  const nestedControl = (target: EventTarget) =>
+    target instanceof Element &&
+    !!target.closest(
+      ".supplementary-carousel,.code-block,button,input,textarea,select,a,summary",
+    );
+  function approach(node: HTMLElement, delta: number) {
+    const state = intent.current;
+    if (busy || state.consumed || delta <= 0) return;
+    const bounds = node.getBoundingClientRect();
+    const heading = Array.from(
+      node.querySelectorAll<HTMLElement>(
+        '[data-section-id="full"] > .detail-heading,[data-section-id="examples"] > .detail-heading',
+      ),
+    ).find((button) => {
+      const rect = button.getBoundingClientRect();
+      return (
+        button.getAttribute("aria-expanded") === "false" &&
+        rect.top >= Math.max(0, bounds.top) &&
+        rect.bottom <= Math.min(innerHeight, bounds.bottom) + 1
+      );
+    });
+    const topic = heading?.parentElement?.dataset.sectionId ?? "";
+    if (topic !== state.topic) {
+      state.topic = topic;
+      state.distance = 0;
+    }
+    if (!topic) return;
+    state.distance += delta;
+    if (state.distance < 64) return;
+    state.consumed = true;
+    const next = [...open, topic];
+    setOpen(next);
+    onOpenChange(next);
+  }
   useLayoutEffect(() => {
     gesture.current = { since: performance.now(), touchY: 0, bottom: false };
     wheel.current = { time: 0, total: 0, fromBottom: false };
+    freshGesture();
+    fingers.current = null;
   }, [card.id, shown]);
   function expandFull(node: HTMLElement, delta: number, deliberate: boolean) {
     if (!shown || busy || delta <= 0) return;
@@ -436,12 +613,18 @@ function FocusLearningCard({
     const key = (e: KeyboardEvent) => {
       if ((e.target as Element).closest("button,input,textarea,select,a"))
         return;
-      if (e.key === "ArrowDown" || e.key === "PageDown")
-        expandFull(node!, e.key === "PageDown" ? 80 : 32, true);
+      if (!node || (e.key !== "ArrowDown" && e.key !== "PageDown")) return;
+      if (focusTraining) {
+        if (nestedControl(e.target!)) return;
+        if (!e.repeat) freshGesture();
+        approach(node, e.key === "PageDown" ? 80 : 32);
+      } else {
+        expandFull(node, e.key === "PageDown" ? 80 : 32, true);
+      }
     };
     node?.addEventListener("keydown", key);
     return () => node?.removeEventListener("keydown", key);
-  }, [shown, busy, open]);
+  }, [shown, busy, open, focusTraining]);
   useLayoutEffect(() => {
     const node = rotor.current;
     if (!node) return;
@@ -450,7 +633,10 @@ function FocusLearningCard({
         ? getComputedStyle(node).transform
         : `rotateY(${previous.current ? 180 : 0}deg)`;
     animation.current?.cancel();
-    if (previous.current !== shown && !quiet()) {
+    const flipped = previous.current !== shown;
+    if (focusTraining && flipped)
+      node.closest(".training-card-scroll")?.scrollTo(0, 0);
+    if (flipped && !quiet()) {
       animation.current = node.animate(
         [
           {
@@ -469,7 +655,7 @@ function FocusLearningCard({
       void animation.current.finished.catch(() => {});
     }
     previous.current = shown;
-  }, [shown]);
+  }, [shown, focusTraining]);
   useEffect(() => {
     const media = matchMedia("(prefers-reduced-motion: reduce)");
     const stop = () => {
@@ -491,12 +677,17 @@ function FocusLearningCard({
     card.direction ||
     (card.question[0]?.key === "native" ? "native" : "foreign");
   const pronunciation =
+    !focusTraining &&
     english &&
     word &&
     (shown ? direction === "native" : direction === "foreign");
   const example =
     card.example ||
     (english ? card.answer.find((f) => f.key === "example")?.value : "");
+  const hiddenAnswer =
+    card.answer.find(
+      (field) => field.key === (direction === "native" ? "foreign" : "native"),
+    )?.value || (direction === "native" ? word : "");
   const fields = card.answer.filter((f) => !english || f.key !== "example");
   const lead =
     fields.find((f) => f.key === "exercise_answer") ||
@@ -525,7 +716,12 @@ function FocusLearningCard({
         <SupplementaryCarousel
           items={[
             <blockquote key="example">
-              <WordExample embedded example={example} word={word} />
+              <WordExample
+                embedded
+                example={example}
+                word={focusTraining ? (shown ? "" : hiddenAnswer) : word}
+                conceal={focusTraining && !shown}
+              />
             </blockquote>,
           ]}
         />
@@ -535,8 +731,36 @@ function FocusLearningCard({
     <section
       className="learning-card"
       data-material-id={card.material_id}
+      data-word-card={english || undefined}
       data-side={shown ? "answer" : "question"}
       onWheel={(event) => {
+        if (focusTraining) {
+          if (
+            nestedControl(event.target) ||
+            Math.abs(event.deltaX) >= Math.abs(event.deltaY)
+          )
+            return;
+          const node = event.currentTarget.closest<HTMLElement>(
+            ".training-card-scroll",
+          );
+          if (!node) return;
+          const now = performance.now();
+          if (now - intent.current.last > 220) freshGesture();
+          intent.current.last = now;
+          if (event.deltaY < 0) {
+            intent.current.topic = "";
+            intent.current.distance = 0;
+          } else {
+            const unit =
+              event.deltaMode === 1
+                ? 16
+                : event.deltaMode === 2
+                  ? node.clientHeight
+                  : 1;
+            approach(node, event.deltaY * unit);
+          }
+          return;
+        }
         if (
           (event.target as Element).closest(
             ".supplementary-carousel,.code-block",
@@ -559,6 +783,17 @@ function FocusLearningCard({
         expandFull(node, burst.total, burst.fromBottom);
       }}
       onTouchStart={(event) => {
+        if (focusTraining) {
+          const touch = event.touches[0];
+          freshGesture();
+          fingers.current = touch && {
+            x: touch.clientX,
+            y: touch.clientY,
+            eligible:
+              event.touches.length === 1 && !nestedControl(event.target),
+          };
+          return;
+        }
         const node = event.currentTarget.closest<HTMLElement>(
           ".training-card-scroll",
         );
@@ -566,7 +801,33 @@ function FocusLearningCard({
         gesture.current.bottom =
           !!node && node.scrollHeight - node.clientHeight - node.scrollTop < 3;
       }}
+      onTouchMove={(event) => {
+        if (!focusTraining) return;
+        const start = fingers.current;
+        const touch = event.touches[0];
+        if (!start?.eligible || !touch || event.touches.length !== 1) return;
+        const node = event.currentTarget.closest<HTMLElement>(
+          ".training-card-scroll",
+        );
+        const dx = touch.clientX - start.x;
+        const dy = start.y - touch.clientY;
+        start.x = touch.clientX;
+        start.y = touch.clientY;
+        if (node && Math.abs(dy) > Math.abs(dx)) {
+          if (dy < 0) {
+            intent.current.topic = "";
+            intent.current.distance = 0;
+          } else approach(node, dy);
+        }
+      }}
+      onTouchCancel={() => {
+        fingers.current = null;
+      }}
       onTouchEnd={(event) => {
+        if (focusTraining) {
+          fingers.current = null;
+          return;
+        }
         if (
           (event.target as Element).closest(
             ".supplementary-carousel,.code-block",
@@ -647,9 +908,7 @@ function FocusLearningCard({
                       {content(f)}
                     </div>
                   ) : (
-                    <h2>
-                      <SoftWindText>{f.value}</SoftWindText>
-                    </h2>
+                    <h2>{f.value}</h2>
                   )
                 ) : (
                   <>
@@ -692,7 +951,10 @@ function FocusLearningCard({
           }
           open={open}
           onToggle={(id) => {
-            if (open.includes(id)) {
+            if (focusTraining) {
+              intent.current.consumed = true;
+              intent.current.last = performance.now();
+            } else if (open.includes(id)) {
               closed.current.add(id);
               onClosedChange([...closed.current]);
             }

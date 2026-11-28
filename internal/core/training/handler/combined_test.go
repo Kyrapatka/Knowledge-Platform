@@ -45,6 +45,13 @@ func TestCombinedMixedAlgorithmsTopicSelectionAndResume(t *testing.T) {
 	if len(view.Sessions) != 2 || view.Current == nil {
 		t.Fatal(view)
 	}
+	if len(view.PoolPreviews) != 1 {
+		t.Fatalf("expected the other eligible pool card, got %+v", view.PoolPreviews)
+	}
+	preview := view.PoolPreviews[0]
+	if preview.MaterialID == view.Current.Presentation.MaterialID || preview.MaterialID == excluded || (preview.MaterialID != english && preview.MaterialID != interview) || len(preview.Question) == 0 || len(preview.Answer) == 0 {
+		t.Fatalf("invalid preview %+v", preview)
+	}
 	if view.Sessions[0].Plan.AlgorithmKey != "english_basic" || view.Sessions[1].Plan.AlgorithmKey != "interview_long_term" || view.Sessions[1].Plan.Config.HorizonDays != 150 {
 		t.Fatal(view)
 	}
@@ -58,6 +65,9 @@ func TestCombinedMixedAlgorithmsTopicSelectionAndResume(t *testing.T) {
 	retry := f.combinedCurrent(t, view)
 	if !reflect.DeepEqual(first, retry.Current) {
 		t.Fatal("refresh replaced unanswered snapshot", first, retry.Current)
+	}
+	if !reflect.DeepEqual(view.PoolPreviews, retry.PoolPreviews) || retry.Summary.Correct != 0 {
+		t.Fatal("preview refresh changed the pool or recorded an answer")
 	}
 	var snapshots int64
 	f.db.Table("training_session_items").Where("presentation IS NOT NULL").Count(&snapshots)

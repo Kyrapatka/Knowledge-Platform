@@ -304,3 +304,78 @@ test("legacy Folder Import still validates and submits a file through its origin
     "/api/v1/folders/import",
   ]);
 });
+
+for (const width of [320, 393, 768, 1440]) {
+  test(`word import input and review fit at ${width}px`, async ({
+    page,
+  }, info) => {
+    await page.setViewportSize({ width, height: width === 320 ? 480 : 720 });
+    await fixture(page);
+    const dialog = page.getByRole("dialog");
+    const steps = page.getByRole("list", { name: "Import steps" });
+    const checkStepLabels = async () => {
+      const labels = await steps
+        .locator("button > .soft-wind")
+        .evaluateAll((nodes) =>
+          nodes.map((node) => {
+            const dialog = node.closest("dialog")?.getBoundingClientRect();
+            const text = (
+              node.querySelector(".wind-word") || node
+            ).getBoundingClientRect();
+            return {
+              fits:
+                !!dialog &&
+                text.left >= dialog.left &&
+                text.right <= dialog.right,
+              background: getComputedStyle(node).backgroundColor,
+            };
+          }),
+        );
+      expect.soft(labels).toEqual(
+        Array.from({ length: 3 }, () => ({
+          fits: true,
+          background: "rgba(0, 0, 0, 0)",
+        })),
+      );
+    };
+    await checkStepLabels();
+    const assertContained = async () => {
+      const overflow = await dialog.evaluate((node) => {
+        const box = node.getBoundingClientRect();
+        return [
+          ...node.querySelectorAll(
+            "button,textarea,input,select,.qi-steps,.qi-footer",
+          ),
+        ].flatMap((el) => {
+          const r = el.getBoundingClientRect();
+          return r.width > 0 &&
+            r.height > 0 &&
+            (r.x < box.x - 1 ||
+              r.right > box.right + 1 ||
+              r.right > innerWidth + 1)
+            ? [
+                el.getAttribute("aria-label") ||
+                  el.textContent?.trim() ||
+                  el.tagName,
+              ]
+            : [];
+        });
+      });
+      expect.soft(overflow).toEqual([]);
+    };
+    await assertContained();
+    await review(
+      page,
+      "gamma — гамма\nExample: The gamma wave.\ndelta — дельта",
+    );
+    const row = page.getByRole("button", { name: /gamma/i }).first();
+    if (width <= 700 && (await row.isVisible())) await row.click();
+    await expect(page.getByLabel("native", { exact: true })).toBeVisible();
+    await assertContained();
+    await checkStepLabels();
+    await page.screenshot({ path: info.outputPath("review.png") });
+    await expect(
+      page.getByRole("button", { name: /^Import 2(?: ready)? cards$/ }),
+    ).toBeInViewport();
+  });
+}

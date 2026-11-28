@@ -129,13 +129,12 @@ export function InterviewRunView({
           <div>
             <div className="interview-question" ref={questionContainer}>
               <FocusExperience
+                key={view.session.id}
                 card={card}
                 algorithm="interview_graph_v1"
                 folder={folder?.title || "Вопросы"}
                 shown={revealed}
                 flip={onFlip}
-                next={() => {}}
-                automaticNext={false}
                 mode="Interview"
                 metaControl={
                   <MaterialDifficulty

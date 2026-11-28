@@ -134,3 +134,153 @@ export function MaterialDifficulty({
     </div>
   );
 }
+
+/** Focus can accept a newer choice while keeping server writes in order. */
+export function FocusMaterialDifficulty({
+  folderId,
+  materialId,
+  initial,
+  disabled,
+  onPending,
+}: {
+  folderId: string;
+  materialId: string;
+  initial: string;
+  disabled: boolean;
+  onPending: (busy: boolean) => void;
+}) {
+  const [value, setValue] = useState(initial);
+  const [loading, setLoading] = useState(true);
+  const [status, setStatus] = useState<"idle" | "saving" | "saved">("idle");
+  const [error, setError] = useState("");
+  const confirmed = useRef(initial);
+  const desired = useRef(initial);
+  const writing = useRef(false);
+  const lifetime = useRef<AbortController | null>(null);
+  const endpoint = `/folders/${folderId}/materials/${materialId}`;
+
+  useEffect(() => {
+    const scope = new AbortController();
+    lifetime.current = scope;
+    void api<Material>(endpoint, { signal: scope.signal })
+      .then((material) => {
+        if (scope.signal.aborted) return;
+        confirmed.current = desired.current = material.difficulty;
+        setValue(material.difficulty);
+      })
+      .catch((cause: unknown) => {
+        if (!scope.signal.aborted) setError(errorText(cause));
+      })
+      .finally(() => {
+        if (!scope.signal.aborted) setLoading(false);
+      });
+    return () => {
+      scope.abort();
+      if (writing.current) onPending(false);
+    };
+  }, [endpoint, onPending]);
+
+  async function choose(level: string) {
+    const signal = lifetime.current?.signal;
+    if (disabled || loading || !signal || signal.aborted) return;
+    if (level === desired.current && !error) return;
+    desired.current = level;
+    setValue(level);
+    if (writing.current) return;
+
+    writing.current = true;
+    onPending(true);
+    setError("");
+    setStatus("saving");
+    let wrote = false;
+    try {
+      while (desired.current !== confirmed.current && !signal.aborted) {
+        const next = desired.current;
+        // Keep the PATCH alive once sent. A cancelled fetch cannot undo a server write.
+        const material = await api<Material>(endpoint, {
+          method: "PATCH",
+          body: { difficulty: next },
+        });
+        if (signal.aborted) return;
+        confirmed.current = material.difficulty;
+        wrote = true;
+        if (desired.current === next && material.difficulty !== next) {
+          desired.current = material.difficulty;
+          setValue(material.difficulty);
+          setStatus("idle");
+          setError("Сервер вернул другой уровень сложности. Проверьте выбор.");
+          return;
+        }
+      }
+      if (!signal.aborted) setStatus(wrote ? "saved" : "idle");
+    } catch (cause) {
+      if (signal.aborted) return;
+      try {
+        const material = await api<Material>(endpoint, { signal });
+        if (!signal.aborted) confirmed.current = material.difficulty;
+      } catch {
+        // Keep the last confirmed value and expose the failed save.
+      }
+      if (signal.aborted) return;
+      desired.current = confirmed.current;
+      setValue(confirmed.current);
+      setStatus("idle");
+      setError(errorText(cause));
+    } finally {
+      writing.current = false;
+      if (!signal.aborted) onPending(false);
+    }
+  }
+
+  return (
+    <div className="atlas-material-difficulty focus-difficulty">
+      <div className="difficulty">
+        <span>Сложность:</span>
+        <div
+          data-level={
+            { easy: "Лёгкая", medium: "Средняя", hard: "Сложная" }[value]
+          }
+        >
+          <div
+            className="segmented"
+            role="group"
+            aria-label="Сложность материала"
+          >
+            {[
+              ["easy", "Лёгкая"],
+              ["medium", "Средняя"],
+              ["hard", "Сложная"],
+            ].map(([level, label]) => (
+              <button
+                type="button"
+                key={level}
+                aria-pressed={value === level}
+                disabled={disabled || loading}
+                onClick={() => void choose(level)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+      <div className="focus-difficulty-feedback">
+        {error ? (
+          <small role="alert" tabIndex={0}>
+            {error}
+          </small>
+        ) : (
+          <small role="status">
+            {loading
+              ? "Загрузка…"
+              : status === "saving"
+                ? "Сохраняем…"
+                : status === "saved"
+                  ? "Сохранено"
+                  : ""}
+          </small>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -419,3 +419,442 @@ html[data-theme="light"]
     gap: 4px;
   }
 }
+
+@media (max-width: 700px) {
+  html .atlas-focus-fidelity .focus-mobile-header .training-heading-controls {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+  .focus-mobile-header .breadcrumbs,
+  .focus-mobile-header .difficulty > span {
+    display: none;
+  }
+  html .focus-mobile-header .training-focus-title {
+    min-width: 0;
+    font-size: clamp(16px, 5vw, 22px);
+  }
+  html .atlas-focus-fidelity .focus-mobile-header .training-return {
+    max-width: 100%;
+    font-size: inherit;
+    gap: 6px;
+  }
+  .focus-mobile-header .focus-return-label {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  html .atlas-focus-fidelity .focus-mobile-header .focus-material-actions {
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+  }
+  html .atlas-focus-fidelity .focus-mobile-header .focus-finish {
+    justify-self: end;
+    min-height: 40px;
+  }
+  html .atlas-focus-fidelity .focus-mobile-header .atlas-material-difficulty {
+    grid-row: 2;
+    padding-right: 52px;
+  }
+  html .atlas-focus-fidelity .focus-mobile-header .difficulty {
+    display: block;
+    margin: 0;
+  }
+  .focus-mobile-header .difficulty .segmented {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+  html
+    .atlas-focus-fidelity
+    .focus-mobile-header
+    .difficulty
+    .segmented
+    button {
+    min-height: 40px;
+    min-width: 0;
+    padding: 4px 2px;
+    font-size: clamp(10px, 3.1vw, 13px);
+  }
+  html .atlas-focus-fidelity .focus-mobile-header .focus-settings-trigger {
+    grid-area: 2 / 3;
+    align-self: start;
+    justify-self: end;
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+  }
+  html .focus-mobile-header ~ .focus-content .training-card-scroll {
+    position: relative;
+    scrollbar-gutter: auto;
+    height: clamp(150px, var(--training-scroll-room), max(250px, 42dvh));
+  }
+  html .focus-mobile-header ~ .focus-content .slot-current .learning-face {
+    min-height: 0;
+    gap: 9px;
+    padding: 12px 18px 16px;
+  }
+  html .focus-mobile-header ~ .focus-content .learning-face > .badge {
+    margin: 5px 0 23px;
+  }
+  html
+    .focus-mobile-header
+    ~ .focus-content
+    .learning-face
+    > .focus-pronunciation {
+    margin-right: 48px;
+  }
+  .focus-mobile-header ~ .focus-content .learning-back > h3 {
+    display: none;
+  }
+  html .focus-mobile-header ~ .focus-content .learning-back > .answer-content {
+    font-size: clamp(16px, 4.6vw, 18px);
+    line-height: 1.4;
+    font-weight: 400;
+    overflow-wrap: anywhere;
+  }
+  html .atlas-focus-fidelity .focus-mobile-audio > .training-audio-slot {
+    position: absolute;
+    inset: 12px 11px auto auto;
+    width: 44px;
+    height: 44px;
+    z-index: 4;
+  }
+  html .atlas-focus-fidelity .training-card-scroll .training-audio .audio-main {
+    width: 44px;
+    height: 44px;
+  }
+  html
+    .atlas-focus-fidelity
+    .training-card-scroll
+    .training-audio
+    .audio-expansion {
+    position: absolute;
+    inset: 0 48px auto auto;
+    height: 44px;
+    clip-path: none;
+  }
+  html
+    .atlas-focus-fidelity
+    .training-card-scroll
+    .training-audio.is-open
+    .audio-expansion {
+    width: min(208px, calc(100vw - 108px));
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--elevated);
+  }
+  html .atlas-focus-fidelity .training-card-scroll .audio-panel {
+    width: 100%;
+    min-width: 0;
+    height: 100%;
+  }
+  html .focus-mobile-header ~ .focus-content .training-nav {
+    width: 100%;
+    min-height: 44px;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  html .focus-mobile-header ~ .focus-content .training-nav > span {
+    min-width: 0;
+    text-align: center;
+  }
+  html .focus-mobile-header ~ .focus-content .training-nav .inline-actions {
+    margin: 0;
+    justify-content: center;
+  }
+  html .focus-mobile-header ~ .focus-content .training-nav button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  html .focus-mobile-header ~ .focus-content .focus-page > .rating-row {
+    position: static;
+    gap: 8px;
+  }
+  html .focus-mobile-header ~ .focus-content .rating-row .btn {
+    min-height: 54px;
+    min-width: 0;
+    flex: 1 1 0;
+    padding: 8px;
+    border-radius: 14px;
+  }
+  html .focus-mobile-header ~ .focus-content .rating-row .btn.primary {
+    background: color-mix(in srgb, #40d879 78%, var(--text) 22%);
+    border-color: transparent;
+  }
+}
+
+/* Focus transfer: stable header status and a single audio control. */
+html
+  .atlas-focus-fidelity
+  .training-heading-controls:has(> .focus-material-actions) {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+html
+  .atlas-focus-fidelity
+  .training-heading-controls
+  > :is(.focus-material-actions, .focus-finish) {
+  min-height: 44px;
+}
+html .atlas-focus-fidelity .focus-material-actions {
+  min-width: 44px;
+}
+html .focus-mobile-header .focus-return-label {
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+html .atlas-focus-fidelity .focus-difficulty .segmented button {
+  font-weight: 600;
+  transform: none;
+  translate: none;
+  transition:
+    background-color 180ms ease-out,
+    border-color 180ms ease-out,
+    color 180ms ease-out;
+}
+html
+  .atlas-focus-fidelity
+  .focus-difficulty
+  .segmented
+  button[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--level) 75%, var(--surface));
+  box-shadow: none;
+}
+.focus-difficulty-feedback {
+  height: 30px;
+  font-size: 11px;
+  line-height: 15px;
+}
+.focus-difficulty-feedback small {
+  display: block;
+  max-height: 100%;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.focus-difficulty-feedback [role="alert"] {
+  color: var(--error);
+}
+@media (min-width: 1024px) {
+  .atlas-focus-fidelity .focus-difficulty-feedback {
+    position: absolute;
+    inset-inline: calc(50% + 178px) 0;
+    top: 50%;
+    translate: 0 -50%;
+  }
+}
+html[data-motion="minimal"]
+  .atlas-focus-fidelity
+  .focus-difficulty
+  .segmented
+  button {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  html .atlas-focus-fidelity .focus-difficulty .segmented button {
+    transition: none;
+  }
+}
+
+html .atlas-focus-fidelity:not(.atlas-interview-fidelity) .slot-current {
+  --focus-card-surface: var(--elevated);
+  background: var(--focus-card-surface);
+}
+html
+  .atlas-focus-fidelity:not(.atlas-interview-fidelity)
+  .slot-current
+  :is(
+    .training-card-scroll,
+    .learning-card,
+    .learning-face,
+    .training-card-meta
+  ) {
+  background: var(--focus-card-surface);
+}
+html
+  .atlas-focus-fidelity:not(.atlas-interview-fidelity)
+  .slot-current
+  [data-section-id="examples"]
+  .training-section-copy {
+  background: linear-gradient(
+    var(--focus-card-surface),
+    color-mix(in srgb, var(--focus-card-surface) 94%, var(--text))
+  );
+}
+.focus-desktop-audio {
+  width: 304px;
+  max-width: 100%;
+  height: 44px;
+  position: relative;
+}
+.focus-mobile-audio {
+  display: contents;
+}
+html .atlas-focus-fidelity .focus-desktop-audio > .training-audio-slot,
+html .atlas-focus-fidelity .focus-mobile-audio > .training-audio-slot {
+  position: absolute;
+  right: 0;
+  width: 88px;
+  min-width: 88px;
+  height: 44px;
+}
+html .atlas-focus-fidelity .focus-mobile-audio > .training-audio-slot {
+  top: 12px;
+  right: 11px;
+}
+html .atlas-focus-fidelity .training-audio-slot .training-audio {
+  width: 88px;
+  height: 44px;
+  display: flex;
+  position: relative;
+  overflow: visible;
+}
+html .atlas-focus-fidelity .training-audio .audio-main,
+html .atlas-focus-fidelity .training-audio .audio-volume-trigger {
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+}
+html .atlas-focus-fidelity .training-audio .audio-expansion,
+html
+  .atlas-focus-fidelity
+  .training-card-scroll
+  .training-audio
+  .audio-expansion {
+  position: absolute;
+  inset: 0 96px auto auto;
+  height: 44px;
+  clip-path: none;
+}
+html .atlas-focus-fidelity .training-audio.is-open .audio-expansion,
+html
+  .atlas-focus-fidelity
+  .training-card-scroll
+  .training-audio.is-open
+  .audio-expansion {
+  width: min(208px, calc(100vw - 156px));
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--elevated);
+}
+html .atlas-focus-fidelity .training-audio .audio-panel {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  padding: 4px 9px;
+}
+html .atlas-focus-fidelity .training-audio .audio-panel label {
+  color: var(--text);
+  width: 100%;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1;
+}
+html .atlas-focus-fidelity .audio-panel input[type="range"] {
+  appearance: none;
+  width: 100%;
+  height: 18px;
+  background: transparent;
+}
+html
+  .atlas-focus-fidelity
+  .audio-panel
+  input[type="range"]::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 6px;
+  background: linear-gradient(
+    to right,
+    var(--accent) var(--focus-volume),
+    var(--line) var(--focus-volume)
+  );
+}
+html
+  .atlas-focus-fidelity
+  .audio-panel
+  input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: var(--text);
+  border: 1px solid var(--surface);
+}
+html
+  .atlas-focus-fidelity
+  .audio-panel
+  input[type="range"]::-moz-range-progress {
+  background-color: var(--accent);
+  height: 6px;
+}
+html .atlas-focus-fidelity .audio-panel input[type="range"]::-moz-range-track {
+  background-color: var(--line);
+  height: 6px;
+}
+@media (max-width: 700px) {
+  html
+    .atlas-focus-fidelity
+    .training-card-scroll:has(.training-audio.is-open)
+    .learning-face
+    > .badge {
+    opacity: 0;
+  }
+  html
+    .focus-mobile-header
+    ~ .focus-content
+    [data-word-card]
+    .learning-front
+    > .badge {
+    margin-bottom: 19px;
+  }
+  html
+    .focus-mobile-header
+    ~ .focus-content
+    [data-word-card]
+    .learning-front
+    h2 {
+    font-size: clamp(28px, 6vw, 32px);
+    overflow-wrap: anywhere;
+  }
+}
+.atlas-focus-fidelity .training-slide.training-empty-edge {
+  pointer-events: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.atlas-focus-fidelity .training-advance-edge .training-side > span {
+  position: absolute;
+  top: 50%;
+  right: 12%;
+  transform: translateY(-50%);
+  font-size: 3rem;
+  color: var(--accent);
+}
+.atlas-focus-fidelity .training-side:focus-visible {
+  outline-offset: -5px;
+  outline-width: 5px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .atlas-interview-fidelity .training-slide:has(.training-side:enabled):hover {
+    opacity: 0.94;
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="minimal"])
+    .atlas-interview-fidelity
+    .slot-previous:has(.training-side:enabled):hover {
+    transform: translateX(-122%) translateY(-4px) scale(0.4332);
+  }
+  html:not([data-motion="minimal"])
+    .atlas-interview-fidelity
+    .slot-next:has(.training-side:enabled):hover {
+    transform: translateX(22%) translateY(-4px) scale(0.4332);
+  }
+}

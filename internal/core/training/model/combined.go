@@ -27,10 +27,20 @@ type CombinedCurrent struct {
 	Presentation *Presentation `json:"presentation"`
 }
 
+// PoolPreview exposes the configured card fields without opening a gradable attempt.
+type PoolPreview struct {
+	SessionID  uuid.UUID   `json:"session_id"`
+	MaterialID uuid.UUID   `json:"material_id"`
+	FolderID   uuid.UUID   `json:"folder_id"`
+	Question   []CardField `json:"question"`
+	Answer     []CardField `json:"answer"`
+}
+
 type CombinedView struct {
 	UndoActions  []uuid.UUID         `json:"undo_actions"`
 	Sessions     []CombinedComponent `json:"sessions"`
 	Current      *CombinedCurrent    `json:"current"`
+	PoolPreviews []PoolPreview       `json:"pool_previews,omitempty"`
 	Summary      SessionSummary      `json:"summary"`
 	NextReviewAt *time.Time          `json:"next_review_at"`
 	EmptyReason  string              `json:"empty_reason,omitempty"`

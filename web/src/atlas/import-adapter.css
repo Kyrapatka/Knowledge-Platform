@@ -20,8 +20,9 @@
   padding: 0;
   min-height: 29px;
 }
-.atlas-import-fidelity .qi-steps li > button > span {
+.atlas-import-fidelity .qi-steps li > button > span:first-child {
   background: var(--elevated);
+  flex: 0 0 29px;
   width: 29px;
   height: 29px;
   display: grid;
@@ -29,7 +30,7 @@
   border-radius: 50%;
   font-size: 12px;
 }
-.atlas-import-fidelity .qi-steps li.current > button > span {
+.atlas-import-fidelity .qi-steps li.current > button > span:first-child {
   background: var(--accent);
   color: var(--on-accent);
 }
@@ -286,7 +287,12 @@
     margin-right: -20px;
     padding-left: 20px;
     padding-right: 20px;
-    gap: 16px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(4px, 2vw, 12px);
+  }
+  .atlas-import-fidelity .qi-steps li {
+    min-width: 0;
   }
   .atlas-import-fidelity .qi-review {
     grid-template-columns: minmax(0, 1fr);
@@ -312,8 +318,20 @@
     flex-wrap: wrap;
   }
   .atlas-import-fidelity .qi-steps li > button {
-    gap: 8px;
-    font-size: 12px;
+    min-width: 0;
+    max-width: 100%;
+    gap: clamp(4px, 1.4vw, 8px);
+    font-size: clamp(11px, 3.1vw, 12px);
+    text-align: start;
+    white-space: normal;
+  }
+  .atlas-import-fidelity .qi-steps li > button > span:first-child {
+    flex-basis: 22px;
+    width: 22px;
+    height: 22px;
+  }
+  .atlas-import-fidelity .qi-steps .soft-wind {
+    min-width: 0;
   }
   .atlas-import-fidelity .qi-basic-grid {
     grid-template-columns: minmax(0, 1fr);

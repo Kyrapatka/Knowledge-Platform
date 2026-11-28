@@ -175,7 +175,8 @@ export function readStored<T>(key: string): T | null {
 export function saveStored(key: string, value: unknown) {
   try {
     localStorage.setItem(key, JSON.stringify(value));
+    return true;
   } catch {
-    /* The server still retains all confirmed progress. */
+    return false;
   }
 }

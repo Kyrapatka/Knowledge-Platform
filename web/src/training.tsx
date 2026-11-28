@@ -29,7 +29,7 @@ import { FolderEditor, MaterialEditor } from "./editors";
 import { defaultThreshold, validPool } from "./settings";
 import { FocusExperience } from "./atlas/focus-experience";
 import { FocusSummary } from "./atlas/focus-summary";
-import { MaterialDifficulty } from "./atlas/material-difficulty";
+import { FocusMaterialDifficulty } from "./atlas/material-difficulty";
 import { useAppearance } from "./atlas/provider";
 import { SoftWindText } from "./atlas/SoftWindText";
 import { TrainingAudio } from "./atlas/TrainingAudio";
@@ -40,9 +40,14 @@ import {
 } from "./atlas/training-config-fields";
 import { TrainingPresets } from "./atlas/training-presets";
 
-import { readSavedTraining } from "./training-state";
+import {
+  readSavedTraining,
+  rememberAnswer,
+  type AnswerReceipt,
+} from "./training-state";
 export type { SavedTraining } from "./training-state";
 type PendingAnswer = {
+  folderId?: string;
   sessionId: string;
   body: {
     command_id: string;
@@ -61,6 +66,7 @@ export function TrainingSetup({
     topics?: string[];
     planId?: string;
     materialIDs?: string[];
+    sources?: Source[];
   };
   folders: Folder[];
   onClose: () => void;
@@ -75,48 +81,60 @@ export function TrainingSetup({
   const { markTrained } = useLibraryPreferences();
   const starting = useRef(false);
   const { user } = useAuth();
-  const { reload } = useLibrary();
+  const { reload, launch } = useLibrary();
   const navigate = useNavigate();
   const [selected, setSelected] = useState(initial.ids);
   const [sources, setSources] = useState<Record<string, Source>>(() =>
     Object.fromEntries(
-      folders.map((f) => [
-        f.id,
-        {
-          folder_id: f.id,
-          ...(initial.materialIDs ? { material_ids: initial.materialIDs } : {}),
-          ...(initial.ids.includes(f.id) && initial.topics
-            ? { topics: initial.topics }
-            : {}),
-          ...(initial.ids.length === 1 &&
-          initial.ids[0] === f.id &&
-          initial.planId
-            ? { plan_id: initial.planId }
-            : f.selected_plan
-              ? { plan_id: f.selected_plan.id }
+      folders.map((f) => {
+        const stored = initial.sources?.find(
+          (source) => source.folder_id === f.id,
+        );
+        const preset = f.training_config;
+        const algorithm = stored?.algorithm_key ?? preset.default_algorithm_key;
+        const pool = stored?.pool_size ?? preset.pool_size;
+        const plan =
+          stored?.plan_id ??
+          (initial.ids.length === 1 && initial.ids[0] === f.id
+            ? initial.planId
+            : undefined) ??
+          (!stored ||
+          [
+            stored.algorithm_key,
+            stored.pool_size,
+            stored.refill_threshold,
+            stored.horizon_days,
+          ].every((v) => v === undefined)
+            ? f.selected_plan?.id
+            : undefined);
+        return [
+          f.id,
+          {
+            folder_id: f.id,
+            ...(initial.materialIDs
+              ? { material_ids: initial.materialIDs }
+              : {}),
+            ...(initial.ids.includes(f.id) && initial.topics
+              ? { topics: initial.topics }
+              : {}),
+            ...(plan
+              ? { plan_id: plan }
               : {
-                  algorithm_key: f.training_config.default_algorithm_key,
-                  pool_size: f.training_config.pool_size,
-                  refill_threshold:
-                    f.training_config.refill_threshold ??
-                    defaultThreshold(
-                      f.training_config.default_algorithm_key,
-                      f.training_config.pool_size,
-                    ),
-                  ...(f.training_config.default_algorithm_key.startsWith(
-                    "interview",
-                  )
-                    ? {
-                        horizon_days:
-                          f.training_config.default_algorithm_key ===
-                          "interview_cram"
-                            ? 5
-                            : 150,
-                      }
+                  algorithm_key: algorithm,
+                  pool_size: pool,
+                  refill_threshold: Math.min(
+                    pool - 1,
+                    preset.refill_threshold ??
+                      defaultThreshold(algorithm, pool),
+                  ),
+                  ...(algorithm.startsWith("interview")
+                    ? { horizon_days: algorithm === "interview_cram" ? 5 : 150 }
                     : {}),
                 }),
-        },
-      ]),
+            ...stored,
+          },
+        ];
+      }),
     ),
   );
   const sourceDefaults = useRef(sources);
@@ -152,7 +170,11 @@ export function TrainingSetup({
       const saved = {
         sources: chosen,
         session_ids: view.sessions.map((s) => s.session.id),
+        completed:
+          view.sessions.length > 0 &&
+          view.sessions.every((s) => s.session.status === "completed"),
       };
+      saveStored(`knowledge:last-training:${user.id}`, chosen);
       saveStored(`knowledge:training:${user.id}`, saved);
       onClose();
       void reload();
@@ -261,6 +283,11 @@ export function TrainingSetup({
             </section>
           </fieldset>
           {error && <ErrorBox error={error} />}
+          {error && initial.sources && (
+            <button type="button" className="btn" onClick={() => launch([])}>
+              Выбрать папки заново
+            </button>
+          )}
           <p className="hint" role="status">
             Выбрано папок: {selected.length}. Всего материалов в них:{" "}
             {folders
@@ -274,7 +301,18 @@ export function TrainingSetup({
   );
 }
 export function TrainingPage() {
+  const [audioHost, setAudioHost] = useState<HTMLDivElement | null>(null);
   const [context, setContext] = useState<{ x: number; y: number } | null>(null);
+  const [mobileFocus, setMobileFocus] = useState(
+    () => window.matchMedia("(max-width: 700px)").matches,
+  );
+  useEffect(() => {
+    const viewport = window.matchMedia("(max-width: 700px)");
+    const update = () => setMobileFocus(viewport.matches);
+    viewport.addEventListener("change", update);
+    update();
+    return () => viewport.removeEventListener("change", update);
+  }, []);
   const [folderSettings, setFolderSettings] = useState(false);
   const { preferences: visual } = useAppearance();
   const { preferences: libraryPreferences } = useLibraryPreferences();
@@ -307,7 +345,6 @@ export function TrainingPage() {
   const busyRef = useRef(true);
   const [error, setError] = useState("");
   const [shownCardId, setShownCardId] = useState<string | null>(null);
-  const [swipe, setSwipe] = useState("");
   const [clock, setClock] = useState(Date.now());
   const [editor, setEditor] = useState<Material | null>(null);
   const pending = useRef(readStored<PendingAnswer>(pendingKey));
@@ -316,15 +353,40 @@ export function TrainingPage() {
     !!pending.current || !!undoPending.current,
   );
   const [editBusy, setEditBusy] = useState(false);
+  const mounted = useRef(false);
   function apply(next: CombinedView) {
+    if (!mounted.current) return;
     setView(next);
     if (savedRef.current) {
       savedRef.current = {
         ...savedRef.current,
         session_ids: next.sessions.map((s) => s.session.id),
+        completed:
+          next.sessions.length > 0 &&
+          next.sessions.every((s) => s.session.status === "completed"),
       };
       saveStored(storageKey, savedRef.current);
     }
+  }
+  async function confirmAnswer(command: PendingAnswer) {
+    const receipt = await post<AnswerReceipt>(
+      `/training/sessions/${command.sessionId}/actions`,
+      command.body,
+    );
+    if (
+      !(await rememberAnswer(user.id, command.folderId, command.body, receipt))
+    )
+      notify(
+        "Ответ сохранён. Не удалось обновить недавние папки в этом браузере.",
+      );
+    if (
+      readStored<PendingAnswer>(pendingKey)?.body?.command_id ===
+      command.body.command_id
+    )
+      saveStored(pendingKey, null);
+    if (!mounted.current) return;
+    pending.current = null;
+    setUncertain(false);
   }
   async function refresh(early = false) {
     const saved = savedRef.current;
@@ -353,14 +415,9 @@ export function TrainingPage() {
       if (early && !earlyCommand.current)
         earlyCommand.current = createClientUUID();
       if (pending.current) {
-        await post(
-          `/training/sessions/${pending.current.sessionId}/actions`,
-          pending.current.body,
-        );
-        pending.current = null;
-        saveStored(pendingKey, null);
-        setUncertain(false);
+        await confirmAnswer(pending.current);
       }
+      if (!mounted.current) return;
       const next = saved.session_ids.length
         ? await post<CombinedView>("/training/combined/current", {
             session_ids: saved.session_ids,
@@ -377,6 +434,7 @@ export function TrainingPage() {
       }
       earlyCommand.current = null;
     } catch (e) {
+      if (!mounted.current) return;
       if (e instanceof ApiError && e.status === 409) {
         undoPending.current = null;
         saveStored(undoKey, null);
@@ -388,6 +446,18 @@ export function TrainingPage() {
         setError(
           "This training changed in another tab. Refresh to load its current state.",
         );
+      } else if (
+        e instanceof ApiError &&
+        [400, 403, 404].includes(e.status) &&
+        !pending.current &&
+        !undoPending.current
+      ) {
+        savedRef.current = null;
+        saveStored(storageKey, null);
+        notify(
+          "Сохранённая тренировка недоступна. Выберите папки для нового занятия.",
+        );
+        launch([]);
       } else setError(errorText(e));
     } finally {
       busyRef.current = false;
@@ -395,8 +465,10 @@ export function TrainingPage() {
     }
   }
   useEffect(() => {
+    mounted.current = true;
     void refresh();
     return () => {
+      mounted.current = false;
       void reload();
     };
   }, []);
@@ -438,6 +510,7 @@ export function TrainingPage() {
     try {
       const command = pending.current || {
         sessionId: current.session_id,
+        folderId: card.folder_id,
         body: {
           command_id: createClientUUID(),
           presentation_id: card.id,
@@ -447,28 +520,16 @@ export function TrainingPage() {
       };
       pending.current = command;
       saveStored(pendingKey, command);
-      await post(
-        `/training/sessions/${command.sessionId}/actions`,
-        command.body,
-      );
-      pending.current = null;
-      saveStored(pendingKey, null);
-      setUncertain(false);
+      await confirmAnswer(command);
+      if (!mounted.current) return;
       if (automatic) notify("Помню · засчитано автоматически");
       const next = await post<CombinedView>("/training/combined/current", {
         session_ids: savedRef.current!.session_ids,
       });
-      setSwipe(action);
-      await new Promise((resolve) =>
-        window.setTimeout(
-          resolve,
-          window.matchMedia("(prefers-reduced-motion: reduce)").matches
-            ? 0
-            : 260,
-        ),
-      );
+      if (!mounted.current) return;
       apply(next);
     } catch (e) {
+      if (!mounted.current) return;
       if (e instanceof ApiError && e.status >= 400 && e.status < 500) {
         pending.current = null;
         saveStored(pendingKey, null);
@@ -488,7 +549,6 @@ export function TrainingPage() {
         );
       }
     } finally {
-      setSwipe("");
       busyRef.current = false;
       setBusy(false);
     }
@@ -647,10 +707,61 @@ export function TrainingPage() {
     setShownCardId(null);
     void refresh();
   }
+  const activeFocus = !!(card && current && !showSummary);
+  const compactFocus = activeFocus && mobileFocus;
+  const materialActions = (
+    <button
+      className="btn focus-material-actions"
+      disabled={busy || uncertain}
+      aria-label="Действия текущего материала"
+      aria-haspopup="menu"
+      aria-expanded={!!context}
+      onClick={(e) => {
+        const rect = e.currentTarget.getBoundingClientRect();
+        setContext({ x: rect.left, y: rect.bottom + 6 });
+      }}
+    >
+      •••
+    </button>
+  );
+  const settings = (
+    <button
+      className="btn focus-settings-trigger"
+      aria-label="Настройки тренировки"
+      onClick={openSettings}
+    >
+      <Settings size={compactFocus ? 22 : 17} aria-hidden="true" />
+      {!compactFocus && "Настройки тренировки"}
+    </button>
+  );
+  const reviewActions = card && view && (
+    <div className="inline-actions">
+      <button
+        className="btn"
+        aria-label="Undo last answer"
+        title="Отменить последний ответ"
+        disabled={busy || uncertain || !!error || !view.undo_actions?.length}
+        onClick={undo}
+      >
+        <RotateCcw size={17} />
+      </button>
+      {(card.kind === "rehab" || card.kind === "extra") && (
+        <button
+          className="btn"
+          disabled={busy || uncertain || browsing || !!error}
+          onClick={skipRehab}
+        >
+          Skip rehab
+        </button>
+      )}
+    </div>
+  );
   return (
     <div className="atlas-library-fidelity atlas-focus-fidelity">
       {libraryError && <ErrorBox error={libraryError} retry={reload} />}
-      <header className="page-header">
+      <header
+        className={`page-header${compactFocus ? " focus-mobile-header" : ""}`}
+      >
         <div>
           <div className="breadcrumbs">
             Тренировка / {card ? folderLabel : "Focus"}
@@ -663,9 +774,14 @@ export function TrainingPage() {
                 aria-label="Back to library"
               >
                 <span aria-hidden="true">←</span>
-                <SoftWindText>Библиотека</SoftWindText>
+                {compactFocus ? (
+                  <span className="focus-return-label">Библиотека</span>
+                ) : (
+                  <SoftWindText>Библиотека</SoftWindText>
+                )}
               </Link>
             </h1>
+            {activeFocus && materialActions}
             {savedRef.current && card && !showSummary && (
               <button
                 className="btn focus-finish"
@@ -676,9 +792,8 @@ export function TrainingPage() {
               </button>
             )}
             {card && !showSummary && (
-              <MaterialDifficulty
+              <FocusMaterialDifficulty
                 key={card.id}
-                segmented
                 folderId={card.folder_id}
                 materialId={card.material_id}
                 initial={card.difficulty}
@@ -686,49 +801,30 @@ export function TrainingPage() {
                 onPending={setDifficultyBusy}
               />
             )}
+            {compactFocus && settings}
           </div>
           {!savedRef.current && <h2>Немного практики каждый день</h2>}
         </div>
-        <div className="inline-actions">
-          {card && !showSummary && (
-            <>
-              <button
-                className="btn"
-                aria-label="Edit current material"
-                onClick={edit}
-                disabled={editBusy || busy || uncertain || browsing}
-              >
-                {editBusy ? "Открытие…" : "Редактировать"}
-              </button>
-              <button
-                className="btn"
-                disabled={busy || uncertain}
-                aria-label="Действия текущего материала"
-                onClick={(e) => {
-                  const rect = e.currentTarget.getBoundingClientRect();
-                  setContext({ x: rect.left, y: rect.bottom + 6 });
-                }}
-              >
-                •••
-              </button>
-            </>
-          )}
-          {card && !showSummary && (
-            <TrainingAudio
-              question={card.question.map((f) => f.value).join(". ")}
-              lang={
-                current?.algorithm_key.startsWith("english_") &&
-                card.direction !== "native"
-                  ? "en-US"
-                  : "ru-RU"
-              }
-            />
-          )}
-          <button className="btn" onClick={openSettings}>
-            <Settings size={17} />
-            Настройки тренировки
-          </button>
-        </div>
+        {!compactFocus && (
+          <div className="inline-actions">
+            {card && !showSummary && (
+              <>
+                <button
+                  className="btn"
+                  aria-label="Edit current material"
+                  onClick={edit}
+                  disabled={editBusy || busy || uncertain || browsing}
+                >
+                  {editBusy ? "Открытие…" : "Редактировать"}
+                </button>
+              </>
+            )}
+            {activeFocus && (
+              <div className="focus-desktop-audio" ref={setAudioHost} />
+            )}
+            {settings}
+          </div>
+        )}
       </header>
       <div className="focus-content" ref={questionContainer}>
         {!savedRef.current && libraryLoading ? (
@@ -771,7 +867,6 @@ export function TrainingPage() {
                 className="focus-page"
                 data-testid="focus"
                 data-difficulty={card.difficulty}
-                data-swipe={swipe}
                 onContextMenu={(e) => {
                   if ((e.target as Element).closest(".slot-current")) {
                     e.preventDefault();
@@ -780,6 +875,10 @@ export function TrainingPage() {
                 }}
               >
                 <FocusExperience
+                  key={view.sessions
+                    .map(({ session }) => session.id)
+                    .sort()
+                    .join(":")}
                   card={card}
                   algorithm={current.algorithm_key}
                   folder={folderLabel}
@@ -797,36 +896,57 @@ export function TrainingPage() {
                     !!editor
                   }
                   carousel={carousel}
+                  previews={view.pool_previews?.map((preview) => ({
+                    ...preview,
+                    algorithm:
+                      view.sessions.find(
+                        ({ session }) => session.id === preview.session_id,
+                      )?.plan.algorithm_key ?? current.algorithm_key,
+                    folder:
+                      data?.folders.find(
+                        (item) => item.id === preview.folder_id,
+                      )?.title || "Папка",
+                  }))}
                   onBrowsing={setBrowsing}
                   answered={view.summary.correct + view.summary.wrong}
+                  desktopAudioHost={compactFocus ? null : audioHost}
+                  cardAudio={({ card: playing, algorithm, revealed }) => {
+                    const fields = revealed ? playing.answer : playing.question;
+                    const english = algorithm.startsWith("english_");
+                    const foreign = fields.find(
+                      (field) => field.key === "foreign",
+                    )?.value;
+                    const direction =
+                      playing.direction ??
+                      (playing.question[0]?.key === "native"
+                        ? "native"
+                        : "foreign");
+                    const speaksForeign =
+                      english &&
+                      (revealed
+                        ? direction === "native"
+                        : direction === "foreign");
+                    const text =
+                      (speaksForeign && (foreign || playing.foreign_word)) ||
+                      fields
+                        .filter((field) => field.key !== "example")
+                        .map((field) => field.value)
+                        .join(". ");
+                    return (
+                      <TrainingAudio
+                        key={playing.id}
+                        question={text}
+                        lang={speaksForeign ? "en-US" : "ru-RU"}
+                      />
+                    );
+                  }}
+                  navActions={compactFocus ? reviewActions : undefined}
                 />
-                <div className="focus-toolbar focus-toolbar-bottom">
-                  <div className="inline-actions">
-                    <button
-                      className="btn"
-                      aria-label="Undo last answer"
-                      title="Отменить последний ответ"
-                      disabled={
-                        busy ||
-                        uncertain ||
-                        !!error ||
-                        !view.undo_actions?.length
-                      }
-                      onClick={undo}
-                    >
-                      <RotateCcw size={17} />
-                    </button>
-                    {(card.kind === "rehab" || card.kind === "extra") && (
-                      <button
-                        className="btn"
-                        disabled={busy || uncertain || browsing || !!error}
-                        onClick={skipRehab}
-                      >
-                        Skip rehab
-                      </button>
-                    )}
+                {!compactFocus && (
+                  <div className="focus-toolbar focus-toolbar-bottom">
+                    {reviewActions}
                   </div>
-                </div>
+                )}
                 <div className="rating-row">
                   <button
                     className="btn"

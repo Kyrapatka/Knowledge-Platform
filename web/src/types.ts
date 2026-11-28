@@ -133,7 +133,12 @@ export type Summary = {
   stage_promotions: number;
 };
 export type SessionView = {
-  session: { id: string; plan_id: string; status: string };
+  session: {
+    id: string;
+    plan_id: string;
+    status: string;
+    selection?: Pick<Source, "folder_id" | "material_ids">[];
+  };
   current: Presentation | null;
   summary: Summary;
   refill_threshold?: number;
@@ -141,6 +146,7 @@ export type SessionView = {
 };
 export type CombinedView = {
   undo_actions?: string[];
+  pool_previews?: TrainingPoolPreview[];
   sessions: (SessionView & { plan: Plan })[];
   current: {
     session_id: string;
@@ -151,6 +157,12 @@ export type CombinedView = {
   summary: Summary;
   next_review_at: string | null;
   empty_reason: string;
+};
+export type TrainingPoolPreview = Pick<
+  Presentation,
+  "material_id" | "folder_id" | "question" | "answer"
+> & {
+  session_id: string;
 };
 export type Source = {
   folder_id: string;

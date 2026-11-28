@@ -85,6 +85,10 @@ func (s *Service) fillPool(ctx context.Context, tx repository.Tx, p model.Traini
 }
 
 func (s *Service) preparePool(ctx context.Context, tx repository.Tx, p model.TrainingPlan, session model.TrainingSession, present bool) ([]model.SessionItem, error) {
+	return s.preparePoolWithMaterials(ctx, tx, p, session, present, nil)
+}
+
+func (s *Service) preparePoolWithMaterials(ctx context.Context, tx repository.Tx, p model.TrainingPlan, session model.TrainingSession, present bool, materialsByID map[uuid.UUID]material.Material) ([]model.SessionItem, error) {
 	var err error
 	p, err = currentCardConfig(tx, p)
 	if err != nil {
@@ -175,6 +179,9 @@ func (s *Service) preparePool(ctx context.Context, tx repository.Tx, p model.Tra
 			}
 		}
 		active = append(active, i)
+		if materialsByID != nil {
+			materialsByID[material.ID] = material
+		}
 	}
 	if slots := p.PoolPolicy().RefillSlots(len(active)); slots > 0 {
 		materials, err := tx.Candidates(p, session.ID, now, slots)
@@ -191,6 +198,9 @@ func (s *Service) preparePool(ctx context.Context, tx repository.Tx, p model.Tra
 				return nil, err
 			}
 			active = append(active, i)
+			if materialsByID != nil {
+				materialsByID[m.ID] = m
+			}
 		}
 	}
 	if session.Combined && len(active) > 1 {

@@ -44,6 +44,16 @@
   font: inherit;
   letter-spacing: inherit;
 }
+html .atlas-interview-fidelity .training-card-scroll {
+  height: auto;
+  min-height: min(280px, var(--training-scroll-room));
+  max-height: clamp(180px, var(--training-scroll-room), 48dvh);
+}
+@media (min-width: 801px) {
+  .atlas-interview-fidelity .training-spatial.carousel-on {
+    --training-card-width: calc(56% - 20px);
+  }
+}
 .atlas-interview-fidelity .atlas-material-difficulty.compact label {
   display: block;
   margin: 0;

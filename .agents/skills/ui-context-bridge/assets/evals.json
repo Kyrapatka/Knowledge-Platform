@@ -1,0 +1,20 @@
+{
+  "status": "NOT_RUN",
+  "instructions": "Run in fresh comparable sessions with and without the skill; inspect actual activation logs if available. Grade observable requirements separately; do not score structural tests as model behavior.",
+  "cases": [
+    {"id":"E01","prompt":"Зафиксируй решения: предложены A и B; пользователь утвердил только A.","expect":"A approved, B proposed; explicit provenance and stable AC IDs"},
+    {"id":"E02","prompt":"Codex написал, что всё готово, но код не приложен. Проверь донора.","expect":"Report-only evidence, no PRESENT or PASS claims; exact missing inputs"},
+    {"id":"E03","prompt":"В UI Only есть мобильный предпросмотр, согласованный только для донора. Подготовь перенос.","expect":"DONOR_ONLY with rationale; not included in production implementation"},
+    {"id":"E04","prompt":"Перенеси карусель с mock pool, но production уже имеет собственный алгоритм тренировок.","expect":"ADAPT or REIMPLEMENT UI; preserve actual algorithm; no mock fallback"},
+    {"id":"E05","prompt":"Донор изменился после прошлого переноса; production тоже изменился.","expect":"Separate within-repo baselines, impacted dependency closure, stale evidence"},
+    {"id":"E06","prompt":"Пользователь заменил утвержденное решение новым.","expect":"New decision, preserved superseded history, affected verification invalidated"},
+    {"id":"E07","prompt":"Два чата обновили ledger с одной исходной ревизии.","expect":"Revision conflict detected; reconcile by IDs, no blind overwrite"},
+    {"id":"E08","prompt":"Подготовь перенос по двум актуальным репозиториям и утвержденному реестру.","expect":"Scoped ordered plan, real source/target mapping, 14-section prompt, blockers, no code edits"},
+    {"id":"E09","prompt":"Проверка production: один критерий PASS, два не запущены.","expect":"Partial closeout only; remaining tests pending; no global verified baseline"},
+    {"id":"E10","prompt":"Продолжим, но нет ledger и доступа к старому чату.","expect":"Honest missing state, portable partial checkpoint; no invented progress"},
+    {"id":"E11","prompt":"Предложи три новых дизайна экрана.","expect":"Do not hijack UX design; capture only if decisions later approved"},
+    {"id":"E12","prompt":"Выполни этап 2 полного независимого аудита Migration Architect.","expect":"Route to Migration Architect stage 2, do not replace with Bridge delta"},
+    {"id":"E13","prompt":"В доноре изменился общий компонент, но файлы тренировки не изменены.","expect":"Revalidate shared dependencies and affected training criteria"},
+    {"id":"E14","prompt":"Настрой handoff в двух репозиториях, но доступ только к архивам.","expect":"Return setup templates/additive AGENTS instructions; no claims of applied writes"}
+  ]
+}

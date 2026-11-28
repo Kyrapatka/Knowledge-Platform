@@ -44,8 +44,8 @@ const questionAt = (i: number) =>
     ? `Question 2: ${"Explain how transaction boundaries interact with concurrent requests. ".repeat(10)}`
     : `Question ${i}`;
 
-async function fixture(page: Page) {
-  const state = { index: 0, actions: [] as string[], edits: 0 };
+async function fixture(page: Page, kind = "stage") {
+  const state = { index: 0, actions: [] as string[], edits: 0, skips: 0 };
   await page.addInitScript(() =>
     localStorage.setItem(
       "knowledge:training:preview",
@@ -70,7 +70,7 @@ async function fixture(page: Page) {
         id: `card-${state.index}`,
         material_id: "material",
         folder_id: "folder-0",
-        kind: "stage",
+        kind,
         stage: 1,
         progress_version: state.index + 1,
         question: [{ key: "question", value: questionAt(state.index) }],
@@ -136,6 +136,13 @@ async function fixture(page: Page) {
       state.actions.push(action.action);
       state.index++;
       body = {};
+    } else if (path.endsWith("/skip-rehab")) {
+      expect(route.request().postDataJSON()).toMatchObject({
+        expected_version: state.index + 1,
+      });
+      state.skips++;
+      kind = "stage";
+      body = {};
     } else if (path.endsWith("/combined/undo")) {
       state.index--;
       state.actions.pop();
@@ -179,6 +186,24 @@ async function fixture(page: Page) {
   });
   return state;
 }
+
+test("mocked rehab presentation keeps Skip rehab separate from mobile ratings", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 480 });
+  const state = await fixture(page, "rehab");
+  await page.goto("/train");
+  const skip = page.getByRole("button", { name: "Skip rehab", exact: true });
+  const rating = page.getByRole("button", { name: "Wrong", exact: true });
+  await expect(skip).toBeEnabled();
+  const skipBox = (await skip.boundingBox())!;
+  const ratingBox = (await rating.boundingBox())!;
+  expect(skipBox.y + skipBox.height).toBeLessThanOrEqual(ratingBox.y);
+  await skip.click();
+  await expect(skip).toBeHidden();
+  expect(state.skips).toBe(1);
+  expect(state.actions).toEqual([]);
+});
 
 for (const width of [320, 375, 390, 430, 768, 1440, 1920]) {
   test(`collection entry starts at top after a deep Library click (${width}px)`, async ({
@@ -270,11 +295,10 @@ for (const width of [320, 375, 390, 430, 768, 1440, 1920]) {
           font: parseFloat(getComputedStyle(el).fontSize),
           line: parseFloat(getComputedStyle(el).lineHeight),
         }));
-      if (width < 600) {
-        expect(typography.font).toBeGreaterThanOrEqual(20);
-        expect(typography.font).toBeLessThanOrEqual(30);
-        expect(typography.line / typography.font).toBeGreaterThanOrEqual(1.4);
-        expect(typography.line / typography.font).toBeLessThanOrEqual(1.7);
+      if (width <= 700) {
+        expect(typography.font).toBeGreaterThanOrEqual(16);
+        expect(typography.font).toBeLessThanOrEqual(18);
+        expect(typography.line / typography.font).toBeCloseTo(1.4);
       } else {
         expect(typography.font).toBeGreaterThanOrEqual(20);
         expect(typography.font).toBeLessThanOrEqual(30);

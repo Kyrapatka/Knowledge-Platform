@@ -6,6 +6,7 @@ import { GitBranch } from "lucide-react";
 import { api, ApiError, errorText, post, readStored, saveStored } from "./api";
 import { useAuth } from "./auth";
 import { useLibrary } from "./library/context";
+import { rememberAnswer, type AnswerReceipt } from "./training-state";
 import type { Source } from "./types";
 import { MockSetup } from "./mock-setup";
 import { ErrorBox, Spinner } from "./ui";
@@ -13,6 +14,7 @@ import type { InterviewSession } from "./interview-types";
 import "./interview.css";
 
 type GraphCommand = {
+  folderId?: string;
   session_id: string;
   kind: "answer" | "undo";
   body: {
@@ -130,6 +132,7 @@ function InterviewRun({
 }) {
   const { user } = useAuth();
   const pendingKey = `knowledge:interview:pending:${user.id}`;
+  const { notify } = useLibrary();
   const [view, setView] = useState(initial);
   const [revealedID, setRevealedID] = useState("");
   const [debug, setDebug] = useState(false);
@@ -140,6 +143,7 @@ function InterviewRun({
     readStored<GraphCommand>(pendingKey),
   );
   const lock = useRef(false);
+  const mounted = useRef(false);
   const card = view.current;
   const undoActions = view.undo_actions || [];
   async function send(command: GraphCommand) {
@@ -151,17 +155,36 @@ function InterviewRun({
     saveStored(pendingKey, command);
     try {
       const response = await post<
-        InterviewSession | { session: InterviewSession }
+        InterviewSession | ({ session: InterviewSession } & AnswerReceipt)
       >(
         `/training/sessions/${command.session_id}/${command.kind === "answer" ? "actions" : "undo"}`,
         command.body,
       );
       const next = "current" in response ? response : response.session;
+      if (
+        command.kind === "answer" &&
+        "event" in response &&
+        !(await rememberAnswer(
+          user.id,
+          command.folderId,
+          command.body,
+          response,
+        ))
+      )
+        notify(
+          "Ответ сохранён. Не удалось обновить недавние папки в этом браузере.",
+        );
+      if (
+        readStored<GraphCommand>(pendingKey)?.body?.command_id ===
+        command.body.command_id
+      )
+        saveStored(pendingKey, null);
+      if (!mounted.current) return;
       pending.current = null;
-      saveStored(pendingKey, null);
       setView(next);
       setRevealedID("");
     } catch (e) {
+      if (!mounted.current) return;
       if (e instanceof ApiError && e.status >= 400 && e.status < 500) {
         pending.current = null;
         saveStored(pendingKey, null);
@@ -188,6 +211,7 @@ function InterviewRun({
   function answer(action: string) {
     if (!card || pending.current || busy) return;
     void send({
+      folderId: card.folder_id,
       session_id: view.session.id,
       kind: "answer",
       body: {
@@ -217,11 +241,15 @@ function InterviewRun({
     }
   }
   useEffect(() => {
+    mounted.current = true;
     if (pending.current?.session_id === view.session.id) {
       setError(
         "Your last action has not been confirmed. Retry to continue safely.",
       );
     }
+    return () => {
+      mounted.current = false;
+    };
   }, []);
   return (
     <>

@@ -92,11 +92,19 @@ export function animateFolderLayout(
   const resets: (() => void)[] = [];
   const animated: HTMLElement[] = [];
   const ghostNodes: HTMLElement[] = [];
+  const createTile = container
+    .querySelector(":scope > .add-folder")
+    ?.getBoundingClientRect();
   for (const [id, item] of before) {
     if (
       current.has(id) ||
       !item.clone ||
       !visible(item.rect) ||
+      (createTile &&
+        item.rect.left < createTile.right &&
+        item.rect.right > createTile.left &&
+        item.rect.top - 6 < createTile.bottom &&
+        item.rect.bottom > createTile.top) ||
       ghostNodes.length >= 8
     )
       continue;

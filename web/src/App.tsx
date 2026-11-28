@@ -4,7 +4,8 @@ import { AppearanceProvider } from "./atlas/provider";
 import { AppearancePage } from "./atlas/appearance-page";
 import { Check, X } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link, Route, Routes } from "react-router-dom";
+import { Link, Route, Routes, useLocation } from "react-router-dom";
+import type { Source } from "./types";
 import { useAuth } from "./auth";
 import { InterviewPage } from "./interview";
 import { StatisticsPage } from "./statistics";
@@ -32,6 +33,7 @@ export function App() {
   );
 }
 function LibraryApp() {
+  const location = useLocation();
   const { data, loading, error, reload } = useLibraryData();
   const { prune } = useLibraryPreferences();
   useEffect(() => {
@@ -43,6 +45,7 @@ function LibraryApp() {
     topics?: string[];
     planId?: string;
     materialIDs?: string[];
+    sources?: Source[];
   } | null>(null);
   useEffect(() => {
     if (toast) {
@@ -56,6 +59,8 @@ function LibraryApp() {
     error,
     reload,
     notify: setToast,
+    repeatTraining: (sources) =>
+      setSetup({ ids: sources.map((s) => s.folder_id), sources }),
     launch: (ids, topics, planId, materialIDs) =>
       setSetup({ ids, topics, planId, materialIDs }),
   };
@@ -66,7 +71,7 @@ function LibraryApp() {
           path="/train"
           element={
             <AtlasShell>
-              <TrainingPage />
+              <TrainingPage key={location.key} />
             </AtlasShell>
           }
         />
@@ -105,6 +110,7 @@ function LibraryApp() {
       </Routes>
       {setup && data && (
         <TrainingSetup
+          key={setup.sources ? "repeat" : "choose"}
           initial={setup}
           folders={data.folders}
           onClose={() => setSetup(null)}

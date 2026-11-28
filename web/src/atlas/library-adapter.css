@@ -160,15 +160,87 @@ html .home-v1 .home-folder-container > .fidelity-folder-surface:focus-visible {
 .atlas-library-fidelity .section-chips .section-chip {
   display: inline-flex;
   border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: 18px;
   overflow: visible;
+}
+.atlas-library-fidelity .section-chips > button:first-of-type {
+  border-color: transparent;
+}
+.atlas-library-fidelity .section-chips > button[aria-pressed="true"] {
+  background: var(--selected);
+}
+.atlas-library-fidelity .section-chip:has(> button[aria-pressed="true"]) {
+  border-color: var(--accent);
 }
 .atlas-library-fidelity .section-chip button {
   border: 0;
   background: transparent;
 }
+.atlas-library-fidelity
+  .section-chips
+  .section-chip
+  > button[aria-pressed="true"] {
+  color: var(--accent);
+  background: transparent;
+}
 .atlas-library-fidelity .section-chip button:last-child {
   padding-inline: 10px;
+}
+.atlas-library-fidelity .section-chips .section-chip > button:first-child {
+  border-radius: 17px 0 0 17px;
+}
+.atlas-library-fidelity .section-chips .section-chip > button:last-child {
+  border-radius: 0 17px 17px 0;
+}
+.atlas-library-fidelity .section-chips button:focus-visible {
+  border-radius: 10px;
+  outline: 2px solid var(--focus);
+  outline-offset: -3px;
+}
+.atlas-library-fidelity .section-chips .rolling-text {
+  display: inline-block;
+  line-height: 1.3;
+  vertical-align: middle;
+}
+.atlas-library-fidelity .section-chips .rolling-visual {
+  display: grid;
+  overflow: hidden;
+  max-height: 1.3em;
+}
+.atlas-library-fidelity .section-chips .rolling-visual > span + span {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :where(html:not([data-motion="minimal"]))
+    .atlas-library-fidelity
+    .section-chips
+    .rolling-visual
+    > span {
+    --section-label-offset: 0%;
+    display: block;
+    grid-area: 1 / 1;
+    transform: translateY(
+      calc(var(--section-label-offset) + var(--section-label-shift, 0%))
+    );
+    transition: transform var(--motion-rolling) var(--motion-ease-out);
+  }
+  :where(html:not([data-motion="minimal"]))
+    .atlas-library-fidelity
+    .section-chips
+    .rolling-visual
+    > span
+    + span {
+    --section-label-offset: 100%;
+    display: block;
+  }
+  .atlas-library-fidelity .section-chips button:focus-visible .rolling-visual {
+    --section-label-shift: -100%;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .atlas-library-fidelity .section-chips button:hover .rolling-visual {
+      --section-label-shift: -100%;
+    }
+  }
 }
 .fidelity-library-options {
   position: relative;
@@ -490,27 +562,85 @@ html
   > .folder-style-onyx {
   background: #0b0d10;
 }
-/* Press lives on the link; FLIP owns its parent. Neither effect moves text
-   through a filter or replaces the selected folder's skin with global green. */
+/* FLIP owns the card wrapper. Press motion stays on its navigation link. */
+html .atlas-library-fidelity .folder-card > .fidelity-folder-surface {
+  transform: none;
+  translate: none;
+  transition: transform 200ms var(--motion-ease, ease-out);
+}
+.library-navigation-root .folder-card > .fidelity-folder-surface {
+  --folder-hover-glow: 0 8px 24px
+    color-mix(in srgb, var(--folder-color) 32%, transparent);
+}
+html .library-navigation-root .folder-card > .fidelity-folder-surface {
+  transition:
+    transform 200ms var(--motion-ease),
+    border-color var(--motion-select) var(--motion-ease),
+    box-shadow var(--motion-select) var(--motion-ease);
+}
+html
+  .library-navigation-root
+  .folder-card
+  > .fidelity-folder-surface:focus-visible {
+  border-color: var(--folder-color);
+  box-shadow:
+    var(--folder-hover-glow),
+    0 0 0 1px var(--folder-color);
+}
+@media (hover: hover) and (pointer: fine) {
+  html .library-navigation-root .folder-card > .fidelity-folder-surface:hover {
+    box-shadow:
+      var(--folder-hover-glow),
+      0 0 0 1px var(--folder-color);
+  }
+}
 html
   .atlas-library-fidelity
   .folder-card[data-pressing]
-  > .fidelity-folder-surface,
+  > .fidelity-folder-surface {
+  transform: translateY(-2px);
+  box-shadow: inset 0 0 0 2px var(--folder-color);
+  transition-duration: 0s;
+}
 html
-  .atlas-library-fidelity
-  .folder-card
-  > .fidelity-folder-surface:focus-visible {
-  transform: translateY(-4px);
+  .library-navigation-root
+  .folder-card[data-pressing]
+  > .fidelity-folder-surface {
   box-shadow:
-    0 8px 24px color-mix(in srgb, var(--folder-color) 32%, transparent),
+    var(--folder-hover-glow),
     0 0 0 1px var(--folder-color);
-  transition:
-    transform 180ms ease-out,
-    box-shadow 180ms ease-out;
 }
 html .atlas-library-fidelity .fidelity-folder-surface:is(:hover, :active) {
   background: var(--folder-skin);
   border-color: var(--folder-color);
+}
+@media (hover: none), (pointer: coarse) {
+  .library-navigation-root .folder-card > .fidelity-folder-surface {
+    --folder-resting-border: var(--line);
+  }
+  .library-navigation-root .folder-card > .folder-style-tinted {
+    --folder-resting-border: color-mix(
+      in srgb,
+      var(--line) 55%,
+      var(--folder-color)
+    );
+  }
+  .library-navigation-root .folder-card > .folder-style-gradient {
+    --folder-resting-border: color-mix(
+      in srgb,
+      var(--line) 60%,
+      var(--folder-color)
+    );
+  }
+  .library-navigation-root .folder-card > .folder-style-outline {
+    --folder-resting-border: var(--folder-color);
+  }
+  html
+    .library-navigation-root
+    .folder-card:not(.is-selected, [data-pressing])
+    > .fidelity-folder-surface:hover:not(:focus-visible, :active) {
+    border-color: var(--folder-resting-border);
+  }
 }
 html .atlas-library-fidelity .quick-appearance-editor .folder-icon-catalog {
   max-height: min(32dvh, 280px);
@@ -548,21 +678,19 @@ html dialog:has(.quick-appearance-editor) > .layer-body {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  html .atlas-library-fidelity .folder-card > .fidelity-folder-surface,
   html
     .atlas-library-fidelity
     .folder-card[data-pressing]
-    > .fidelity-folder-surface,
-  html
-    .atlas-library-fidelity
-    .folder-card
-    > .fidelity-folder-surface:focus-visible {
+    > .fidelity-folder-surface {
     transform: none;
     transition: none;
   }
 }
-:root[data-motion="minimal"]
+html[data-motion="minimal"]
   .atlas-library-fidelity
   .folder-card
   > .fidelity-folder-surface {
   transform: none;
+  transition: none;
 }

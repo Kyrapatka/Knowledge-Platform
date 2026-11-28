@@ -1,0 +1,22 @@
+[
+  {
+    "url": "/assets/index-CRDA9E3A.js",
+    "sha256": "174b3fc906683d91920a717b76837ffcbd57f2de9c03b0c8d4d1d6eac33063f6",
+    "serves_current_dist": true
+  },
+  {
+    "url": "/assets/markdown-C1ujwWlH.js",
+    "sha256": "eebb4c3b47f7cd49010be161b121a300dea327ea4e358e78a53d2fff88cc53f0",
+    "serves_current_dist": true
+  },
+  {
+    "url": "/assets/math-2RVCcbwA.js",
+    "sha256": "d9df30004ffc52bac81ecc29f852265c73908bf975762f0619bb94a260a70a33",
+    "serves_current_dist": true
+  },
+  {
+    "url": "/assets/index-p7gQ7Wb_.css",
+    "sha256": "a2bbe951973203d079f6564f2e0b45b75f152275f08c6d33fb5531c8182aa5af",
+    "serves_current_dist": true
+  }
+]

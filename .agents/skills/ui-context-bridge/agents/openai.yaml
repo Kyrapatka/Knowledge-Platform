@@ -1,0 +1,4 @@
+interface:
+  display_name: "UI Context Bridge"
+  short_description: "Связь решений, реализации UI-донора и переноса в production"
+  default_prompt: "Используй $ui-context-bridge: Зафиксируй текущий этап, проверь требования и подготовь следующий шаг переноса UI."

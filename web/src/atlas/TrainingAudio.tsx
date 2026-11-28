@@ -1,5 +1,5 @@
-import { useState, useRef, useEffect, useId } from "react";
-import { Volume2, VolumeX } from "lucide-react";
+import { useState, useRef, useEffect, useId, type CSSProperties } from "react";
+import { ChevronDown, Square, Volume2, VolumeX } from "lucide-react";
 import { useAuth } from "../auth";
 type Phase =
   | "idle"
@@ -34,6 +34,9 @@ export function TrainingAudio({
   const { user } = useAuth();
   const storageKey = `knowledge:training-audio:${user.id}`;
   const [error, setError] = useState("");
+  const [speaking, setSpeaking] = useState(false);
+  const pointerOrigin = useRef<{ x: number; y: number } | null>(null);
+  const utterance = useRef<SpeechSynthesisUtterance | null>(null);
   const [audio, setAudio] = useState(() => savedAudio(storageKey)),
     [phase, setPhase] = useState<Phase>("idle"),
     current = useRef<Phase>("idle");
@@ -124,10 +127,7 @@ export function TrainingAudio({
     if (["expanding", "expanded", "completed"].includes(current.current))
       return;
     clear();
-    suppress.current = false;
-    pointerActive.current = true;
     const from = level.current;
-    started.current = performance.now();
     move("pressing");
     const token = generation.current;
     const tick = (t: number) => {
@@ -145,8 +145,7 @@ export function TrainingAudio({
   };
   const release = (cancel = false) => {
     if (!["pressing", "filling"].includes(current.current)) return;
-    const elapsed = performance.now() - started.current;
-    suppress.current = cancel || elapsed > 170;
+    suppress.current = cancel;
     move("cancelling");
     recede();
   };
@@ -178,37 +177,84 @@ export function TrainingAudio({
       document.removeEventListener("pointerdown", outside);
       document.removeEventListener("keydown", key);
       window.removeEventListener("blur", blur);
-      window.speechSynthesis?.cancel();
     };
   }, []);
-  useEffect(() => () => window.speechSynthesis?.cancel(), [question]);
+  function stopAudio() {
+    setSpeaking(false);
+    if (!utterance.current) return;
+    utterance.current.onend = utterance.current.onerror = null;
+    utterance.current = null;
+    window.speechSynthesis?.cancel();
+  }
+  useEffect(() => {
+    setError("");
+    return stopAudio;
+  }, [question, lang]);
   const speak = () => {
-    if (
-      !("speechSynthesis" in window) ||
-      typeof SpeechSynthesisUtterance !== "function"
-    ) {
+    const engine = window.speechSynthesis;
+    if (!engine || typeof SpeechSynthesisUtterance !== "function") {
       setError("Озвучивание недоступно в этом браузере.");
       return;
     }
+    if (!question.trim() || !audio.volume) {
+      setError(
+        !audio.volume ? "Громкость равна нулю." : "Нет текста для озвучивания.",
+      );
+      return;
+    }
+    if (utterance.current) {
+      stopAudio();
+      return;
+    }
     setError("");
-    window.speechSynthesis.cancel();
-    if (!audio.muted && audio.volume) {
-      const u = new SpeechSynthesisUtterance(question);
-      u.lang = lang;
-      u.volume = audio.volume / 100;
-      u.onerror = (event) => {
-        if (event.error !== "canceled" && event.error !== "interrupted")
-          setError("Не удалось озвучить вопрос. Проверьте голоса браузера.");
-      };
-      try {
-        window.speechSynthesis.speak(u);
-      } catch {
-        setError("Не удалось озвучить вопрос.");
-      }
+    const next = new SpeechSynthesisUtterance(question.trim());
+    next.lang = lang;
+    next.volume = audio.volume / 100;
+    if (lang.startsWith("en")) {
+      next.rate = 0.88;
+      const voices = engine.getVoices();
+      const voice =
+        voices.find((v) => v.lang.toLowerCase() === lang.toLowerCase()) ??
+        voices.find((v) => v.lang.toLowerCase().startsWith("en-"));
+      if (voice) next.voice = voice;
+    }
+    next.onend = () => {
+      utterance.current = null;
+      setSpeaking(false);
+    };
+    next.onerror = (event) => {
+      utterance.current = null;
+      setSpeaking(false);
+      if (event.error !== "canceled" && event.error !== "interrupted")
+        setError("Не удалось озвучить карточку. Проверьте голоса браузера.");
+    };
+    try {
+      engine.cancel();
+      utterance.current = next;
+      setSpeaking(true);
+      engine.speak(next);
+    } catch {
+      utterance.current = null;
+      setSpeaking(false);
+      setError("Не удалось озвучить карточку.");
     }
   };
+  const openVolume = () => {
+    expand();
+    requestAnimationFrame(() =>
+      root.current
+        ?.querySelector<HTMLInputElement>("input")
+        ?.focus({ preventScroll: true }),
+    );
+  };
   return (
-    <div className="training-audio-slot">
+    <div
+      className="training-audio-slot"
+      onContextMenu={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+      }}
+    >
       {error && (
         <small className="audio-error" role="alert">
           {error}
@@ -224,23 +270,42 @@ export function TrainingAudio({
           type="button"
           className="icon-btn audio-main"
           aria-label={
-            "Звук: " +
-            (audio.muted ? "выключен" : "включён") +
-            ". Удерживайте для громкости"
+            speaking
+              ? "Звук: остановить озвучивание"
+              : "Звук: озвучить карточку"
           }
           aria-expanded={expanded}
           aria-controls={id}
           title="Удерживайте 0,7 секунды. С клавиатуры: стрелка вниз."
           onPointerDown={(e) => {
             if (e.button !== 0) return;
+            suppress.current = false;
+            pointerActive.current = true;
+            started.current = performance.now();
+            pointerOrigin.current = { x: e.clientX, y: e.clientY };
             e.currentTarget.setPointerCapture(e.pointerId);
             begin();
           }}
+          onPointerMove={(e) => {
+            const origin = pointerOrigin.current;
+            if (
+              origin &&
+              Math.hypot(e.clientX - origin.x, e.clientY - origin.y) > 10
+            ) {
+              suppress.current = true;
+              release(true);
+              pointerOrigin.current = null;
+            }
+          }}
           onPointerUp={() => {
+            if (expanded && performance.now() - started.current >= 700)
+              suppress.current = true;
+            pointerOrigin.current = null;
             pointerActive.current = false;
             release();
           }}
           onPointerCancel={() => {
+            pointerOrigin.current = null;
             pointerActive.current = false;
             release(true);
           }}
@@ -248,41 +313,49 @@ export function TrainingAudio({
             if (["pressing", "filling"].includes(current.current))
               release(true);
           }}
-          onClick={() => {
-            if (suppress.current) {
+          onClick={(event) => {
+            if (suppress.current && event.detail !== 0) {
               suppress.current = false;
               return;
             }
-            if (expanded) {
-              collapse();
-              return;
-            }
-            setAudio((a) => ({ ...a, muted: !a.muted }));
-            window.speechSynthesis?.cancel();
+            speak();
           }}
           onKeyDown={(e) => {
             if (e.key === "ArrowDown") {
               e.preventDefault();
-              expand();
-              requestAnimationFrame(() =>
-                root.current?.querySelector<HTMLInputElement>("input")?.focus(),
-              );
+              openVolume();
             }
           }}
         >
           <svg className="audio-liquid" viewBox="0 0 40 40" aria-hidden="true">
             <path ref={water} d="M0 40H40V40H0Z" />
           </svg>
-          {audio.muted ? <VolumeX size={20} /> : <Volume2 size={20} />}
+          {speaking ? (
+            <Square size={16} />
+          ) : !audio.volume ? (
+            <VolumeX size={20} />
+          ) : (
+            <Volume2 size={20} />
+          )}
+        </button>
+        <button
+          type="button"
+          className="icon-btn audio-volume-trigger"
+          aria-label="Настроить громкость"
+          aria-expanded={expanded}
+          aria-controls={id}
+          onClick={() => (expanded ? collapse(true) : openVolume())}
+        >
+          <ChevronDown size={15} aria-hidden="true" />
         </button>
         <div
+          id={id}
           className="audio-expansion"
           aria-hidden={!expanded}
           inert={!expanded}
         >
           {present && (
             <div
-              id={id}
               className="audio-panel"
               role={expanded ? "dialog" : undefined}
               aria-label="Громкость"
@@ -295,29 +368,16 @@ export function TrainingAudio({
                   min="0"
                   max="100"
                   value={audio.volume}
+                  style={
+                    { "--focus-volume": `${audio.volume}%` } as CSSProperties
+                  }
                   onChange={(e) => {
                     setAudio((a) => ({ ...a, volume: Number(e.target.value) }));
-                    window.speechSynthesis?.cancel();
+                    stopAudio();
+                    setError("");
                   }}
                 />
               </label>
-              <button
-                type="button"
-                className="audio-preview"
-                aria-label="Озвучить вопрос"
-                title="Голос браузера"
-                disabled={
-                  audio.muted || !audio.volume || !("speechSynthesis" in window)
-                }
-                onClick={speak}
-              >
-                ▶
-              </button>
-              <small>
-                {"speechSynthesis" in window
-                  ? "Голос браузера · зависит от системы"
-                  : "Озвучивание недоступно"}
-              </small>
             </div>
           )}
         </div>

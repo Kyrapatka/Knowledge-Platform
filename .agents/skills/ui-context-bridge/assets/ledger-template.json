@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "revision": 0,
+  "previous_revision": null,
+  "updated_at": null,
+  "repositories": {
+    "donor": {
+      "name": "Knowledge Platform UI-only",
+      "snapshot": null
+    },
+    "production": {
+      "name": "Knowledge Platform",
+      "snapshot": null
+    }
+  },
+  "coverage": [
+    "No repository or approval history inspected yet."
+  ],
+  "decisions": [],
+  "features": []
+}

@@ -1,6 +1,6 @@
 import { Bookmark, MoreHorizontal } from "lucide-react";
-import { useContext, useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
 import { FolderEditor } from "../editors";
 import type { Folder } from "../types";
@@ -21,6 +21,7 @@ export function FolderCard({
   folder,
   layoutKey,
   selected,
+  selecting = false,
   toggle,
   selectable = true,
   standalone = false,
@@ -28,6 +29,7 @@ export function FolderCard({
   folder: Folder;
   layoutKey?: string;
   selected: boolean;
+  selecting?: boolean;
   toggle: () => void;
   selectable?: boolean;
   standalone?: boolean;
@@ -66,26 +68,37 @@ export function FolderCard({
       );
     };
   }, [editor, deleting]);
-  const press = useRef<{ x: number; y: number } | null>(null);
+  const press = useRef<{ id: number; x: number; y: number } | null>(null);
   const suppressClick = useRef(false);
   const [pressing, setPressing] = useState(false);
-  const release = () => {
+  const release = useCallback((cancelled: boolean) => {
+    if (!press.current) return;
+    if (cancelled) suppressClick.current = true;
     press.current = null;
     setPressing(false);
-  };
+  }, []);
   useEffect(() => {
     if (!pressing) return;
-    window.addEventListener("pointerup", release);
-    window.addEventListener("pointercancel", release);
-    window.addEventListener("blur", release);
-    window.addEventListener("scroll", release, true);
-    return () => {
-      window.removeEventListener("pointerup", release);
-      window.removeEventListener("pointercancel", release);
-      window.removeEventListener("blur", release);
-      window.removeEventListener("scroll", release, true);
+    const cancel = () => release(true);
+    const end = (event: PointerEvent) => {
+      const start = press.current;
+      if (!start || event.pointerId !== start.id) return;
+      release(
+        event.type === "pointercancel" ||
+          Math.hypot(event.clientX - start.x, event.clientY - start.y) > 10,
+      );
     };
-  }, [pressing]);
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", end);
+    window.addEventListener("blur", cancel);
+    window.addEventListener("scroll", cancel, true);
+    return () => {
+      window.removeEventListener("pointerup", end);
+      window.removeEventListener("pointercancel", end);
+      window.removeEventListener("blur", cancel);
+      window.removeEventListener("scroll", cancel, true);
+    };
+  }, [pressing, release]);
   function close() {
     setMenu(null);
     trigger.current?.focus({ preventScroll: true });
@@ -175,35 +188,50 @@ export function FolderCard({
           } as React.CSSProperties
         }
       >
-        <Link
+        <a
           data-layout-card={layoutKey || folder.id}
           style={style}
           className={`fidelity-folder-surface folder-style-${localAppearance?.style || (appearance?.categoryId && visual.folderStandards[appearance.categoryId]?.style) || visual.folderStandards.global?.style || visual.folderStyle} folder-border-${localAppearance?.border || "subtle"}`}
-          to={`/folders/${folder.id}`}
+          href={selecting ? undefined : `/folders/${folder.id}`}
+          role={selecting ? "button" : undefined}
+          tabIndex={selecting ? 0 : undefined}
+          aria-pressed={selecting ? selected : undefined}
+          onKeyDown={(e) => {
+            if (selecting && (e.key === "Enter" || e.key === " ")) {
+              e.preventDefault();
+              if (!e.repeat) toggle();
+            }
+          }}
           onPointerDown={(e) => {
-            if (e.button !== 0) return;
+            if (e.button !== 0 || (e.isPrimary === false && press.current))
+              return;
             suppressClick.current = false;
-            press.current = { x: e.clientX, y: e.clientY };
+            press.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
             setPressing(true);
           }}
           onPointerMove={(e) => {
             const start = press.current;
             if (
-              start &&
+              start?.id === e.pointerId &&
               Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10
             ) {
-              suppressClick.current = true;
-              release();
+              release(true);
             }
           }}
-          onPointerLeave={release}
+          onPointerLeave={(e) => {
+            if (press.current?.id === e.pointerId) release(true);
+          }}
           onClick={(e) => {
-            if (suppressClick.current) {
+            if (suppressClick.current && e.detail !== 0) {
               e.preventDefault();
               suppressClick.current = false;
               return;
             }
-            folderNavigation(e, folder.id, open);
+            if (selecting) {
+              // Clearing the last selection restores href during this click.
+              e.preventDefault();
+              toggle();
+            } else folderNavigation(e, folder.id, open);
           }}
           title={folder.title}
           aria-label={folder.title}
@@ -241,11 +269,16 @@ export function FolderCard({
                 }
               </span>
             </small>
+            {!standalone && folder.template_key === "english_words" && (
+              <small className="folder-ready">
+                К повторению: {folder.due_count}
+              </small>
+            )}
             <small className="folder-section">
               {section?.name || "Без секции"}
             </small>
           </span>
-        </Link>
+        </a>
         {!standalone && (
           <div className="folder-controls">
             {selectable && (

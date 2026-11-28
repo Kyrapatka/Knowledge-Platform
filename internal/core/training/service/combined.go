@@ -338,11 +338,13 @@ func (s *Service) combinedView(ctx context.Context, tx repository.Tx, sessions [
 	result := model.CombinedView{Sessions: make([]model.CombinedComponent, 0, len(sessions))}
 	type candidate struct {
 		component int
+		items     []model.SessionItem
 		rank      int
 		attempts  int
 		shown     bool
 	}
 	var candidates []candidate
+	materialsByID := make(map[uuid.UUID]material.Material)
 	var ids []uuid.UUID
 	var total, pending int64
 	for _, session := range sessions {
@@ -356,7 +358,7 @@ func (s *Service) combinedView(ctx context.Context, tx repository.Tx, sessions [
 		}
 		var items []model.SessionItem
 		if session.Status == model.StatusActive && plan.Status == model.StatusActive {
-			items, err = s.preparePool(ctx, tx, plan, session, false)
+			items, err = s.preparePoolWithMaterials(ctx, tx, plan, session, false, materialsByID)
 			if err != nil {
 				return result, err
 			}
@@ -393,7 +395,7 @@ func (s *Service) combinedView(ctx context.Context, tx repository.Tx, sessions [
 				return result, err
 			}
 			kind, _ := progress.DueReview(s.now().UTC())
-			candidates = append(candidates, candidate{len(result.Sessions), reviewRank(kind), summary.Correct + summary.Wrong + summary.Advance + summary.Rollback + summary.SkipRehab, items[0].Presentation != nil})
+			candidates = append(candidates, candidate{len(result.Sessions), items, reviewRank(kind), summary.Correct + summary.Wrong + summary.Advance + summary.Rollback + summary.SkipRehab, items[0].Presentation != nil})
 		}
 		availability, err := tx.Availability(plan, session.Selection)
 		if err != nil {
@@ -427,12 +429,31 @@ func (s *Service) combinedView(ctx context.Context, tx repository.Tx, sessions [
 	})
 	if len(candidates) > 0 {
 		component := result.Sessions[candidates[0].component]
-		items, err := s.preparePool(ctx, tx, component.Plan, component.Session, true)
+		items, err := s.preparePoolWithMaterials(ctx, tx, component.Plan, component.Session, true, materialsByID)
 		if err != nil {
 			return result, err
 		}
 		if len(items) > 0 {
 			result.Current = &model.CombinedCurrent{SessionID: component.Session.ID, PlanID: component.Plan.ID, AlgorithmKey: component.Plan.AlgorithmKey, Presentation: items[0].Presentation}
+			candidates[0].items = items[1:]
+			for _, candidate := range candidates {
+				part := result.Sessions[candidate.component]
+				for _, item := range candidate.items {
+					m := materialsByID[item.MaterialID]
+					config, ok := part.Plan.Config.Cards[m.FolderID.String()]
+					if !ok {
+						continue
+					}
+					question := fields(config.Card.QuestionFields, config, m.Values)
+					answer := fields(config.Card.AnswerFields, config, m.Values)
+					if item.Presentation != nil {
+						question, answer = item.Presentation.Question, item.Presentation.Answer
+					}
+					if len(question) > 0 && len(answer) > 0 {
+						result.PoolPreviews = append(result.PoolPreviews, model.PoolPreview{SessionID: part.Session.ID, MaterialID: m.ID, FolderID: m.FolderID, Question: question, Answer: answer})
+					}
+				}
+			}
 		}
 	}
 	if result.Current == nil {

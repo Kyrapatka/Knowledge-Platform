@@ -5,10 +5,12 @@ export function WordExample({
   example,
   word,
   embedded = false,
+  conceal = false,
 }: {
   example: string;
   word: string;
   embedded?: boolean;
+  conceal?: boolean;
 }) {
   const [shown, setShown] = useState(embedded);
   const [revealed, setRevealed] = useState<Set<number>>(new Set());
@@ -36,7 +38,11 @@ export function WordExample({
       {shown && (
         <div className="example-content">
           {parts.map((part, i) =>
-            i % 2 === 1 && !revealed.has(i) ? (
+            i % 2 === 1 && conceal ? (
+              <span key={i} aria-label="Скрытый ответ">
+                ••••••
+              </span>
+            ) : i % 2 === 1 && !revealed.has(i) ? (
               <button
                 key={i}
                 className="masked-word"

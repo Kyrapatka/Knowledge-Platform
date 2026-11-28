@@ -1961,6 +1961,11 @@ components:
           format: date-time
           nullable: true
           type: string
+        pool_previews:
+          description: Ordered previews of eligible pool items other than the current gradable presentation.
+          items:
+            $ref: "#/components/schemas/TrainingModelPoolPreview"
+          type: array
         sessions:
           items:
             $ref: "#/components/schemas/TrainingModelCombinedComponent"
@@ -1980,6 +1985,32 @@ components:
       - current
       - summary
       - next_review_at
+      type: object
+    TrainingModelPoolPreview:
+      properties:
+        session_id:
+          format: uuid
+          type: string
+        material_id:
+          format: uuid
+          type: string
+        folder_id:
+          format: uuid
+          type: string
+        question:
+          items:
+            $ref: "#/components/schemas/TrainingModelCardField"
+          type: array
+        answer:
+          items:
+            $ref: "#/components/schemas/TrainingModelCardField"
+          type: array
+      required:
+      - session_id
+      - material_id
+      - folder_id
+      - question
+      - answer
       type: object
     TrainingModelConceptCoverage:
       properties:

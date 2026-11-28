@@ -21,7 +21,8 @@ import { api, errorText, readStored } from "../api";
 import { useAuth } from "../auth";
 import { FolderEditor } from "../editors";
 import { ImportFolder } from "../import-folder";
-import type { Material, MaterialPage } from "../types";
+import type { Folder, Material, MaterialPage } from "../types";
+import { lastFolderAnswer, recentFolderKey } from "../training-state";
 import { materialTitle } from "../types";
 import type { SavedTraining } from "../training";
 import { Empty, ErrorBox, Spinner } from "../ui";
@@ -53,6 +54,19 @@ const views = [
   ["dense", "Плотная сетка", Grid3X3],
   ["list", "Список", List],
 ] as const;
+
+function SectionLabel({ children }: { children: string }) {
+  return (
+    <span className="rolling-text">
+      <span className="sr-only">{children}</span>
+      <span className="rolling-visual" aria-hidden="true">
+        <span>{children}</span>
+        <span>{children}</span>
+      </span>
+    </span>
+  );
+}
+
 export function LibraryPage({
   initialSection = "",
 }: { initialSection?: string } = {}) {
@@ -81,8 +95,7 @@ export function LibraryPage({
     [recentError, setRecentError] = useState("");
   const layout = useRef<HTMLDivElement>(null),
     viewRef = useRef<HTMLDivElement>(null),
-    tabRef = useRef<HTMLDivElement>(null),
-    sectionRef = useRef<HTMLDivElement>(null);
+    tabRef = useRef<HTMLDivElement>(null);
   const optionsHost = useRef<HTMLDivElement>(null);
   const pendingLayout = useRef<ReturnType<typeof captureFolderLayout> | null>(
     null,
@@ -121,7 +134,28 @@ export function LibraryPage({
   const saved = readStored<SavedTraining>(`knowledge:training:${user.id}`);
   useLibraryScroll(!loading && !!data);
   useEffect(() => cancelGooeyLayout, []);
-  const folders = useMemo(
+  const [historyRevision, setHistoryRevision] = useState(0);
+  useEffect(() => {
+    const changed = (e: StorageEvent) => {
+      if (!e.key || e.key.startsWith(recentFolderKey(user.id, "")))
+        setHistoryRevision((value) => value + 1);
+    };
+    window.addEventListener("storage", changed);
+    return () => window.removeEventListener("storage", changed);
+  }, [user.id]);
+  const trainedFolders = useMemo(
+    () =>
+      (data?.folders || [])
+        .map((folder) => ({ folder, at: lastFolderAnswer(user.id, folder.id) }))
+        .filter((item) => item.at > 0)
+        .sort(
+          (a, b) =>
+            b.at - a.at || a.folder.title.localeCompare(b.folder.title, "ru"),
+        )
+        .map((item) => item.folder),
+    [data?.folders, user.id, historyRevision],
+  );
+  const matching = useMemo(
     () =>
       selectFolders(data?.folders || [], preferences, query, filter).filter(
         (f) =>
@@ -132,6 +166,11 @@ export function LibraryPage({
       ),
     [data?.folders, preferences, query, filter, section, tab],
   );
+  const matchingIds = new Set(matching.map((folder) => folder.id));
+  const matchingTrained = trainedFolders.filter((folder) =>
+    matchingIds.has(folder.id),
+  );
+  const folders = tab === "recent" ? matchingTrained : matching;
   useEffect(() => setSelected([]), [query, filter, section, tab]);
   const recentSources = (data?.folders || [])
     .slice(0, 4)
@@ -216,6 +255,16 @@ export function LibraryPage({
       </Empty>
     );
   const preview = data.folders.find((f) => f.id === previewId);
+  const showRecent = () => changeLibrary(() => setTab("recent"));
+  const renderCard = (folder: Folder) => (
+    <FolderCard
+      key={folder.id}
+      folder={folder}
+      selected={selected.includes(folder.id)}
+      selecting={selected.length > 0}
+      toggle={() => toggle(folder.id)}
+    />
+  );
   return (
     <FolderPreviewContext.Provider value={(folder) => setPreviewId(folder.id)}>
       <div
@@ -368,6 +417,13 @@ export function LibraryPage({
             >
               Избранное
             </button>
+            <button
+              aria-pressed={tab === "recent"}
+              className={tab === "recent" ? "selected" : ""}
+              onClick={showRecent}
+            >
+              Недавние
+            </button>
           </div>
           <div className="inline-actions">
             <div className="search-control">
@@ -388,7 +444,8 @@ export function LibraryPage({
             </div>
             <Select
               aria-label="Sort folders"
-              value={preferences.sort}
+              value={tab === "recent" ? "last-training" : preferences.sort}
+              disabled={tab === "recent"}
               onChange={(e) =>
                 animateFolderLayout(
                   layout.current,
@@ -402,6 +459,9 @@ export function LibraryPage({
               }
             >
               <option value="recent">По дате</option>
+              {tab === "recent" && (
+                <option value="last-training">По последней тренировке</option>
+              )}
               <option value="created">По дате</option>
               <option value="title-asc">По названию</option>
               <option value="title-desc">Название Я–А</option>
@@ -434,18 +494,13 @@ export function LibraryPage({
             </div>
           </div>
         </div>
-        <div
-          ref={sectionRef}
-          className="section-chips motion-selection"
-          aria-label="Секции папок"
-        >
-          <SelectionIndicator host={sectionRef} value={section} />
+        <div className="section-chips" aria-label="Секции папок">
           <button
             aria-pressed={!section && !sectionsView}
             className={!section && !sectionsView ? "active" : ""}
             onClick={() => chooseSection("")}
           >
-            Все
+            <SectionLabel>Все</SectionLabel>
           </button>
           {preferences.categories.map((c) => (
             <span className="section-chip" key={c.id}>
@@ -454,7 +509,7 @@ export function LibraryPage({
                 className={section === c.id ? "active" : ""}
                 onClick={() => chooseSection(c.id)}
               >
-                {c.name}
+                <SectionLabel>{c.name}</SectionLabel>
               </button>
               <button
                 aria-label={`Управление секцией ${c.name}`}
@@ -488,15 +543,7 @@ export function LibraryPage({
                   : appearance.libraryView
               }
             >
-              {folders.map((folder) => (
-                <FolderCard
-                  key={folder.id}
-                  folder={folder}
-                  layoutKey={folder.id}
-                  selected={selected.includes(folder.id)}
-                  toggle={() => toggle(folder.id)}
-                />
-              ))}
+              {folders.map(renderCard)}
               <button className="add-folder" onClick={() => setCreate(true)}>
                 <Plus size={20} />
                 Новая папка
@@ -505,13 +552,50 @@ export function LibraryPage({
             {!folders.length && (
               <Empty
                 title={
-                  data.folders.length
-                    ? "Папки не найдены"
-                    : "Ваша библиотека начинается здесь"
+                  tab === "recent" && !trainedFolders.length
+                    ? "Тренировок пока нет"
+                    : data.folders.length
+                      ? "Папки не найдены"
+                      : "Ваша библиотека начинается здесь"
                 }
               >
-                Создайте папку или измените фильтр.
+                {tab === "recent"
+                  ? trainedFolders.length
+                    ? "Измените поиск или выберите другую секцию."
+                    : "Оцените материал в тренировке, и его папка появится здесь."
+                  : "Создайте папку или измените фильтр."}
               </Empty>
+            )}
+            {tab === "my" && (
+              <section
+                className="fidelity-recent trained-folders"
+                aria-label="Недавние папки"
+              >
+                <h2>Недавние папки</h2>
+                {matchingTrained.length ? (
+                  <div
+                    className={`folder-grid mode-${appearance.libraryView === "grid" ? "comfortable" : appearance.libraryView}`}
+                    data-view={
+                      appearance.libraryView === "grid"
+                        ? "comfortable"
+                        : appearance.libraryView
+                    }
+                  >
+                    {matchingTrained.slice(0, 5).map(renderCard)}
+                  </div>
+                ) : (
+                  <p className="hint">
+                    {trainedFolders.length
+                      ? "В этой выборке пока нет тренировок."
+                      : "Здесь появятся папки, в которых вы оценили материал."}
+                  </p>
+                )}
+                {matchingTrained.length > 5 && (
+                  <button className="btn" onClick={showRecent}>
+                    Все недавние
+                  </button>
+                )}
+              </section>
             )}
             {recentError && (
               <ErrorBox error={recentError} retry={() => void reload()} />
