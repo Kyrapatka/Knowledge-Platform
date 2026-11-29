@@ -108,12 +108,13 @@ test("desktop: real auth, CRUD, topic filtering, recall, persistence and statist
     .getByRole("dialog")
     .getByRole("button", { name: "Start training", exact: true })
     .click();
-  await expect(page.locator(".learning-front h2")).toHaveAccessibleName(
+  const question = page
+    .locator(".learning-front")
+    .getByRole("heading", { level: 2 });
+  await expect(question).toHaveAccessibleName(
     /serendipity|A fortunate discovery by chance/,
   );
-  const firstQuestion = await page
-    .locator(".learning-front h2 .wind-semantic")
-    .innerText();
+  const firstQuestion = await question.innerText();
   await page.getByRole("button", { name: "Edit current material" }).click();
   await page
     .getByRole("dialog")
@@ -125,13 +126,9 @@ test("desktop: real auth, CRUD, topic filtering, recall, persistence and statist
     .click();
   // Save is asynchronous. Reloading before the dialog closes aborts PATCH.
   await expect(page.getByRole("dialog")).not.toBeVisible();
-  await expect(page.locator(".learning-front h2")).toHaveAccessibleName(
-    firstQuestion,
-  );
+  await expect(question).toHaveAccessibleName(firstQuestion);
   await page.reload();
-  await expect(page.locator(".learning-front h2")).toHaveAccessibleName(
-    firstQuestion,
-  );
+  await expect(question).toHaveAccessibleName(firstQuestion);
   await page
     .getByRole("button", { name: "Flip to answer", exact: true })
     .click();
@@ -145,7 +142,7 @@ test("desktop: real auth, CRUD, topic filtering, recall, persistence and statist
     await expect(
       page.getByRole("button", { name: "Flip to answer", exact: true }),
     ).toBeEnabled();
-    await expect(page.locator(".learning-front h2")).toHaveAccessibleName(
+    await expect(question).toHaveAccessibleName(
       (i === 0) === (firstQuestion === "serendipity")
         ? "A fortunate discovery by chance"
         : "serendipity (updated)",
@@ -181,8 +178,13 @@ test("desktop: real auth, CRUD, topic filtering, recall, persistence and statist
     "SQL",
   );
   await page.getByRole("link", { name: "Back to library" }).click();
-  await page.getByRole("checkbox", { name: "Select Everyday English" }).check();
-  await page
+  const folderGrid = page.locator(".folder-grid").filter({
+    has: page.getByRole("button", { name: "Новая папка", exact: true }),
+  });
+  await folderGrid
+    .getByRole("checkbox", { name: "Select Everyday English" })
+    .check();
+  await folderGrid
     .getByRole("checkbox", { name: "Select Backend interviews" })
     .check();
   await page.screenshot({
@@ -202,9 +204,7 @@ test("desktop: real auth, CRUD, topic filtering, recall, persistence and statist
     await expect(
       page.getByRole("button", { name: "Flip to answer", exact: true }),
     ).toBeEnabled();
-    questions.push(
-      await page.locator(".learning-front h2 .wind-semantic").innerText(),
-    );
+    questions.push(await question.innerText());
     await page
       .getByRole("button", { name: "Flip to answer", exact: true })
       .click();

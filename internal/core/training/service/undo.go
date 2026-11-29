@@ -93,6 +93,14 @@ func (s *Service) Undo(ctx context.Context, user uuid.UUID, req UndoRequest) (mo
 		if err != nil {
 			return err
 		}
+		for i, item := range snapshot.Items {
+			if item.Presentation != nil {
+				item.Presentation.Restored = i == 0
+				if i == 0 {
+					item.Presentation.CarouselPreview = false
+				}
+			}
+		}
 		if err = tx.RestoreUndo(snapshot, restored.Version, s.now().UTC()); err != nil {
 			return err
 		}

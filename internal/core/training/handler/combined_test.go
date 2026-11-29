@@ -70,7 +70,7 @@ func TestCombinedMixedAlgorithmsTopicSelectionAndResume(t *testing.T) {
 		t.Fatal("preview refresh changed the pool or recorded an answer")
 	}
 	var snapshots int64
-	f.db.Table("training_session_items").Where("presentation IS NOT NULL").Count(&snapshots)
+	f.db.Table("training_session_items").Where("presentation IS NOT NULL AND presentation->>'carousel_preview' IS DISTINCT FROM 'true'").Count(&snapshots)
 	if snapshots != 1 {
 		t.Fatalf("snapshots prepared for hidden candidates: %d", snapshots)
 	}
@@ -113,6 +113,42 @@ func TestCombinedMixedAlgorithmsTopicSelectionAndResume(t *testing.T) {
 	}
 	if view.Summary.Correct != 0 {
 		t.Fatal("new run must have its own summary")
+	}
+}
+
+func TestCombinedCarouselGradesAndRestoresExactSnapshot(t *testing.T) {
+	f := newFixture(t)
+	f.material(t, "First")
+	f.material(t, "Second")
+	f.material(t, "Third")
+	view := f.combined(t, service.CombinedSource{FolderID: f.folder})
+	if len(view.PoolPreviews) < 1 {
+		t.Fatal("expected an eligible carousel card", view)
+	}
+	preview := view.PoolPreviews[0]
+	path := "/training/sessions/" + preview.SessionID.String() + "/actions"
+	req := actionFor(&preview.Presentation, algorithm.Correct)
+	decode[map[string]any](t, f.request(f.user, "POST", path, req), 409)
+	req.PoolPreview = true
+	answer := decode[model.ActionResult](t, f.request(f.user, "POST", path, req), 200)
+	retry := decode[model.ActionResult](t, f.request(f.user, "POST", path, req), 200)
+	if answer.Event.MaterialID != preview.MaterialID || answer.Event.PresentationID == nil ||
+		*answer.Event.PresentationID != preview.ID || !reflect.DeepEqual(answer, retry) {
+		t.Fatal("carousel action did not credit the exact snapshot once", answer, retry)
+	}
+	view = f.combinedCurrent(t, view)
+	if view.Summary.Correct != 1 {
+		t.Fatal("expected one credited answer", view.Summary)
+	}
+	restored := undoLatest(t, f, view)
+	card := restored.Current.Presentation
+	if restored.Summary.Correct != 0 || card.MaterialID != preview.MaterialID ||
+		card.ID == preview.ID || !reflect.DeepEqual(card.Question, preview.Question) ||
+		!reflect.DeepEqual(card.Answer, preview.Answer) {
+		t.Fatal("undo did not restore the shown card", restored)
+	}
+	if reloaded := f.combinedCurrent(t, restored); !reflect.DeepEqual(restored.Current, reloaded.Current) {
+		t.Fatal("reload replaced restored carousel card", reloaded)
 	}
 }
 

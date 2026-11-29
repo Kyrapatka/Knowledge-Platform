@@ -342,6 +342,7 @@ func (s *Service) combinedView(ctx context.Context, tx repository.Tx, sessions [
 		rank      int
 		attempts  int
 		shown     bool
+		restored  bool
 	}
 	var candidates []candidate
 	materialsByID := make(map[uuid.UUID]material.Material)
@@ -395,7 +396,8 @@ func (s *Service) combinedView(ctx context.Context, tx repository.Tx, sessions [
 				return result, err
 			}
 			kind, _ := progress.DueReview(s.now().UTC())
-			candidates = append(candidates, candidate{len(result.Sessions), items, reviewRank(kind), summary.Correct + summary.Wrong + summary.Advance + summary.Rollback + summary.SkipRehab, items[0].Presentation != nil})
+			card := items[0].Presentation
+			candidates = append(candidates, candidate{len(result.Sessions), items, reviewRank(kind), summary.Correct + summary.Wrong + summary.Advance + summary.Rollback + summary.SkipRehab, card != nil && !card.CarouselPreview, card != nil && card.Restored})
 		}
 		availability, err := tx.Availability(plan, session.Selection)
 		if err != nil {
@@ -419,6 +421,9 @@ func (s *Service) combinedView(ctx context.Context, tx repository.Tx, sessions [
 		return result, err
 	}
 	sort.SliceStable(candidates, func(i, j int) bool {
+		if candidates[i].restored != candidates[j].restored {
+			return candidates[i].restored
+		}
 		if candidates[i].rank != candidates[j].rank {
 			return candidates[i].rank < candidates[j].rank
 		}
@@ -429,7 +434,7 @@ func (s *Service) combinedView(ctx context.Context, tx repository.Tx, sessions [
 	})
 	if len(candidates) > 0 {
 		component := result.Sessions[candidates[0].component]
-		items, err := s.preparePoolWithMaterials(ctx, tx, component.Plan, component.Session, true, materialsByID)
+		items, err := s.presentPoolHead(ctx, tx, component.Plan, candidates[0].items, materialsByID, s.now().UTC())
 		if err != nil {
 			return result, err
 		}
@@ -439,19 +444,21 @@ func (s *Service) combinedView(ctx context.Context, tx repository.Tx, sessions [
 			for _, candidate := range candidates {
 				part := result.Sessions[candidate.component]
 				for _, item := range candidate.items {
-					m := materialsByID[item.MaterialID]
-					config, ok := part.Plan.Config.Cards[m.FolderID.String()]
-					if !ok {
-						continue
+					if item.Presentation == nil {
+						m := materialsByID[item.MaterialID]
+						item.Presentation, err = s.poolPresentation(ctx, tx, part.Plan, m, s.now().UTC())
+						if err != nil {
+							return result, err
+						}
+						if item.Presentation == nil {
+							continue
+						}
+						item.Presentation.CarouselPreview = true
+						if err = tx.SaveItem(item); err != nil {
+							return result, err
+						}
 					}
-					question := fields(config.Card.QuestionFields, config, m.Values)
-					answer := fields(config.Card.AnswerFields, config, m.Values)
-					if item.Presentation != nil {
-						question, answer = item.Presentation.Question, item.Presentation.Answer
-					}
-					if len(question) > 0 && len(answer) > 0 {
-						result.PoolPreviews = append(result.PoolPreviews, model.PoolPreview{SessionID: part.Session.ID, MaterialID: m.ID, FolderID: m.FolderID, Question: question, Answer: answer})
-					}
+					result.PoolPreviews = append(result.PoolPreviews, model.PoolPreview{SessionID: part.Session.ID, Presentation: *item.Presentation})
 				}
 			}
 		}

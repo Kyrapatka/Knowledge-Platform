@@ -1640,7 +1640,7 @@ components:
           type: string
       type: object
     TrainingActionRequest:
-      description: Use IDs and expected_version from the current presentation. Reuse the same command_id only when retrying the same uncertain command. A stale version returns 409.
+      description: Use IDs and expected_version from the current presentation or an eligible combined-training carousel card. Reuse the same command_id only when retrying the same uncertain command. A stale version returns 409.
       properties:
         action:
           $ref: "#/components/schemas/core_training_algorithmAction"
@@ -1653,6 +1653,9 @@ components:
           type: string
         expected_version:
           type: integer
+        pool_preview:
+          type: boolean
+          description: Submit a correct or wrong answer for the exact carousel snapshot without changing the current card first. Only supported for combined training.
         presentation_id:
           format: uuid
           type: string
@@ -1962,7 +1965,7 @@ components:
           nullable: true
           type: string
         pool_previews:
-          description: Ordered previews of eligible pool items other than the current gradable presentation.
+          description: Ordered snapshots of eligible carousel cards other than the current presentation.
           items:
             $ref: "#/components/schemas/TrainingModelPoolPreview"
           type: array
@@ -1987,31 +1990,15 @@ components:
       - next_review_at
       type: object
     TrainingModelPoolPreview:
-      properties:
-        session_id:
-          format: uuid
-          type: string
-        material_id:
-          format: uuid
-          type: string
-        folder_id:
-          format: uuid
-          type: string
-        question:
-          items:
-            $ref: "#/components/schemas/TrainingModelCardField"
-          type: array
-        answer:
-          items:
-            $ref: "#/components/schemas/TrainingModelCardField"
-          type: array
-      required:
-      - session_id
-      - material_id
-      - folder_id
-      - question
-      - answer
-      type: object
+      allOf:
+      - $ref: "#/components/schemas/TrainingModelPresentation"
+      - type: object
+        properties:
+          session_id:
+            format: uuid
+            type: string
+        required:
+        - session_id
     TrainingModelConceptCoverage:
       properties:
         asked:

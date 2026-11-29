@@ -14,6 +14,7 @@ import (
 )
 
 type ActionRequest struct {
+	PoolPreview     bool             `json:"pool_preview,omitempty"`
 	AnswerText      string           `json:"answer_text,omitempty"`
 	AnswerLanguage  string           `json:"answer_language,omitempty"`
 	CommandID       uuid.UUID        `json:"command_id"`
@@ -58,10 +59,16 @@ func (s *Service) Act(ctx context.Context, user, sessionID uuid.UUID, req Action
 			return err
 		}
 		if session.SelectionStrategy == model.SelectionInterviewGraphV1 {
+			if req.PoolPreview {
+				return ErrInvalid
+			}
 			out, err = s.graphAction(ctx, tx, p, session, req, hash)
 			return err
 		}
 		if req.ExpectedVersion < 1 || req.Action == "next_route" {
+			return ErrInvalid
+		}
+		if req.PoolPreview && (!session.Combined || (req.Action != algorithm.Correct && req.Action != algorithm.Wrong)) {
 			return ErrInvalid
 		}
 		if session.Status != model.StatusActive || p.Status != model.StatusActive {
@@ -71,10 +78,19 @@ func (s *Service) Act(ctx context.Context, user, sessionID uuid.UUID, req Action
 		if err != nil {
 			return err
 		}
-		if len(items) == 0 || items[0].Presentation == nil {
+		if len(items) == 0 {
 			return repository.ErrConflict
 		}
-		i := items[0]
+		index := 0
+		if req.PoolPreview {
+			for index < len(items) && (items[index].Presentation == nil || items[index].Presentation.ID != req.PresentationID) {
+				index++
+			}
+		}
+		if index == len(items) || items[index].Presentation == nil || (!req.PoolPreview && items[index].Presentation.CarouselPreview) {
+			return repository.ErrConflict
+		}
+		i := items[index]
 		material, err := tx.Material(i.MaterialID)
 		if err != nil {
 			if errors.Is(err, repository.ErrNotFound) {
@@ -83,6 +99,9 @@ func (s *Service) Act(ctx context.Context, user, sessionID uuid.UUID, req Action
 			return err
 		}
 		shown := i.Presentation
+		if shown.CarouselPreview && !selectedMaterial(material, session.Selection) {
+			return repository.ErrConflict
+		}
 		if shown.ID != req.PresentationID || shown.ProgressVersion != req.ExpectedVersion {
 			return repository.ErrConflict
 		}
@@ -127,6 +146,18 @@ func (s *Service) Act(ctx context.Context, user, sessionID uuid.UUID, req Action
 			return err
 		}
 		if req.Action == algorithm.Correct || req.Action == algorithm.Wrong {
+			// Undo restores the answered card as the head, including when it
+			// was selected from the middle of the carousel.
+			if index > 0 {
+				head := i
+				head.Position = items[0].Position
+				for j := index; j > 0; j-- {
+					position := items[j].Position
+					items[j] = items[j-1]
+					items[j].Position = position
+				}
+				items[0] = head
+			}
 			if err = tx.SaveUndo(model.UndoSnapshot{EventID: e.ID, PlanID: p.ID, SessionID: session.ID, MaterialID: i.MaterialID, ExpectedVersion: next.Version, PlanVersion: p.Version, Before: progress, Items: items}); err != nil {
 				return err
 			}

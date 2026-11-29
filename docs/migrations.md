@@ -1,6 +1,6 @@
 # PostgreSQL migration audit
 
-There are 23 contiguous up/down pairs. The runner validates their numbering and pairs, serializes itself with a PostgreSQL advisory lock, and commits each DDL operation with its version record. A dirty version stops the runner. Do not mix migration tools concurrently: other tools may use different locks.
+The runner validates the numbering and pairing of the up/down files in [migrations](../migrations), serializes itself with a PostgreSQL advisory lock, and commits each DDL operation with its version record. A dirty version stops the runner. Do not mix migration tools concurrently: other tools may use different locks.
 
 A down file is not a promise of data-safe rollback. Categories below concern retained user data, not merely whether SQL executes on an empty database. No migration was renumbered; no new database schema was introduced by this hardening pass.
 

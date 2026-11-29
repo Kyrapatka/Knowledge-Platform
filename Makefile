@@ -32,7 +32,7 @@ test-cover:
 	$(GO) test -coverprofile=coverage.out ./...
 
 check:
-	$(MAKE) fmt
+	$(MAKE) fmt-check
 	$(MAKE) vet
 	$(MAKE) test
 	$(MAKE) test-race

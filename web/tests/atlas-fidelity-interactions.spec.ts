@@ -1597,11 +1597,11 @@ test("revealed Focus Next grades once, history never grades and Undo remains ser
       r.request().method() === "POST",
   );
   const viewport = page.locator(".training-carousel-viewport");
-  const clickSide = async (side: "next" | "previous", clickCount = 1) => {
-    const btn = viewport.locator(".slot-" + side + " button.training-side");
+  const clickSideNext = async () => {
+    const btn = viewport.locator(".slot-next button.training-side");
     await expect(btn).toBeEnabled();
     // The centre covers most of each side preview. Click its exposed strip once stable.
-    const point = await btn.evaluate(async (el, side) => {
+    const point = await btn.evaluate(async (el) => {
       const parent = el.closest(".training-carousel-viewport")!;
       await Promise.allSettled(
         parent
@@ -1611,37 +1611,34 @@ test("revealed Focus Next grades once, history never grades and Undo remains ser
       );
       const r = el.getBoundingClientRect(),
         c = parent.querySelector(".slot-current")!.getBoundingClientRect();
-      const x =
-        side === "next"
-          ? (Math.max(r.left, c.right) + Math.min(r.right, innerWidth)) / 2
-          : (Math.max(r.left, 0) + Math.min(c.left, r.right)) / 2;
+      const x = (Math.max(r.left, c.right) + Math.min(r.right, innerWidth)) / 2;
       const y = r.top + r.height / 2;
       return { x, y, hits: el.contains(document.elementFromPoint(x, y)) };
-    }, side);
+    });
     expect(point.hits).toBe(true);
-    await page.mouse.click(point.x, point.y, { clickCount });
+    await page.mouse.dblclick(point.x, point.y);
   };
-  await clickSide("next", 2);
+  await clickSideNext();
   const current = await (await updated).json();
   expect(current.summary.correct).toBe(1);
   expect(current.summary.wrong).toBe(0);
   expect(writes).toHaveLength(1);
   expect(writes[0].action).toBe("correct");
-  await clickSide("previous");
-  await expect(page.locator(".training-nav-bottom")).toContainText(
-    "История просмотра",
-  );
-  await clickSide("next");
+  const toast = page.getByText("Помню · зачтено", { exact: true });
+  await expect(toast).toBeVisible();
   await expect(page.locator(".training-nav-bottom")).toContainText(
     "Текущая карточка",
   );
-  expect(writes).toHaveLength(1);
-  await expect(
-    page.getByRole("button", { name: "Flip to answer", exact: true }),
-  ).toBeVisible();
-  await page
-    .getByRole("button", { name: "Назад по вопросам", exact: true })
-    .click();
+  await next.click();
+  if (
+    !(await page.locator(".training-nav-bottom").innerText()).includes(
+      "История",
+    )
+  )
+    await next.click();
+  await expect(page.locator(".training-nav-bottom")).toContainText(
+    "История просмотра",
+  );
   await expect(page.locator(".slot-current .learning-card")).toHaveAttribute(
     "data-side",
     "answer",
@@ -1666,6 +1663,7 @@ test("revealed Focus Next grades once, history never grades and Undo remains ser
     .getByRole("button", { name: "Undo last answer", exact: true })
     .click();
   expect((await (await undone).json()).summary.correct).toBe(0);
+  await expect(toast).toBeHidden({ timeout: 2500 });
   await page
     .getByRole("button", { name: "Действия текущего материала", exact: true })
     .click();
@@ -1678,7 +1676,7 @@ test("revealed Focus Next grades once, history never grades and Undo remains ser
   await page.screenshot({ path: info.outputPath("focus-real-undo.png") });
 });
 
-test("Focus carousel starts with the complete eligible pool and wraps before grading", async ({
+test("Focus carousel loops, grades the revealed card and allows three consecutive undos", async ({
   page,
 }) => {
   const { folder, headers } = await seed(page);
@@ -1714,52 +1712,154 @@ test("Focus carousel starts with the complete eligible pool and wraps before gra
     exact: true,
   });
   const previous = page.getByRole("button", {
+    name: "Undo last answer",
+    exact: true,
+  });
+  const back = page.getByRole("button", {
     name: "Назад по вопросам",
     exact: true,
   });
   const centre = page.locator(".slot-current");
   const materials: string[] = [];
-  let writes = 0;
+  const writes: Record<string, unknown>[] = [];
   page.on("request", (request) => {
     if (request.method() === "POST" && request.url().endsWith("/actions"))
-      writes++;
+      writes.push(request.postDataJSON());
   });
   await expect(centre).toHaveAttribute("data-material", /.+/);
   const first = (await centre.getAttribute("data-material"))!;
   materials.push(first);
-  for (let i = 1; i < 6; i++) {
+  await expect(previous).toBeDisabled();
+  for (let i = 1; i <= 12; i++) {
     await next.click();
     const id = (await centre.getAttribute("data-material"))!;
-    expect(materials).not.toContain(id);
-    materials.push(id);
-    await expect(
-      centre.locator(".learning-card[data-word-card]"),
-    ).toHaveAttribute("data-side", "question");
-    if (i === 1) {
-      await centre
-        .getByRole("button", { name: "Flip to answer", exact: true })
-        .click();
-      await expect(centre.locator(".learning-card")).toHaveAttribute(
-        "data-side",
-        "answer",
-      );
-      await expect(
-        page.getByRole("button", { name: "Correct", exact: true }),
-      ).toBeDisabled();
+    if (i < 6) {
+      expect(materials).not.toContain(id);
+      materials.push(id);
+    } else {
+      expect(id).toBe(materials[i % 6]);
     }
+    await expect(centre.locator(".learning-card")).toHaveAttribute(
+      "data-side",
+      "question",
+    );
   }
-  await next.click();
-  await expect(centre).toHaveAttribute("data-material", first);
-  await page.reload();
-  await expect(centre).toHaveAttribute("data-material", first);
-  for (const id of [...materials.slice(1).reverse(), first]) {
-    await previous.click();
+  expect(writes).toHaveLength(0);
+  for (const id of [materials[5], materials[4], materials[3]]) {
+    await back.click();
     await expect(centre).toHaveAttribute("data-material", id);
   }
-  expect(writes).toBe(0);
-  await expect(page.locator(".training-nav-bottom")).toContainText(
-    "Ответов: 0",
+  await expect(back).toBeDisabled();
+  await next.click();
+  await expect(centre).toHaveAttribute("data-material", materials[4]);
+  await back.click();
+  await expect(centre).toHaveAttribute("data-material", materials[3]);
+  await expect(back).toBeDisabled();
+  await page
+    .getByRole("button", { name: "Действия текущего материала", exact: true })
+    .click();
+  const item = page.waitForResponse(
+    (response) =>
+      response.request().method() === "GET" &&
+      response
+        .url()
+        .endsWith(`/folders/${folder.id}/materials/${materials[3]}`) &&
+      response.ok(),
   );
+  await page
+    .getByRole("menuitem", { name: "Редактировать текущий материал" })
+    .click();
+  expect((await (await item).json()).id).toBe(materials[3]);
+  const materialEditor = page.getByRole("dialog");
+  await expect(
+    materialEditor.getByRole("button", { name: "Save material" }),
+  ).toBeVisible();
+  await materialEditor.getByRole("button", { name: "Close dialog" }).click();
+  await centre.click({ button: "right" });
+  await page
+    .getByRole("menuitem", { name: "Настройки папки текущего материала" })
+    .click();
+  const folderEditor = page.getByRole("dialog", {
+    name: "Редактировать папку",
+  });
+  await expect(
+    folderEditor.getByRole("textbox", { name: "Folder name" }),
+  ).toHaveValue(folder.title);
+  await folderEditor.getByRole("button", { name: "Close dialog" }).click();
+  expect(writes).toHaveLength(0);
+  await page.reload();
+  await expect(centre).toHaveAttribute("data-material", first);
+  await next.click();
+  const preview = (await centre.getAttribute("data-material"))!;
+  expect(preview).not.toBe(first);
+  const following = await page
+    .locator(".slot-next")
+    .getAttribute("data-material");
+  const grade = async () => {
+    await centre.getByRole("button", { name: "Flip to answer" }).click();
+    const action = page.waitForResponse(
+      (response) => response.url().endsWith("/actions") && response.ok(),
+    );
+    const view = page.waitForResponse(
+      (response) =>
+        response.url().endsWith("/training/combined/current") && response.ok(),
+    );
+    await next.click();
+    return {
+      event: (await (await action).json()).event,
+      view: await (await view).json(),
+    };
+  };
+  const firstGrade = await grade();
+  expect(firstGrade.event.material_id).toBe(preview);
+  expect(firstGrade.event.action).toBe("correct");
+  expect(writes).toHaveLength(1);
+  expect(writes[0].pool_preview).toBe(true);
+  await expect(centre).toHaveAttribute("data-material", following!);
+  for (let i = 0; i < 3; i++) await grade();
+  await expect(previous).toHaveAttribute("title", /осталось 3/);
+  for (const count of [2, 1, 0]) {
+    await back.click();
+    await expect(previous).toHaveAttribute(
+      "title",
+      new RegExp(`осталось ${count}`),
+    );
+  }
+  await expect(previous).toBeDisabled();
+  await expect(back).toBeDisabled();
+  const restored = (await centre.getAttribute("data-material"))!;
+  await next.click();
+  await expect(back).toBeEnabled();
+  await back.click();
+  await expect(centre).toHaveAttribute("data-material", restored);
+  await expect(previous).toBeDisabled();
+  await page.reload();
+  await expect(previous).toBeDisabled();
+  const again = await grade();
+  expect(again.view.summary.correct).toBe(2);
+  await expect(previous).toBeEnabled();
+  await expect(previous).toHaveAttribute("title", /осталось 1/);
+  for (const [button, action] of [
+    ["Correct", "correct"],
+    ["Wrong", "wrong"],
+  ]) {
+    await page.reload();
+    await expect(page.locator(".training-nav-bottom")).toContainText(
+      "Текущая карточка",
+    );
+    for (let i = 0; i < 3; i++) await next.click();
+    const selected = (await centre.getAttribute("data-material"))!;
+    const receipt = page.waitForResponse(
+      (response) => response.url().endsWith("/actions") && response.ok(),
+    );
+    await page.getByRole("button", { name: button, exact: true }).click();
+    expect((await (await receipt).json()).event).toMatchObject({
+      material_id: selected,
+      action,
+    });
+    expect(writes.at(-1)?.pool_preview).toBe(true);
+    await expect(previous).toBeEnabled();
+  }
 });
 
 test("Focus summary keeps real review counts, the active plan, reload and server Undo", async ({

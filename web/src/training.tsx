@@ -22,7 +22,14 @@ import {
 import { api, ApiError, errorText, post, readStored, saveStored } from "./api";
 import { useAuth } from "./auth";
 import { useLibrary } from "./library/context";
-import type { CombinedView, Folder, Material, Source } from "./types";
+import type {
+  CombinedView,
+  Folder,
+  Material,
+  Presentation,
+  Source,
+  TrainingPoolPreview,
+} from "./types";
 import { algorithmNames } from "./types";
 import { Empty, ErrorBox, Markdown, Modal, Spinner } from "./ui";
 import { FolderEditor, MaterialEditor } from "./editors";
@@ -47,6 +54,7 @@ import {
 } from "./training-state";
 export type { SavedTraining } from "./training-state";
 type PendingAnswer = {
+  automatic?: boolean;
   folderId?: string;
   sessionId: string;
   body: {
@@ -54,6 +62,7 @@ type PendingAnswer = {
     presentation_id: string;
     expected_version: number;
     action: string;
+    pool_preview?: boolean;
   };
 };
 export function TrainingSetup({
@@ -313,10 +322,18 @@ export function TrainingPage() {
     update();
     return () => viewport.removeEventListener("change", update);
   }, []);
-  const [folderSettings, setFolderSettings] = useState(false);
+  const [folderSettings, setFolderSettings] = useState<Folder | null>(null);
   const { preferences: visual } = useAppearance();
   const { preferences: libraryPreferences } = useLibraryPreferences();
-  const [browsing, setBrowsing] = useState(false);
+  const [browseSelection, setBrowseSelection] = useState<
+    Presentation | TrainingPoolPreview | null
+  >(null);
+  const browsing = browseSelection !== null;
+  const previewSelection =
+    browseSelection && "session_id" in browseSelection
+      ? browseSelection
+      : undefined;
+  const browsingHistory = browsing && !previewSelection;
   const [paused, setPaused] = useState(false);
   const [showSummary, setShowSummary] = useState(false);
   const [difficultyBusy, setDifficultyBusy] = useState(false);
@@ -345,6 +362,12 @@ export function TrainingPage() {
   const busyRef = useRef(true);
   const [error, setError] = useState("");
   const [shownCardId, setShownCardId] = useState<string | null>(null);
+  const [autoCredit, setAutoCredit] = useState<string | null>(null);
+  useEffect(() => {
+    if (!autoCredit) return;
+    const timer = window.setTimeout(() => setAutoCredit(null), 2000);
+    return () => window.clearTimeout(timer);
+  }, [autoCredit]);
   const [clock, setClock] = useState(Date.now());
   const [editor, setEditor] = useState<Material | null>(null);
   const pending = useRef(readStored<PendingAnswer>(pendingKey));
@@ -385,6 +408,7 @@ export function TrainingPage() {
     )
       saveStored(pendingKey, null);
     if (!mounted.current) return;
+    if (command.automatic) setAutoCredit(command.body.command_id);
     pending.current = null;
     setUncertain(false);
   }
@@ -474,6 +498,19 @@ export function TrainingPage() {
   }, []);
   const current = view?.current;
   const card = current?.presentation;
+  const displayedCard = browseSelection ?? card;
+  const displayedFolder = data?.folders.find(
+    (f) => f.id === displayedCard?.folder_id,
+  );
+  const editorFolder = data?.folders.find((f) => f.id === editor?.folder_id);
+  const canEditDisplayed =
+    !!displayedFolder &&
+    !busy &&
+    !uncertain &&
+    !editBusy &&
+    !difficultyBusy &&
+    !paused &&
+    !error;
   const questionContainer = useQuestionScroll(
     current?.algorithm_key.startsWith("interview_") ? card?.id : undefined,
   );
@@ -487,13 +524,17 @@ export function TrainingPage() {
     const timer = window.setInterval(() => setClock(Date.now()), 30000);
     return () => window.clearInterval(timer);
   }, []);
-  async function answer(action: string, automatic = false) {
+  async function answer(
+    action: string,
+    automatic = false,
+    preview = previewSelection,
+  ) {
     if (
       !current ||
       !card ||
       busyRef.current ||
       difficultyBusy ||
-      browsing ||
+      (browsing && !preview) ||
       editBusy ||
       context ||
       folderSettings ||
@@ -509,20 +550,21 @@ export function TrainingPage() {
     setError("");
     try {
       const command = pending.current || {
-        sessionId: current.session_id,
-        folderId: card.folder_id,
+        sessionId: preview?.session_id ?? current.session_id,
+        folderId: preview?.folder_id ?? card.folder_id,
+        automatic,
         body: {
           command_id: createClientUUID(),
-          presentation_id: card.id,
-          expected_version: card.progress_version,
+          presentation_id: preview?.id ?? card.id,
+          expected_version: preview?.progress_version ?? card.progress_version,
           action,
+          ...(preview ? { pool_preview: true } : {}),
         },
       };
       pending.current = command;
       saveStored(pendingKey, command);
       await confirmAnswer(command);
       if (!mounted.current) return;
-      if (automatic) notify("Помню · засчитано автоматически");
       const next = await post<CombinedView>("/training/combined/current", {
         session_ids: savedRef.current!.session_ids,
       });
@@ -554,7 +596,12 @@ export function TrainingPage() {
     }
   }
   async function undo() {
-    if (busyRef.current || !view?.undo_actions?.length || !savedRef.current)
+    if (
+      undoDisabled ||
+      busyRef.current ||
+      !view?.undo_actions?.length ||
+      !savedRef.current
+    )
       return;
     try {
       undoPending.current = {
@@ -576,7 +623,7 @@ export function TrainingPage() {
         paused ||
         showSummary ||
         difficultyBusy ||
-        browsing ||
+        browsingHistory ||
         editBusy ||
         context ||
         folderSettings ||
@@ -594,7 +641,7 @@ export function TrainingPage() {
           ))
       )
         return;
-      if (e.code === "Space" && card) {
+      if (e.code === "Space" && card && !browsing) {
         if (
           e.target instanceof HTMLElement &&
           e.target.closest("button, a, [role=button]")
@@ -619,7 +666,7 @@ export function TrainingPage() {
     paused,
     showSummary,
     difficultyBusy,
-    browsing,
+    browseSelection,
     editBusy,
     context,
 
@@ -637,12 +684,12 @@ export function TrainingPage() {
     return () => window.removeEventListener("focus", focus);
   }, [editor]);
   async function edit() {
-    if (!card) return;
+    if (!displayedCard || !canEditDisplayed || busyRef.current) return;
     setEditBusy(true);
     try {
       setEditor(
         await api<Material>(
-          `/folders/${card.folder_id}/materials/${card.material_id}`,
+          `/folders/${displayedCard.folder_id}/materials/${displayedCard.material_id}`,
         ),
       );
     } catch (e) {
@@ -697,7 +744,7 @@ export function TrainingPage() {
     setShownCardId(null);
     setContext(null);
     setPaused(false);
-    setBrowsing(false);
+    setBrowseSelection(null);
     setShowSummary(true);
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
   }
@@ -709,6 +756,8 @@ export function TrainingPage() {
   }
   const activeFocus = !!(card && current && !showSummary);
   const compactFocus = activeFocus && mobileFocus;
+  const undoDisabled =
+    busy || uncertain || !!error || !view?.undo_actions?.length;
   const materialActions = (
     <button
       className="btn focus-material-actions"
@@ -734,18 +783,20 @@ export function TrainingPage() {
       {!compactFocus && "Настройки тренировки"}
     </button>
   );
+  const canSkipRehab = card?.kind === "rehab" || card?.kind === "extra";
   const reviewActions = card && view && (
     <div className="inline-actions">
       <button
         className="btn"
         aria-label="Undo last answer"
-        title="Отменить последний ответ"
-        disabled={busy || uncertain || !!error || !view.undo_actions?.length}
+        title={`Отменить последний ответ · осталось ${view.undo_actions?.length ?? 0}`}
+        disabled={undoDisabled}
         onClick={undo}
       >
         <RotateCcw size={17} />
+        Отмена
       </button>
-      {(card.kind === "rehab" || card.kind === "extra") && (
+      {canSkipRehab && (
         <button
           className="btn"
           disabled={busy || uncertain || browsing || !!error}
@@ -813,7 +864,7 @@ export function TrainingPage() {
                   className="btn"
                   aria-label="Edit current material"
                   onClick={edit}
-                  disabled={editBusy || busy || uncertain || browsing}
+                  disabled={!canEditDisplayed}
                 >
                   {editBusy ? "Открытие…" : "Редактировать"}
                 </button>
@@ -884,14 +935,24 @@ export function TrainingPage() {
                   folder={folderLabel}
                   shown={shown}
                   flip={flip}
-                  next={() => {
-                    if (shown) void answer("correct", true);
-                  }}
+                  next={(preview) => void answer("correct", true, preview)}
+                  undo={
+                    carousel
+                      ? {
+                          disabled: undoDisabled,
+                          remaining: view.undo_actions?.length ?? 0,
+                          onUndo: undo,
+                        }
+                      : undefined
+                  }
                   busy={
                     busy ||
                     difficultyBusy ||
                     paused ||
                     uncertain ||
+                    editBusy ||
+                    !!context ||
+                    !!folderSettings ||
                     !!error ||
                     !!editor
                   }
@@ -907,7 +968,9 @@ export function TrainingPage() {
                         (item) => item.id === preview.folder_id,
                       )?.title || "Папка",
                   }))}
-                  onBrowsing={setBrowsing}
+                  onBrowsing={(value, displayed) =>
+                    setBrowseSelection(value ? (displayed ?? null) : null)
+                  }
                   answered={view.summary.correct + view.summary.wrong}
                   desktopAudioHost={compactFocus ? null : audioHost}
                   cardAudio={({ card: playing, algorithm, revealed }) => {
@@ -957,7 +1020,7 @@ export function TrainingPage() {
                       paused ||
                       uncertain ||
                       !!error ||
-                      browsing
+                      browsingHistory
                     }
                     onClick={() => void answer("wrong")}
                   >
@@ -973,7 +1036,7 @@ export function TrainingPage() {
                       paused ||
                       uncertain ||
                       !!error ||
-                      browsing
+                      browsingHistory
                     }
                     onClick={() => void answer("correct")}
                   >
@@ -986,7 +1049,7 @@ export function TrainingPage() {
                     ? "Сохранение…"
                     : uncertain
                       ? "Ожидается подтверждение ответа"
-                      : browsing
+                      : browsingHistory
                         ? "История просмотра. Для изменения последней оценки используйте отмену ответа."
                         : "Раскройте ответ и нажмите «Вперёд», чтобы засчитать «Помню»."}
                 </p>
@@ -998,9 +1061,7 @@ export function TrainingPage() {
                   viewFinished={showSummary}
                   clock={clock}
                   busy={busy}
-                  undoDisabled={
-                    busy || uncertain || !!error || !view.undo_actions?.length
-                  }
+                  undoDisabled={undoDisabled}
                   onUndo={undo}
                   onRefresh={(early) => void refresh(early)}
                   onNew={openSettings}
@@ -1011,23 +1072,32 @@ export function TrainingPage() {
           </>
         )}
       </div>
+      <div className="focus-credit-toast" role="status">
+        {autoCredit && (
+          <span>
+            <Check size={15} aria-hidden="true" /> Помню · зачтено
+          </span>
+        )}
+      </div>
       {context && (
         <FocusContextMenu
           anchor={context}
           onClose={() => setContext(null)}
           onEdit={() => void edit()}
           onSettings={openSettings}
-          onFolder={() => setFolderSettings(true)}
+          onFolder={() => {
+            if (canEditDisplayed) setFolderSettings(displayedFolder ?? null);
+          }}
           onPause={() => setPaused(true)}
-          writable={!busy && !uncertain && !browsing}
+          writable={canEditDisplayed}
         />
       )}
-      {folderSettings && folder && (
+      {folderSettings && (
         <FolderEditor
-          folder={folder}
-          onClose={() => setFolderSettings(false)}
+          folder={folderSettings}
+          onClose={() => setFolderSettings(null)}
           onSaved={() => {
-            setFolderSettings(false);
+            setFolderSettings(null);
             void reload();
           }}
         />
@@ -1052,11 +1122,11 @@ export function TrainingPage() {
           </div>
         </Modal>
       )}
-      {editor && folder && (
+      {editor && editorFolder && (
         <MaterialEditor
-          folder={folder}
+          folder={editorFolder}
           material={editor}
-          topics={folder.topics}
+          topics={editorFolder.topics}
           inTraining
           onClose={() => setEditor(null)}
           onSaved={() => {

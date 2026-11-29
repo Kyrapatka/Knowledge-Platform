@@ -22,7 +22,7 @@ type Snapshot = {
   revealed: boolean;
 };
 type PreviewSnapshot = {
-  card: TrainingPoolPreview & { id: string };
+  card: TrainingPoolPreview;
   algorithm: string;
   folder: string;
   preview: true;
@@ -38,8 +38,6 @@ type LearningCardData = Pick<
   | "example"
 >;
 
-// The server supplies one current presentation at a time. The carousel can
-// revisit delivered presentations without changing which attempt is gradable.
 export function FocusExperience({
   card,
   algorithm,
@@ -57,16 +55,20 @@ export function FocusExperience({
   cardAudio,
   navActions,
   previews,
+  undo,
 }: {
   card: Presentation;
   algorithm: string;
   folder: string;
   shown: boolean;
   flip: () => void;
-  next?: () => void;
+  next?: (preview?: TrainingPoolPreview) => void;
   busy: boolean;
   carousel: boolean;
-  onBrowsing: (value: boolean) => void;
+  onBrowsing: (
+    value: boolean,
+    card?: Presentation | TrainingPoolPreview,
+  ) => void;
   answered: number;
   mode?: string;
   metaControl?: ReactNode;
@@ -78,6 +80,7 @@ export function FocusExperience({
   }) => ReactNode;
   navActions?: ReactNode;
   previews?: (TrainingPoolPreview & { folder: string; algorithm: string })[];
+  undo?: { disabled: boolean; remaining?: number; onUndo: () => void };
 }) {
   const previous = useRef<Snapshot>({
     card,
@@ -85,11 +88,18 @@ export function FocusExperience({
     folder,
     revealed: shown,
   });
+  const previousAnswered = useRef(answered);
+  const previousPreview = useRef<Snapshot | null>(null);
+  const advancing = useRef<{ snapshot: Snapshot; targetId?: string } | null>(
+    null,
+  );
   const sectionMemory = useRef(new Map<string, string[]>()),
     closedMemory = useRef(new Map<string, string[]>()),
     scrollMemory = useRef(new Map<string, number>());
   const [history, setHistory] = useState<Snapshot[]>([]),
     [browsedId, setBrowsedId] = useState<string | null>(null);
+  const [historyShown, setHistoryShown] = useState(false);
+  const [back, setBack] = useState({ browsed: 0, depth: 0 });
   const priorVisible = useRef<string[]>([]);
   const moveDirection = useRef<-1 | 1>(1);
   const viewport = useRef<HTMLDivElement>(null),
@@ -103,10 +113,7 @@ export function FocusExperience({
   const activeIndex = history.length;
   const pool: PreviewSnapshot[] = carousel
     ? (previews ?? []).map(({ folder, algorithm, ...preview }) => ({
-        card: {
-          ...preview,
-          id: `pool-${preview.session_id}-${preview.material_id}`,
-        },
+        card: preview,
         folder,
         algorithm,
         preview: true,
@@ -118,28 +125,64 @@ export function FocusExperience({
     : -1;
   const index = browsing >= 0 ? browsing : activeIndex;
   const displayed = snapshots[index];
+  const preview = "preview" in displayed ? displayed.card : undefined;
   const viewingCurrent = index === activeIndex;
   useLayoutEffect(() => {
-    if (previous.current.card.id !== card.id) {
-      const prior = previous.current;
-      setHistory((h) => [
-        ...h.filter(
-          (s) => s.card.id !== prior.card.id && s.card.id !== card.id,
-        ),
-        prior,
+    const changedCard = previous.current.card.id !== card.id;
+    const changedScore = previousAnswered.current !== answered;
+    if (changedCard || changedScore) {
+      const graded = answered > previousAnswered.current;
+      const undone = answered < previousAnswered.current;
+      const advance = graded ? advancing.current : null;
+      const prior =
+        advance?.snapshot ??
+        (graded ? previousPreview.current : null) ??
+        previous.current;
+      if (undo)
+        setBack(({ depth }) => ({
+          browsed: 0,
+          depth: undone ? Math.min(3, depth + 1) : 0,
+        }));
+      const liveIds = new Set([
+        card.id,
+        ...pool.map((preview) => preview.card.id),
       ]);
+      const nextHistory = history.filter(
+        (s) =>
+          !liveIds.has(s.card.id) &&
+          s.card.id !== prior.card.id &&
+          !(undone && s.card.material_id === card.material_id),
+      );
+      if (!undone && !liveIds.has(prior.card.id)) nextHistory.push(prior);
+      setHistory(nextHistory);
+      const target = [...nextHistory, ...pool].find(
+        (snapshot) => snapshot.card.id === advance?.targetId,
+      );
+      setBrowsedId(target?.card.id ?? null);
+      setHistoryShown(
+        target && !("preview" in target) ? target.revealed : false,
+      );
+      advancing.current = null;
+      onBrowsing(!!target, target?.card);
+      scroll.current?.scrollTo(0, 0);
+    } else if (browsedId && browsing < 0) {
       setBrowsedId(null);
       onBrowsing(false);
-      scroll.current?.scrollTo(0, 0);
     }
     previous.current = { card, algorithm, folder, revealed: shown };
-  }, [card.id, shown]);
-  useLayoutEffect(() => {
-    if (browsedId && browsing < 0) {
-      setBrowsedId(null);
-      onBrowsing(false);
-    }
-  }, [browsedId, browsing, onBrowsing]);
+    previousPreview.current = preview
+      ? {
+          card: preview,
+          algorithm: displayed.algorithm,
+          folder: displayed.folder,
+          revealed: historyShown,
+        }
+      : null;
+    previousAnswered.current = answered;
+  }, [card.id, shown, answered, browsedId, browsing, historyShown]);
+  useEffect(() => {
+    if (!busy) advancing.current = null;
+  }, [busy]);
   useEffect(() => {
     const retained = new Set([card.id, ...history.map((h) => h.card.id)]);
     for (const memory of [
@@ -195,23 +238,56 @@ export function FocusExperience({
       window.removeEventListener("resize", measure);
     };
   }, [displayed.card.id]);
-  const [historyShown, setHistoryShown] = useState(false);
   const audioHost = desktopAudioHost ?? mobileAudioHost;
-  const canAdvance = viewingCurrent && shown && !!next;
+  const canAdvance =
+    !!next && (viewingCurrent ? shown : !!preview && historyShown);
   const neighbour = (direction: -1 | 1) =>
     snapshots.length > 1
       ? (index + direction + snapshots.length) % snapshots.length
       : -1;
+  const canBrowseBack = back.browsed > 0 && neighbour(-1) >= 0;
+  const backRemaining = undo
+    ? Math.min(3 - back.depth, back.browsed + (undo.remaining ?? 0))
+    : 0;
   function canGo(direction: -1 | 1) {
+    if (busy) return false;
+    if (direction === -1 && undo)
+      return back.depth < 3 && (canBrowseBack || !undo.disabled);
     return (
-      !busy && ((direction === 1 && canAdvance) || neighbour(direction) >= 0)
+      (direction === 1 && (canAdvance || !!undo)) || neighbour(direction) >= 0
     );
   }
   function go(direction: -1 | 1) {
     if (!canGo(direction)) return;
     moveDirection.current = direction;
-    if (direction === 1 && canAdvance) next?.();
-    else viewAt(neighbour(direction));
+    if (direction === -1 && undo) {
+      if (canBrowseBack) {
+        setBack(({ browsed, depth }) => ({
+          browsed: browsed - 1,
+          depth: depth + 1,
+        }));
+        viewAt(neighbour(-1));
+      } else undo.onUndo();
+    } else if (direction === 1 && canAdvance) {
+      advancing.current = {
+        snapshot: {
+          card: displayed.card,
+          algorithm: displayed.algorithm,
+          folder: displayed.folder,
+          revealed: true,
+        },
+        targetId: undo ? snapshots[neighbour(1)]?.card.id : undefined,
+      };
+      next?.(preview);
+    } else {
+      const target = neighbour(direction);
+      if (undo && target >= 0)
+        setBack(({ browsed, depth }) => ({
+          browsed: Math.min(3, browsed + 1),
+          depth: Math.max(0, depth - 1),
+        }));
+      viewAt(target);
+    }
   }
   function viewAt(to: number) {
     if (busy) return;
@@ -219,12 +295,13 @@ export function FocusExperience({
     if (!target) return;
     setBrowsedId(to === activeIndex ? null : target.card.id);
     setHistoryShown("preview" in target ? false : target.revealed);
-    onBrowsing(to !== activeIndex);
+    onBrowsing(to !== activeIndex, target.card);
     requestAnimationFrame(() => {
       scroll.current?.focus({ preventScroll: true });
     });
   }
-  const previousIndex = neighbour(-1);
+  const previousIndex =
+    undo && !canBrowseBack ? history.length - 1 : neighbour(-1);
   const nextIndex = neighbour(1);
   const visible = [
     { slot: "current", snapshot: displayed, target: index },
@@ -256,7 +333,7 @@ export function FocusExperience({
         },
         { transform: "translateX(-50%) scale(1)", opacity: 1 },
       ],
-      { duration: 380, easing: "cubic-bezier(.22,.8,.25,1)" },
+      { duration: undo ? 160 : 380, easing: "cubic-bezier(.22,.8,.25,1)" },
     );
     void animation.finished.catch(() => {});
     return () => animation.cancel();
@@ -282,8 +359,12 @@ export function FocusExperience({
           audioHost,
         )}
       <p className="sr-only" aria-live="polite">
-        {viewingCurrent ? "Текущая карточка" : "Просмотр без оценки"}:{" "}
-        {displayed.card.question.map((f) => f.value).join(". ")}
+        {viewingCurrent
+          ? "Текущая карточка"
+          : preview
+            ? "Карточка карусели"
+            : "Просмотр без оценки"}
+        : {displayed.card.question.map((f) => f.value).join(". ")}
       </p>
       <div
         className="training-carousel-viewport"
@@ -310,20 +391,29 @@ export function FocusExperience({
         }}
       >
         {visible.map(({ slot, snapshot, target }) =>
-          !snapshot && slot === "next" && canAdvance ? (
+          !snapshot &&
+          ((slot === "next" && canGo(1)) ||
+            (slot === "previous" && undo && canGo(-1))) ? (
             <div
-              key="advance"
-              className="training-slide slot-next training-advance-edge"
+              key={slot}
+              className={`training-slide slot-${slot} training-advance-edge`}
             >
               <button
                 className="training-side"
                 type="button"
-                aria-label="Помню и перейти вперёд"
-                title="Помню и перейти вперёд"
+                aria-label={
+                  slot === "previous"
+                    ? "Назад по карусели"
+                    : canAdvance
+                      ? "Помню и перейти вперёд"
+                      : "Следующая карточка"
+                }
                 disabled={busy}
-                onClick={() => go(1)}
+                onClick={() => go(slot === "previous" ? -1 : 1)}
               >
-                <span aria-hidden="true">→</span>
+                <span aria-hidden="true">
+                  {slot === "previous" ? "←" : "→"}
+                </span>
               </button>
             </div>
           ) : !snapshot ? (
@@ -336,8 +426,10 @@ export function FocusExperience({
           ) : (
             <div
               key={
-                slot === "next" && nextIndex === previousIndex
-                  ? `mirror-${snapshot.card.id}`
+                slot !== "current" &&
+                (target === index ||
+                  (slot === "next" && nextIndex === previousIndex))
+                  ? `${slot}-${snapshot.card.id}`
                   : snapshot.card.id
               }
               ref={slot === "current" ? centre : undefined}
@@ -412,7 +504,7 @@ export function FocusExperience({
                     ) : (
                       <span>
                         {"preview" in snapshot
-                          ? "Предпросмотр · без оценки"
+                          ? "Карточка карусели"
                           : viewingCurrent
                             ? `Самооценка · Этап ${snapshot.card.stage}`
                             : "История просмотра · без оценки"}
@@ -425,15 +517,17 @@ export function FocusExperience({
                   type="button"
                   className="training-side"
                   aria-label={
-                    slot === "next" && canAdvance
-                      ? "Помню и перейти вперёд"
-                      : target === activeIndex
-                        ? "Вернуться к текущему вопросу"
-                        : slot === "previous"
-                          ? "Предыдущий просмотренный вопрос"
-                          : "Следующий просмотренный вопрос"
+                    slot === "previous" && undo
+                      ? "Назад по карусели"
+                      : slot === "next" && canAdvance
+                        ? "Помню и перейти вперёд"
+                        : target === activeIndex
+                          ? "Вернуться к текущему вопросу"
+                          : slot === "previous"
+                            ? "Предыдущий просмотренный вопрос"
+                            : "Следующий просмотренный вопрос"
                   }
-                  disabled={busy}
+                  disabled={!canGo(slot === "previous" ? -1 : 1)}
                   onClick={() => go(slot === "previous" ? -1 : 1)}
                 >
                   <div className="training-side-copy" aria-hidden="true" inert>
@@ -462,15 +556,19 @@ export function FocusExperience({
           aria-label="Назад по вопросам"
           disabled={!canGo(-1)}
           onClick={() => go(-1)}
-          title="Просмотр предыдущей карточки без отмены оценки"
+          title={
+            undo
+              ? `Назад по карусели · осталось ${backRemaining}`
+              : "Просмотр предыдущей карточки без отмены оценки"
+          }
         >
-          ←
+          ←{undo && <small aria-hidden="true">{backRemaining}</small>}
         </button>
         <span>
           {viewingCurrent
             ? `Текущая карточка · Ответов: ${answered}`
             : "preview" in displayed
-              ? `Предпросмотр · ${index + 1} / ${snapshots.length}`
+              ? `Карточка · ${index - activeIndex + 1} / ${pool.length + 1}`
               : "История просмотра"}
         </span>
         <button
@@ -478,13 +576,11 @@ export function FocusExperience({
           aria-label="Вперёд по вопросам"
           disabled={!canGo(1)}
           title={
-            viewingCurrent
-              ? canAdvance
-                ? "Раскрытая карточка будет засчитана как правильная"
-                : canGo(1)
-                  ? "Следующий просмотренный вопрос"
-                  : "Откройте ответ или выставьте оценку, чтобы продолжить"
-              : "Следующий просмотренный вопрос"
+            canAdvance
+              ? "Раскрытая карточка будет засчитана как правильная"
+              : canGo(1)
+                ? "Следующий просмотренный вопрос"
+                : "Откройте ответ или выставьте оценку, чтобы продолжить"
           }
           onClick={() => go(1)}
         >

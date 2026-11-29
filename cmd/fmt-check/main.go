@@ -1,8 +1,9 @@
-// fmt-check is non-mutating and checks only tracked Go source files.
+// fmt-check checks tracked and new, non-ignored Go files without changing them.
 package main
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"go/format"
 	"os"
@@ -10,9 +11,11 @@ import (
 )
 
 func main() {
-	files, err := exec.Command("git", "ls-files", "-z", "--", "*.go").Output()
+	files, err := exec.Command(
+		"git", "ls-files", "--cached", "--others", "--exclude-standard", "--deduplicate", "-z", "--", "*.go",
+	).Output()
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "list tracked Go files:", err)
+		fmt.Fprintln(os.Stderr, "list Go files:", err)
 		os.Exit(1)
 	}
 	failed := false
@@ -21,6 +24,10 @@ func main() {
 			continue
 		}
 		raw, err := os.ReadFile(string(name))
+		if errors.Is(err, os.ErrNotExist) {
+			// Git still lists tracked files deleted from the working tree.
+			continue
+		}
 		if err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			failed = true
@@ -36,5 +43,5 @@ func main() {
 		fmt.Fprintln(os.Stderr, "Go formatting differs; run make fmt and review changes.")
 		os.Exit(1)
 	}
-	fmt.Println("Tracked Go formatting: PASS")
+	fmt.Println("Go formatting: PASS")
 }

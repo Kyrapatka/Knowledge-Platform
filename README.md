@@ -94,7 +94,7 @@ go build ./...
 npm.cmd --prefix web run test:e2e
 ```
 
-Browser tests require the API at http://127.0.0.1:8080 with a built frontend and current migrations. They use installed Microsoft Edge by default. Set `PLAYWRIGHT_CHANNEL=chrome` to use installed Chrome, and `E2E_BASE_URL` for a different address. Tests register separate randomly named QA accounts and create their own content; they do not modify existing users' content. Screenshots/traces go to the ignored `web/test-results` directory.
+Browser tests require a test API with a built frontend and current migrations. Use the [isolated browser smoke on Windows](docs/ci.md#isolated-browser-smoke-on-windows) for a disposable environment and select a spec or scenario as needed. For an already running test API, the default address is http://127.0.0.1:8080. Playwright uses installed Microsoft Edge by default. Set `PLAYWRIGHT_CHANNEL=chrome` to use installed Chrome, and `E2E_BASE_URL` for a different address. Tests create synthetic QA accounts and content. Screenshots and traces from direct Playwright runs go to the ignored `web/test-results` directory.
 
 Training/dashboard integration tests use `TRAINING_TEST_DATABASE_URL` as a PostgreSQL URL and create/drop only their own random schemas:
 
@@ -114,13 +114,14 @@ The Makefile uses the existing Go migration runner and npm lockfile. It never em
 | Command | Purpose |
 | --- | --- |
 | `make run` | Run the Go API; build `web/dist` first |
-| `make fmt` / `make fmt-check` | Fix formatting / nonmutating tracked Go format check |
+| `make fmt` / `make fmt-check` | Fix formatting / check tracked and new non-ignored Go files without writing |
 | `make test` / `make vet` / `make test-race` | Backend checks individually |
-| `make check` | Go formatting, vet, tests and race checks |
+| `make check` | Nonmutating Go format check, vet, tests and race checks |
 | `make test-cover` | Go coverage in `coverage.out` |
 | `make test-integration` | Real PostgreSQL tests; fails on missing database variables or skipped tests |
-| `make migrate-test` | All migrations in a fresh random schema, then empty-schema 23 down/up |
+| `make migrate-test` | Apply all migrations in a fresh random schema and check down/up as allowed by the smoke runner |
 | `make frontend-check` | TypeScript, Prettier, OpenAPI validation and production build |
+| `npm --prefix web run test:quick-import` | Quick Import parser, review model and draft tests without a browser or database |
 | `make openapi-check` | Validate separate OpenAPI spec and references |
 | `make observability` / `make grafana` | Start backend + full observability stack, no tests |
 | `make observability-check` | Quick live probes, provisioning and metrics check |
@@ -130,7 +131,7 @@ The Makefile uses the existing Go migration runner and npm lockfile. It never em
 | `make rollback-local` | Restore previous compatible app image, no DB downgrade |
 | `make deployment-status` | Compose state, deployed image/version and HTTP probes |
 | `make test-e2e` | Playwright against an already running API |
-| `make test-all` | All of the above checks, including integration and E2E |
+| `make test-all` | Runs `check`, `test-integration`, `migrate-test`, `frontend-check` and `test-e2e` in order. Supply the test database URLs and start the test API first. Run `test:quick-import` separately. |
 | `make dev` | Compose stack including backend; no second Go process |
 | `make docker-ps`, `make docker-logs`, `make docker-down` | Inspect or stop the stack; volumes are retained |
 | `make migrate-up`, `make migrate-status`, `make migrate-down` | Apply, inspect or explicitly roll back one migration using DATABASE_URL |

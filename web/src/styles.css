@@ -376,6 +376,27 @@ p {
   flex: none;
   color: var(--accent);
 }
+.focus-credit-toast {
+  position: fixed;
+  z-index: 100;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  pointer-events: none;
+}
+.focus-credit-toast > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border: 1px solid #3a6657;
+  border-radius: 8px;
+  background: #243b34;
+  color: #cdf3e5;
+  font-size: 12px;
+}
+.training-nav-bottom .icon-btn small {
+  font-size: 10px;
+}
 /* Workspace */
 .app-shell {
   display: flex;

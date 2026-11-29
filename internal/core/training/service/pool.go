@@ -71,7 +71,7 @@ func (s *Service) sessionView(ctx context.Context, tx repository.Tx, p model.Tra
 			}
 		}
 		out.PoolSize = len(items)
-		if len(items) > 0 {
+		if len(items) > 0 && items[0].Presentation != nil && !items[0].Presentation.CarouselPreview {
 			out.Current = items[0].Presentation
 		}
 	}
@@ -116,7 +116,7 @@ func (s *Service) preparePoolWithMaterials(ctx context.Context, tx repository.Tx
 			}
 			continue
 		}
-		if i.Presentation == nil && !selectedMaterial(material, session.Selection) {
+		if (i.Presentation == nil || i.Presentation.CarouselPreview) && !selectedMaterial(material, session.Selection) {
 			i.State, i.Presentation = "completed", nil
 			if err = tx.SaveItem(i); err != nil {
 				return nil, err
@@ -213,8 +213,16 @@ func (s *Service) preparePoolWithMaterials(ctx context.Context, tx repository.Tx
 			kind, _ := progress.DueReview(now)
 			ranks[item.MaterialID] = reviewRank(kind)
 		}
-		if !sort.SliceIsSorted(active, func(i, j int) bool { return ranks[active[i].MaterialID] < ranks[active[j].MaterialID] }) {
-			sort.SliceStable(active, func(i, j int) bool { return ranks[active[i].MaterialID] < ranks[active[j].MaterialID] })
+		less := func(i, j int) bool {
+			first, second := active[i].Presentation, active[j].Presentation
+			firstRestored, secondRestored := first != nil && first.Restored, second != nil && second.Restored
+			if firstRestored != secondRestored {
+				return firstRestored
+			}
+			return ranks[active[i].MaterialID] < ranks[active[j].MaterialID]
+		}
+		if !sort.SliceIsSorted(active, less) {
+			sort.SliceStable(active, less)
 			for index := range active {
 				active[index].Position = position + int64(index)
 				if err = tx.SaveItem(active[index]); err != nil {
@@ -226,87 +234,109 @@ func (s *Service) preparePoolWithMaterials(ctx context.Context, tx repository.Tx
 	if !present {
 		return active, nil
 	}
-	// Only the head is a presented task. Other pool items receive fresh content
-	// snapshots when they actually reach the head, not when the pool is filled.
-	for len(active) > 0 && active[0].Presentation == nil {
+	return s.presentPoolHead(ctx, tx, p, active, materialsByID, now)
+}
+
+func (s *Service) presentPoolHead(ctx context.Context, tx repository.Tx, p model.TrainingPlan, active []model.SessionItem, materialsByID map[uuid.UUID]material.Material, now time.Time) ([]model.SessionItem, error) {
+	for len(active) > 0 {
 		i := &active[0]
-		m, err := tx.Material(i.MaterialID)
-		if err != nil {
-			return nil, err
-		}
-		progress, err := tx.Progress().Get(ctx, keyFor(p, m.ID))
-		if err != nil {
-			return nil, err
-		}
-		kind, due := progress.DueReview(now)
-		if !due {
-			return nil, repository.ErrConflict
-		}
-		c, ok := p.Config.Cards[m.FolderID.String()]
-		if !ok {
-			return nil, repository.ErrConflict
-		}
-		question, answer := fields(c.Card.QuestionFields, c, m.Values), fields(c.Card.AnswerFields, c, m.Values)
-		if len(question) == 0 || len(answer) == 0 {
-			i.State = "completed"
-			if err = tx.SaveItem(*i); err != nil {
-				return nil, err
+		if i.Presentation == nil {
+			m, ok := materialsByID[i.MaterialID]
+			var err error
+			if !ok {
+				m, err = tx.Material(i.MaterialID)
 			}
-			active = active[1:]
-			continue
-		}
-		difficulty := progress.EffectiveDifficulty(m.Difficulty)
-		a, err := s.registry.Get(p.AlgorithmKey, p.AlgorithmVersion)
-		if err != nil {
-			return nil, err
-		}
-		required, err := a.RequiredCorrect(difficulty)
-		if err != nil {
-			return nil, err
-		}
-		final := false
-		displayStage, displayCorrect := progress.Stage, progress.ConsecutiveCorrect
-		if interview, ok := a.(algorithm.Interview); ok {
-			final = kind == model.ReviewStage && interview.IsFinal(progress, now)
-			if final {
-				schedule, err := interview.Schedule(progress)
-				if err != nil {
-					return nil, err
-				}
-				displayStage = len(schedule)
-				if displayStage != progress.Stage {
-					displayCorrect = 0
-				}
-			}
-		}
-		if kind == model.ReviewExtra {
-			required = 1
-		}
-		i.Presentation = &model.Presentation{FinalReview: final, ID: uuid.New(), MaterialID: m.ID, FolderID: m.FolderID, Kind: kind,
-			ProgressVersion: progress.Version, Stage: displayStage, ConsecutiveCorrect: displayCorrect,
-			RehabConsecutiveCorrect: progress.RehabConsecutiveCorrect, RequiredCorrect: required,
-			Difficulty: difficulty, Question: question, Answer: answer, CreatedAt: now}
-		if _, ok := a.(algorithm.English); ok {
-			if err := englishCard(tx, i.Presentation, c, m); err != nil {
-				return nil, err
-			}
-		}
-		if formula, ok := a.(algorithm.Formula); ok {
-			exercise, err := tx.PickExercise(m.ID, p.ID)
 			if err != nil {
 				return nil, err
 			}
-			mode := formula.Mode(progress, kind)
-			i.Presentation.ExerciseID = &exercise.ID
-			i.Presentation.ExerciseVersion = exercise.Version
-			i.Presentation.PracticeMode = mode
-			i.Presentation.Question, i.Presentation.Answer = formulaCard(mode, exercise, c, m.Values, question, answer)
+			i.Presentation, err = s.poolPresentation(ctx, tx, p, m, now)
+			if err != nil {
+				return nil, err
+			}
+		} else if !i.Presentation.CarouselPreview {
+			break
 		}
-		if err = tx.SaveItem(*i); err != nil {
+		if i.Presentation == nil {
+			i.State = "completed"
+		} else {
+			i.Presentation.CarouselPreview = false
+		}
+		if err := tx.SaveItem(*i); err != nil {
+			return nil, err
+		}
+		if i.Presentation != nil {
+			break
+		}
+		active = active[1:]
+	}
+	return active, nil
+}
+
+func (s *Service) poolPresentation(ctx context.Context, tx repository.Tx, p model.TrainingPlan, m material.Material, now time.Time) (*model.Presentation, error) {
+	progress, err := tx.Progress().Get(ctx, keyFor(p, m.ID))
+	if err != nil {
+		return nil, err
+	}
+	kind, due := progress.DueReview(now)
+	if !due {
+		return nil, repository.ErrConflict
+	}
+	c, ok := p.Config.Cards[m.FolderID.String()]
+	if !ok {
+		return nil, repository.ErrConflict
+	}
+	question, answer := fields(c.Card.QuestionFields, c, m.Values), fields(c.Card.AnswerFields, c, m.Values)
+	if len(question) == 0 || len(answer) == 0 {
+		return nil, nil
+	}
+	difficulty := progress.EffectiveDifficulty(m.Difficulty)
+	a, err := s.registry.Get(p.AlgorithmKey, p.AlgorithmVersion)
+	if err != nil {
+		return nil, err
+	}
+	required, err := a.RequiredCorrect(difficulty)
+	if err != nil {
+		return nil, err
+	}
+	final := false
+	displayStage, displayCorrect := progress.Stage, progress.ConsecutiveCorrect
+	if interview, ok := a.(algorithm.Interview); ok {
+		final = kind == model.ReviewStage && interview.IsFinal(progress, now)
+		if final {
+			schedule, err := interview.Schedule(progress)
+			if err != nil {
+				return nil, err
+			}
+			displayStage = len(schedule)
+			if displayStage != progress.Stage {
+				displayCorrect = 0
+			}
+		}
+	}
+	if kind == model.ReviewExtra {
+		required = 1
+	}
+	card := &model.Presentation{FinalReview: final, ID: uuid.New(), MaterialID: m.ID, FolderID: m.FolderID, Kind: kind,
+		ProgressVersion: progress.Version, Stage: displayStage, ConsecutiveCorrect: displayCorrect,
+		RehabConsecutiveCorrect: progress.RehabConsecutiveCorrect, RequiredCorrect: required,
+		Difficulty: difficulty, Question: question, Answer: answer, CreatedAt: now}
+	if _, ok := a.(algorithm.English); ok {
+		if err := englishCard(tx, card, c, m); err != nil {
 			return nil, err
 		}
 	}
-	return active, nil
+	if formula, ok := a.(algorithm.Formula); ok {
+		exercise, err := tx.PickExercise(m.ID, p.ID)
+		if err != nil {
+			return nil, err
+		}
+		mode := formula.Mode(progress, kind)
+		card.ExerciseID = &exercise.ID
+		card.ExerciseVersion = exercise.Version
+		card.PracticeMode = mode
+		card.Question, card.Answer = formulaCard(mode, exercise, c, m.Values, question, answer)
+	}
+	return card, nil
 }
 
 // Folder field edits apply to future presentations; an already shown snapshot

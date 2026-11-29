@@ -5,7 +5,7 @@ description: Coordinate UI/UX audit, UX design, design-system work, and implemen
 
 # Knowledge Platform UI Agent
 
-Read [the supplied agent instructions](references/AGENT_INSTRUCTIONS.md) before performing a task with this skill. They define the role, UI-only versus production boundaries, approval gates, and output requirements. The user's current request and existing approvals take precedence.
+Read the applicable `AGENTS.md` in the current project before performing a task with this skill. It defines the UI-only and production boundaries, approval gates, and output requirements. The user's current request and existing approvals take precedence.
 
 Select only the specialist skills required for the task and read their SKILL.md before using them:
 

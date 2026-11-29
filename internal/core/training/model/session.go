@@ -15,6 +15,8 @@ type CardField struct {
 // A presentation snapshots content and difficulty so edits cannot change the
 // meaning of an already displayed question. Answers identify this exact show.
 type Presentation struct {
+	CarouselPreview         bool                        `json:"carousel_preview,omitempty"`
+	Restored                bool                        `json:"restored,omitempty"`
 	InterviewGraph          *InterviewGraphPresentation `json:"interview_graph,omitempty"`
 	Direction               string                      `json:"direction,omitempty"`
 	Example                 string                      `json:"example,omitempty"`

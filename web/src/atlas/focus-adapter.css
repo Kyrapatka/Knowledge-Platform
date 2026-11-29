@@ -858,3 +858,6 @@ html .atlas-focus-fidelity .audio-panel input[type="range"]::-moz-range-track {
     transform: translateX(22%) translateY(-4px) scale(0.4332);
   }
 }
+.atlas-focus-fidelity .training-spatial.carousel-on {
+  --training-slide-time: 160ms;
+}

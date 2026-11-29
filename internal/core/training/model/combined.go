@@ -27,13 +27,10 @@ type CombinedCurrent struct {
 	Presentation *Presentation `json:"presentation"`
 }
 
-// PoolPreview exposes the configured card fields without opening a gradable attempt.
+// PoolPreview carries the exact snapshot displayed in the Focus carousel.
 type PoolPreview struct {
-	SessionID  uuid.UUID   `json:"session_id"`
-	MaterialID uuid.UUID   `json:"material_id"`
-	FolderID   uuid.UUID   `json:"folder_id"`
-	Question   []CardField `json:"question"`
-	Answer     []CardField `json:"answer"`
+	Presentation
+	SessionID uuid.UUID `json:"session_id"`
 }
 
 type CombinedView struct {

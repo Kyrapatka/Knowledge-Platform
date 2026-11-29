@@ -184,11 +184,14 @@ test("answer sections reveal sequentially after continued scroll and respect man
   });
   await page.getByRole("button", { name: "Correct", exact: true }).click();
   await expect(
-    page.getByRole("button", { name: "Назад по вопросам", exact: true }),
+    page.getByRole("button", { name: "Вперёд по вопросам", exact: true }),
   ).toBeEnabled();
   await page
-    .getByRole("button", { name: "Назад по вопросам", exact: true })
+    .getByRole("button", { name: "Вперёд по вопросам", exact: true })
     .click();
+  await expect(page.locator(".training-nav-bottom")).toContainText(
+    "История просмотра",
+  );
   await expect(first).toHaveAttribute("aria-expanded", "false");
   await expect(headings.nth(1)).toHaveAttribute("aria-expanded", "true");
   await expect

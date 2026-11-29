@@ -5,21 +5,182 @@ permissions, Go/npm caches and cancellation of older runs for the same ref.
 
 | Job | Checks |
 | --- | --- |
-| backend | Go from go.mod; nonmutating tracked-file fmt-check, vet, test, race |
-| frontend | Node 22, npm ci, TypeScript, Prettier, OpenAPI, production build |
+| backend | Go from go.mod, nonmutating fmt-check, vet, test, race |
+| frontend | Node 22, npm ci, Quick Import tests, TypeScript, Prettier, OpenAPI, production build |
 | integration | PostgreSQL 16; both DB variables, strict runner without skipped tests, migration smoke |
 | e2e | After other jobs; dedicated PostgreSQL 16, migrations, built UI, API, /ready, managed Chromium, application Playwright tests |
 
 The backend job has no DB; ordinary Go tests may skip DB suites there. The strict
 integration job runs them against real isolated schemas and fails on any skip.
-Migration smoke uses a fresh empty schema for the complete up/down/up chain; it
-does not prove that destructive downs are safe on populated user data.
+Migration smoke applies all up migrations in a fresh schema and checks down/up
+only for the version explicitly allowed by the runner. Rollback safety on a
+populated database requires separate evidence.
+
+## Choose a check
+
+| Change | Start with | Extend when needed |
+| --- | --- | --- |
+| Go package | `go test ./path/to/package` and `make fmt-check` | `make check` runs formatting verification, vet, Go tests and race checks. Ordinary Go tests may skip PostgreSQL suites. |
+| Frontend or OpenAPI | `make frontend-check` or `make openapi-check` for the spec alone | Run the affected Playwright scenario for a UI behaviour change. |
+| Quick Import parser, review model or draft storage | `npm --prefix web run test:quick-import` | Use Playwright or strict PostgreSQL integration for changes to a real import. |
+| SQL, persistence or migrations | `make test-integration` with both test database URLs | `make migrate-test` uses `TRAINING_TEST_DATABASE_URL` for an isolated schema. See [migration checks](migrations.md#safe-smoke-and-strict-tests). |
+| Broader pre-merge check | `make test-all` with test DB URLs and a running test API | Run the Quick Import tests separately to cover what frontend CI adds. |
+
+`make test-all` runs `check`, `test-integration`, `migrate-test`, `frontend-check`
+and `test-e2e` in order. It uses an already running API for Playwright.
+
+## Browser checks
 
 E2E uses only disposable test credentials and raises auth limits on that dedicated
 instance. Failure reports, traces, screenshots and API logs are retained for seven
 days. API shutdown runs even after failure. Browser installation follows
 [Playwright CI guidance](https://playwright.dev/docs/ci). Locally Edge remains the
 default; `CI=true` selects managed Chromium unless PLAYWRIGHT_CHANNEL overrides it.
+
+For a focused local browser run, point `E2E_BASE_URL` at an already running
+test API with a built frontend and migrated disposable database. Run
+`npm --prefix web run test:e2e -- mvp.spec.ts --grep "desktop: real auth"`.
+The [README](../README.md#verification) covers the local prerequisites and
+database variables. On Windows, use `npm.cmd` if needed.
+
+### Isolated browser smoke on Windows
+
+Run from the repository root in a new PowerShell process. With no selector, the
+runner still runs the desktop MVP scenario. Use `-Spec` for a file under
+`web/tests` and `-Grep` for a Playwright title regex. A spec with no title filter
+runs the entire file. Each scenario controls its viewport and input emulation.
+
+```powershell
+pwsh -NoProfile -File scripts/atlas-test-env/smoke.ps1
+pwsh -NoProfile -File scripts/atlas-test-env/smoke.ps1 -Spec library-copy.spec.ts
+pwsh -NoProfile -File scripts/atlas-test-env/smoke.ps1 -Spec mvp.spec.ts -Grep "mobile: formula exercise" -RequireApiEvidence
+```
+
+This path requires PowerShell 7, Go, Node/npm, Microsoft Edge and the PostgreSQL
+server tools. It checks the standard PostgreSQL 17 install location. Set
+`ATLAS_SMOKE_PG_BIN` to the PostgreSQL `bin` directory for another installation.
+The active permission profile must allow the tools and their child processes to
+start, write the run directory under `tmp/` and their build caches, and bind and
+connect to loopback ports. Go and npm may need network access to fetch locked
+dependencies on the first run.
+
+The command builds from the current working tree in a private run directory.
+It starts a new PostgreSQL cluster on loopback, provisions a disposable database
+with `atlas-test-env`, and applies migrations there. Playwright starts the newly
+built API on a separate loopback port, waits for `/ready`, and rejects an existing
+server on that endpoint. The normal Playwright command and GitHub workflow still
+use their existing API setup.
+
+The runner uses the disposable database for application and test database URLs.
+It disables observability and rollback opt-ins that target separate services,
+and clears the account-file override so the test provisions its own account.
+
+The runner verifies served JS/CSS hashes against the fresh build and matches
+same-origin browser API responses to JSON logs by `X-Request-ID` and HTTP status.
+Use `-RequireApiEvidence` when the selected scenario must produce a match.
+The default desktop scenario already requires one.
+
+The command prints a run directory under `tmp/atlas-smoke-*`. It retains
+`playwright.log` (with API JSON logs), `postgres.log`, and Playwright
+`test-results/`, including screenshots and traces produced on pass or fail.
+`evidence.json` records the selector, asset hashes and matching requests after
+Playwright passes. Keep raw artifacts local. Playwright stops its API and the
+script drops the test database, stops its PostgreSQL cluster and discards the
+temporary build directory.
+
+### Interactive browser session on Windows
+
+The interactive mode uses the same disposable PostgreSQL cluster, migrations,
+frontend build and API logs as the automated smoke. It also checks the API
+readiness response against its own log and verifies served JS/CSS hashes. Install
+the tested Microsoft Playwright CLI version from the repository root:
+
+```powershell
+npm.cmd install --prefix tmp/atlas-playwright-cli --save-exact --no-audit --no-fund @playwright/cli@0.1.25
+node tmp/atlas-playwright-cli/node_modules/@playwright/cli/playwright-cli.js --version
+pwsh -NoProfile -File scripts/atlas-test-env/smoke.ps1 -Interactive
+```
+
+The CLI installation uses Node 20 or newer and stays in ignored `tmp/`. It has
+its own dependencies. The existing Playwright test runner uses its original lockfile.
+The final command stays active. For agent use, start it as an ongoing command,
+wait for the printed `session.json` path, then use another shell for browser
+commands. In that shell, load the printed file and stay in its browser directory
+for all CLI commands. A separate Codex session can use that directory as its
+working directory with the existing sandbox policy:
+
+```powershell
+$run = Get-Content -Raw -LiteralPath '<printed session.json path>' | ConvertFrom-Json
+Set-Location -LiteralPath $run.browserDirectory
+$env:LOCALAPPDATA = $run.browserCache
+node $run.cli "-s=$($run.session)" open $run.origin --config $run.config
+node $run.cli "-s=$($run.session)" snapshot
+node $run.cli "-s=$($run.session)" resize 390 844
+node $run.cli "-s=$($run.session)" screenshot --filename=mobile.png
+node $run.cli "-s=$($run.session)" console error --all
+node $run.cli "-s=$($run.session)" requests --all
+```
+
+Use current refs from `snapshot` with `click`, `fill`, `hover` and `drag`.
+For scrolling, move the pointer over the target with `mousemove` and use
+`mousewheel`. Navigate with `goto`, `go-back` or `reload`. Use
+`resize 1440 1000` for the desktop viewport. For touch emulation, close the
+browser and open its named session with the same config and `--mobile`.
+Use synthetic accounts and data. The generated config restricts browser
+requests to the test origin, enables the Chromium sandbox and uses an isolated
+profile. The dedicated command shell points the CLI's Windows runtime state
+into the writable run directory. Use the same directory, runtime path, session
+name and generated config for browser launches.
+
+When assessing a materially changed Windows execution profile, check CLI `open`
+and a follow-up `snapshot` on `about:blank` in a fresh named session before
+starting Atlas or PostgreSQL. On the known restricted profile,
+Windows named pipes worked across commands, but Edge exited during `open` after
+its GPU subprocess failed with `0xC0000022`. Playwright CLI reported
+`Session closed`. For routine UI work, use the verified interactive runner in
+an approved project session that can launch its isolated browser. Use the normal
+approval flow if additional access is required. Revisit the known failure when
+the environment changes or new evidence points to a different cause.
+[Restricted-profile diagnostics](harness-audit.md#диагностика-новой-ограниченной-сессии-codex).
+
+Use `requests --all` and `response-headers <index>` to get the `X-Request-ID`
+for a response. Search the API JSON log for that ID:
+
+```powershell
+Select-String -LiteralPath $run.apiLog -SimpleMatch '<X-Request-ID>'
+```
+
+Finish by creating the exact stop marker from the manifest:
+
+```powershell
+New-Item -ItemType File -Path $run.stopFile -Force
+```
+
+Wait for the runner's cleanup message. The marker or the 30-minute session limit
+closes the named browser and cleans up that API, PostgreSQL cluster, database and
+working copy. Screenshots, snapshots and logs under the run directory remain
+local. To verify a fix, stop the session and start a fresh one from the edited
+tree for a new build and database. See the [official CLI command reference](https://github.com/microsoft/playwright-cli#commands)
+or the pinned CLI's `--help` for command details.
+
+For a UI change, exercise the affected user flow in the approved interactive
+environment and record the observed result. When a defect is reproducible,
+consider a deterministic regression test that fails for the defective behavior
+and passes with the fix.
+
+#### Windows sandbox prerequisite
+
+On the affected Windows checkout, the Codex sandbox helper returned
+`helper_unknown_error: setup refresh had errors` before PowerShell could start.
+The local sandbox log identified Windows error 5 when the helper tried to open
+the repository's `.agents` directory with `READ_CONTROL | WRITE_DAC` to apply
+a deny ACE. The log does not identify which Windows ACL or policy caused the
+denial. Have the checkout owner or administrator review the folder's ownership,
+ACL and managed policy under the approved sandbox profile. Verify that a simple
+read-only command starts in the checkout before retrying the smoke. Follow the
+[Windows sandbox guide](https://learn.chatgpt.com/docs/windows/windows-sandbox)
+for managed setup. The runner applies its existing application-level isolation
+without changing the Codex profile or Windows ACLs.
 
 Observability E2E remains opt-in via OBSERVABILITY_E2E=true and is excluded from
 ordinary CI. There is no remote deployment, publishing or production secret use.

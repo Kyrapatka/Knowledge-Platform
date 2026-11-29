@@ -158,10 +158,7 @@ export type CombinedView = {
   next_review_at: string | null;
   empty_reason: string;
 };
-export type TrainingPoolPreview = Pick<
-  Presentation,
-  "material_id" | "folder_id" | "question" | "answer"
-> & {
+export type TrainingPoolPreview = Presentation & {
   session_id: string;
 };
 export type Source = {
