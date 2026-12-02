@@ -9,6 +9,7 @@ import (
 	"github.com/Kyrapatka/knowledge-platform/internal/core/training/model"
 	"github.com/Kyrapatka/knowledge-platform/internal/core/training/repository"
 	"github.com/Kyrapatka/knowledge-platform/internal/core/training/service"
+	"github.com/Kyrapatka/knowledge-platform/internal/platform/httpmiddleware"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 )
@@ -81,6 +82,9 @@ func respond(c *gin.Context, status int, value any, err error) {
 		c.JSON(status, value)
 		return
 	}
+	if auth.WriteIdentityError(c, err) {
+		return
+	}
 	switch {
 	case errors.Is(err, service.ErrMockActive):
 		c.JSON(http.StatusConflict, gin.H{"error": "active_mock_interview", "message": err.Error()})
@@ -97,12 +101,7 @@ func respond(c *gin.Context, status int, value any, err error) {
 }
 
 func bind(c *gin.Context, value any) bool {
-	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 1024*1024)
-	if err := c.ShouldBindJSON(value); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid_request"})
-		return false
-	}
-	return true
+	return httpmiddleware.BindJSON(c, value, httpmiddleware.CommandJSONBytes)
 }
 
 func (h *Handler) GetDefaults(c *gin.Context) {

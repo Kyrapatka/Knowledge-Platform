@@ -3,9 +3,13 @@ package interview
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"strings"
 	"time"
 
+	authpg "github.com/Kyrapatka/knowledge-platform/internal/auth/repository/postgres"
+	"github.com/Kyrapatka/knowledge-platform/internal/platform/access"
+	"github.com/Kyrapatka/knowledge-platform/internal/platform/resourceregistry"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -18,9 +22,8 @@ func (s *Store) transact(ctx context.Context, user uuid.UUID, fn func(*gorm.DB) 
 	if user == uuid.Nil {
 		return gorm.ErrRecordNotFound
 	}
-	return s.db.WithContext(ctx).Transaction(func(db *gorm.DB) error {
-		var identity struct{ ID uuid.UUID }
-		if err := db.Table("users").Clauses(clause.Locking{Strength: "UPDATE"}).Where("id=?", user).Take(&identity).Error; err != nil {
+	return resourceregistry.Transact(ctx, s.db, resourceregistry.ImportOnce, func(db *gorm.DB) error {
+		if err := authpg.LockRequestAccount(db, user); err != nil {
 			return err
 		}
 		return fn(db)
@@ -28,14 +31,17 @@ func (s *Store) transact(ctx context.Context, user uuid.UUID, fn func(*gorm.DB) 
 }
 func folderTemplate(db *gorm.DB, user, folder uuid.UUID) (string, error) {
 	var f struct{ TemplateKey string }
-	if err := db.Table("folders").Select("template_key").Where("id=? AND owner_id=? AND deleted_at IS NULL", folder, user).Take(&f).Error; err != nil {
+	query := access.PrivateFolders(db, user).Select("f.template_key").Where("f.id=?", folder)
+	if err := query.Take(&f).Error; err != nil {
 		return "", err
 	}
 	return f.TemplateKey, nil
 }
 func materialValues(db *gorm.DB, user, folder, material uuid.UUID) (map[string]*string, error) {
 	var row struct{ Values []byte }
-	if err := db.Table("materials").Select("values").Where("id=? AND folder_id=? AND deleted_at IS NULL", material, folder).Take(&row).Error; err != nil {
+	folders := access.PrivateFolders(db, user).Where("f.id=?", folder)
+	query := access.PrivateMaterials(db, folders).Select("m.values").Where("m.id=?", material)
+	if err := query.Take(&row).Error; err != nil {
 		return nil, err
 	}
 	var v map[string]*string
@@ -136,23 +142,40 @@ func LoadCatalog(db *gorm.DB, user uuid.UUID) (Catalog, error) {
 func (s *Store) Catalog(ctx context.Context, user uuid.UUID) (Catalog, error) {
 	return LoadCatalog(s.db.WithContext(ctx), user)
 }
-func saveConcept(db *gorm.DB, user uuid.UUID, c Concept, overwrite bool) error {
-	id, err := ensureConcept(db, user, c.Slug, c.Domain, c.Topic)
-	if err != nil {
-		return err
-	}
-	if overwrite {
-		var old struct{ Version int }
-		if err = db.Table("interview_concepts").Where("id=?", id).Take(&old).Error; err != nil {
-			return err
+func saveConcept(db *gorm.DB, user uuid.UUID, c Concept, expectedVersion int) error {
+	var id uuid.UUID
+	if expectedVersion == 0 {
+		id = uuid.New()
+		row := map[string]any{"id": id, "owner_id": user, "slug": c.Slug, "display_name": c.DisplayName, "domain": c.Domain, "topic": c.Topic}
+		result := db.Table("interview_concepts").Clauses(clause.OnConflict{
+			Columns: []clause.Column{{Name: "owner_id"}, {Name: "slug"}}, DoNothing: true,
+		}).Create(row)
+		if result.Error != nil {
+			return result.Error
 		}
-		if c.Version > 0 && c.Version != old.Version {
+		if result.RowsAffected == 0 {
 			return ErrConflict
 		}
-		if err = db.Table("interview_concepts").Where("id=?", id).Updates(map[string]any{"display_name": c.DisplayName, "domain": c.Domain, "topic": c.Topic, "version": old.Version + 1, "updated_at": time.Now().UTC()}).Error; err != nil {
+	} else {
+		var old struct{ ID uuid.UUID }
+		err := db.Table("interview_concepts").Select("id").Where("owner_id=? AND slug=? AND version=?", user, c.Slug, expectedVersion).Take(&old).Error
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return ErrConflict
+		}
+		if err != nil {
 			return err
 		}
-		if err = db.Table("interview_concept_aliases").Where("concept_id=?", id).Delete(&struct{}{}).Error; err != nil {
+		id = old.ID
+		result := db.Table("interview_concepts").Where("id=? AND version=?", id, expectedVersion).Updates(map[string]any{
+			"display_name": c.DisplayName, "domain": c.Domain, "topic": c.Topic, "version": gorm.Expr("version + 1"), "updated_at": time.Now().UTC(),
+		})
+		if result.Error != nil {
+			return result.Error
+		}
+		if result.RowsAffected == 0 {
+			return ErrConflict
+		}
+		if err := db.Table("interview_concept_aliases").Where("concept_id=?", id).Delete(&struct{}{}).Error; err != nil {
 			return err
 		}
 	}
@@ -164,7 +187,7 @@ func saveConcept(db *gorm.DB, user uuid.UUID, c Concept, overwrite bool) error {
 		}
 		seen[key+":"+a.Language] = true
 		row := map[string]any{"id": uuid.New(), "concept_id": id, "alias": a.Alias, "normalized_alias": key, "language": a.Language, "weight": a.Weight, "whole_word": a.WholeWord, "constraints": jsonBytes(a.Constraints)}
-		if err = db.Table("interview_concept_aliases").Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "concept_id"}, {Name: "normalized_alias"}, {Name: "language"}}, DoNothing: true}).Create(row).Error; err != nil {
+		if err := db.Table("interview_concept_aliases").Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "concept_id"}, {Name: "normalized_alias"}, {Name: "language"}}, DoNothing: true}).Create(row).Error; err != nil {
 			return err
 		}
 	}

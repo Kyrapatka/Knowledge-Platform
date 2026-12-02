@@ -119,6 +119,7 @@ type tokenManagerFake struct{}
 func (tokenManagerFake) CreateAccessToken(
 	context.Context,
 	uuid.UUID,
+	uuid.UUID,
 	time.Time,
 ) (token.AccessToken, error) {
 	return token.AccessToken{
@@ -196,7 +197,7 @@ func TestService_Register(t *testing.T) {
 		context.Background(),
 		RegisterInput{
 			Nickname:  "  Nikita  ",
-			Password:  "password123",
+			Password:  "synthetic-registration-phrase",
 			UserAgent: "test-agent",
 			IPAddress: &ip,
 		},
@@ -229,7 +230,7 @@ func TestService_Register(t *testing.T) {
 		)
 	}
 
-	if createdUserParams.PasswordHash != "hashed-password123" {
+	if createdUserParams.PasswordHash != "hashed-synthetic-registration-phrase" {
 		t.Fatalf(
 			"password was not hashed correctly: %q",
 			createdUserParams.PasswordHash,
@@ -274,7 +275,7 @@ func TestService_Register_InvalidNickname(t *testing.T) {
 		context.Background(),
 		RegisterInput{
 			Nickname: "a",
-			Password: "password123",
+			Password: "synthetic-registration-phrase",
 		},
 	)
 
@@ -361,7 +362,7 @@ func TestService_Register_HashPasswordError(t *testing.T) {
 		context.Background(),
 		RegisterInput{
 			Nickname: "nikita",
-			Password: "password123",
+			Password: "synthetic-registration-phrase",
 		},
 	)
 
@@ -397,7 +398,7 @@ func TestService_Register_CreateUserError(t *testing.T) {
 		context.Background(),
 		RegisterInput{
 			Nickname: "nikita",
-			Password: "password123",
+			Password: "synthetic-registration-phrase",
 		},
 	)
 
@@ -446,7 +447,7 @@ func TestService_Register_CreateSessionError(t *testing.T) {
 		context.Background(),
 		RegisterInput{
 			Nickname: "nikita",
-			Password: "password123",
+			Password: "synthetic-registration-phrase",
 		},
 	)
 

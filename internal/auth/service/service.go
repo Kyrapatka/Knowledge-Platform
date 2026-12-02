@@ -11,11 +11,19 @@ import (
 
 type Service struct {
 	analytics.Emitter
-	users      repository.UserRepository
-	sessions   repository.SessionRepository
-	passwords  password.Hasher
-	tokens     token.Manager
-	refreshTTL time.Duration
+	users          repository.UserRepository
+	sessions       repository.SessionRepository
+	passwords      password.Hasher
+	tokens         token.Manager
+	refreshTTL     time.Duration
+	managed        *managedSessions
+	recovery       *passwordRecovery
+	passwordChange repository.PasswordChangeRepository
+	loginAdmission repository.LoginAdmission
+}
+
+func (s *Service) UseLoginAdmission(admission repository.LoginAdmission) {
+	s.loginAdmission = admission
 }
 
 func New(

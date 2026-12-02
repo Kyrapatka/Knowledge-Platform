@@ -112,6 +112,7 @@ type refreshTokenManagerFake struct {
 func (f refreshTokenManagerFake) CreateAccessToken(
 	context.Context,
 	uuid.UUID,
+	uuid.UUID,
 	time.Time,
 ) (token.AccessToken, error) {
 	return token.AccessToken{

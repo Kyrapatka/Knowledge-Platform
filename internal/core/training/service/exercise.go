@@ -57,7 +57,13 @@ func (s *ExerciseService) Exercises(ctx context.Context, user, materialID uuid.U
 		return nil, ErrInvalid
 	}
 	var out []model.FormulaExercise
-	err := s.store.TransactExercises(ctx, user, func(tx repository.ExerciseTx) error {
+	read := s.store.TransactExercises
+	if store, ok := s.store.(interface {
+		ReadExercises(context.Context, uuid.UUID, func(repository.ExerciseTx) error) error
+	}); ok {
+		read = store.ReadExercises
+	}
+	err := read(ctx, user, func(tx repository.ExerciseTx) error {
 		var err error
 		out, err = tx.Exercises(materialID, limit, offset)
 		return err

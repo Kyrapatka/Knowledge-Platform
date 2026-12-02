@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"github.com/Kyrapatka/knowledge-platform/internal/core/training/model"
 	"github.com/Kyrapatka/knowledge-platform/internal/core/training/repository"
+	"github.com/Kyrapatka/knowledge-platform/internal/platform/resourceregistry"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 	"time"
@@ -29,8 +30,8 @@ func (r *ProgressRepository) Create(ctx context.Context, p model.UserMaterialPro
 	}
 	// The current MVP only trains the user's own materials.
 	var count int64
-	if err := r.db.WithContext(ctx).Table("materials m").Joins("JOIN folders f ON f.id = m.folder_id").
-		Where("m.id = ? AND f.owner_id = ? AND m.deleted_at IS NULL AND f.deleted_at IS NULL", p.MaterialID, p.UserID).Count(&count).Error; err != nil {
+	if err := activeTrainingMaterials(r.db.WithContext(ctx).Table("materials m"), p.UserID).
+		Where("m.id = ?", p.MaterialID).Count(&count).Error; err != nil {
 		return err
 	}
 	if count != 1 {
@@ -74,10 +75,16 @@ func (r *ProgressRepository) ListDue(ctx context.Context, userID uuid.UUID, trac
 		return nil, fmt.Errorf("due limit must be between 1 and 1000")
 	}
 	var rows []model.UserMaterialProgress
-	err := r.db.WithContext(ctx).Table(progressTable).
-		Where("user_id = ? AND track = ? AND next_review_at <= ?", userID, track, now).
-		Where("EXISTS (SELECT 1 FROM materials m JOIN folders f ON f.id=m.folder_id WHERE m.id=user_material_progress.material_id AND m.deleted_at IS NULL AND f.deleted_at IS NULL)").
-		Order("next_review_at, material_id, plan_id NULLS FIRST").Limit(limit).Find(&rows).Error
+	db := r.db.WithContext(ctx)
+	query := db.Table(progressTable).Where("user_id = ? AND track = ? AND next_review_at <= ?", userID, track, now)
+	if resourceregistry.Enabled(db) {
+		active := activeTrainingMaterials(db.Table("materials m"), userID).Select("1").
+			Where("m.id=user_material_progress.material_id")
+		query = query.Where("EXISTS (?)", active)
+	} else {
+		query = query.Where("EXISTS (SELECT 1 FROM materials m JOIN folders f ON f.id=m.folder_id WHERE m.id=user_material_progress.material_id AND m.deleted_at IS NULL AND f.deleted_at IS NULL)")
+	}
+	err := query.Order("next_review_at, material_id, plan_id NULLS FIRST").Limit(limit).Find(&rows).Error
 	return rows, translate(err)
 }
 

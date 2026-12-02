@@ -15,7 +15,9 @@ import (
 const (
 	defaultMemory      uint32 = 64 * 1024
 	defaultIterations  uint32 = 3
-	defaultParallelism uint8  = 4
+	defaultParallelism uint8  = 1
+	maxLegacyLanes     uint8  = 4
+	maxEncodedLength          = 256
 	defaultSaltLength         = 16
 	defaultKeyLength   uint32 = 32
 )
@@ -24,6 +26,8 @@ var (
 	ErrInvalidHash          = errors.New("invalid password hash")
 	ErrUnsupportedVersion   = errors.New("unsupported argon2 version")
 	ErrUnsupportedAlgorithm = errors.New("unsupported password algorithm")
+	ErrHashBusy             = errors.New("password verification capacity is busy")
+	argonSlots              = make(chan struct{}, 2)
 )
 
 type Argon2id struct {
@@ -51,14 +55,10 @@ func (a *Argon2id) Hash(password string) (string, error) {
 		return "", fmt.Errorf("generate password salt: %w", err)
 	}
 
-	hash := argon2.IDKey(
-		[]byte(password),
-		salt,
-		a.iterations,
-		a.memory,
-		a.parallelism,
-		a.keyLength,
-	)
+	hash, err := derive(password, salt, parameters{a.memory, a.iterations, a.parallelism}, a.keyLength)
+	if err != nil {
+		return "", err
+	}
 
 	encodedSalt := base64.RawStdEncoding.EncodeToString(salt)
 	encodedHash := base64.RawStdEncoding.EncodeToString(hash)
@@ -85,19 +85,31 @@ func (a *Argon2id) Compare(
 		return false, err
 	}
 
-	actualHash := argon2.IDKey(
-		[]byte(password),
-		salt,
-		params.iterations,
-		params.memory,
-		params.parallelism,
-		uint32(len(expectedHash)),
-	)
+	actualHash, err := derive(password, salt, params, uint32(len(expectedHash)))
+	if err != nil {
+		return false, err
+	}
 
 	return subtle.ConstantTimeCompare(
 		actualHash,
 		expectedHash,
 	) == 1, nil
+}
+
+func (a *Argon2id) NeedsRehash(encodedHash string) bool {
+	params, salt, digest, err := parseEncodedHash(encodedHash)
+	return err == nil && (params != (parameters{a.memory, a.iterations, a.parallelism}) ||
+		uint32(len(salt)) != a.saltLength || uint32(len(digest)) != a.keyLength)
+}
+
+func derive(password string, salt []byte, params parameters, keyLength uint32) ([]byte, error) {
+	select {
+	case argonSlots <- struct{}{}:
+		defer func() { <-argonSlots }()
+	default:
+		return nil, ErrHashBusy
+	}
+	return argon2.IDKey([]byte(password), salt, params.iterations, params.memory, params.parallelism, keyLength), nil
 }
 
 type parameters struct {
@@ -109,9 +121,12 @@ type parameters struct {
 func parseEncodedHash(
 	encodedHash string,
 ) (parameters, []byte, []byte, error) {
+	if len(encodedHash) > maxEncodedLength {
+		return parameters{}, nil, nil, ErrInvalidHash
+	}
 	parts := strings.Split(encodedHash, "$")
 
-	if len(parts) != 6 {
+	if len(parts) != 6 || parts[0] != "" {
 		return parameters{}, nil, nil, ErrInvalidHash
 	}
 
@@ -141,7 +156,7 @@ func parseEncodedHash(
 		)
 	}
 
-	if len(salt) == 0 {
+	if len(salt) < 8 || len(salt) > 32 {
 		return parameters{}, nil, nil, ErrInvalidHash
 	}
 
@@ -153,7 +168,7 @@ func parseEncodedHash(
 		)
 	}
 
-	if len(hash) == 0 {
+	if len(hash) < 16 || len(hash) > 64 {
 		return parameters{}, nil, nil, ErrInvalidHash
 	}
 
@@ -201,7 +216,8 @@ func parseParameters(value string) (parameters, error) {
 		return parameters{}, err
 	}
 
-	if memory == 0 || iterations == 0 || parallelism == 0 {
+	if parallelism == 0 || parallelism > maxLegacyLanes || memory < 8*uint32(parallelism) || memory > defaultMemory ||
+		iterations == 0 || iterations > defaultIterations {
 		return parameters{}, ErrInvalidHash
 	}
 

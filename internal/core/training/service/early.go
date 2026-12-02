@@ -29,7 +29,7 @@ func (s *Service) reviewEarly(ctx context.Context, user uuid.UUID, req CombinedC
 			if receipt.RequestHash != hash {
 				return repository.ErrConflict
 			}
-			return json.Unmarshal(receipt.Response, &out)
+			return readReceipt(tx, receipt.Response, &out)
 		}
 		if !errors.Is(err, repository.ErrNotFound) {
 			return err

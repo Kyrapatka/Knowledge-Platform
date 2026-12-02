@@ -250,16 +250,60 @@ test("mock: independent multi-folder plans, distributions, all depths, replaceme
         page.locator(".fidelity-interview-bank-warning"),
       ).toHaveCount(0);
       const roots = new Set<string>();
+      let limitedBody: string | null = null;
+      await page.route(
+        "**/api/v1/training/sessions/*/actions",
+        async (route) => {
+          if (limitedBody === null) {
+            limitedBody = route.request().postData();
+            await route.fulfill({
+              status: 429,
+              headers: { "Retry-After": "1" },
+              json: { error: "rate_limited" },
+            });
+            return;
+          }
+          const response = await route.fetch();
+          const receipt = await response.json();
+          // A saved answer can still be acknowledged after its next card loses
+          // access. Leave the live session intact to verify the follow-up read.
+          await route.fulfill({
+            response,
+            json: response.ok()
+              ? { ...receipt, session: { ...receipt.session, current: null } }
+              : receipt,
+          });
+        },
+        { times: 2 },
+      );
       for (let i = 0; i < 20; i++) {
-        const response = page.waitForResponse((r) =>
-          r.url().endsWith("/actions"),
+        const response = page.waitForResponse(
+          (r) => r.url().endsWith("/actions") && r.status() !== 429,
         );
+        const freshSession =
+          i === 0
+            ? page.waitForResponse(
+                (r) =>
+                  new URL(r.url()).pathname ===
+                    `/api/v1/training/sessions/${view.session.id}` &&
+                  r.request().method() === "GET" &&
+                  r.ok(),
+              )
+            : null;
         await page
           .getByRole("button", { name: "Next Root", exact: true })
           .click();
         const received = await response;
         expect(received.status()).toBe(200);
+        if (i === 0) {
+          expect(limitedBody).toBeTruthy();
+          expect(received.request().postData()).toBe(limitedBody);
+        }
         view = (await received.json()).session;
+        if (freshSession) {
+          expect(view.current).toBeNull();
+          view = await (await freshSession).json();
+        }
         expect(view.session.status).toBe("active");
         expect(view.graph.state.current_root).toBe(1);
         expect(view.graph.state.answered_questions).toBe(0);

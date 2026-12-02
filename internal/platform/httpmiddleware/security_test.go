@@ -5,7 +5,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Kyrapatka/knowledge-platform/internal/auth"
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 )
 
 func TestAuthLimiterBoundsCleanupAndSharedRoutes(t *testing.T) {
@@ -48,6 +50,71 @@ func TestAuthLimiterBoundsCleanupAndSharedRoutes(t *testing.T) {
 	}
 }
 
+func TestPasskeyRateLimitBindsAccountAndSourceIndependently(t *testing.T) {
+	r := gin.New()
+	if err := r.SetTrustedProxies(nil); err != nil {
+		t.Fatal(err)
+	}
+	r.Use(PasskeyRateLimit(AuthLimits{Login: 2}))
+	for _, route := range []string{"/enrollment/options", "/elevation/options"} {
+		r.POST(route, func(c *gin.Context) { c.Status(204) })
+	}
+	check := func(route, ip string, id uuid.UUID, status int) {
+		t.Helper()
+		req := httptest.NewRequest("POST", route, nil)
+		req.RemoteAddr = ip + ":1234"
+		req = req.WithContext(auth.WithRequestSession(req.Context(), auth.RequestSession{
+			UserID: id, SessionID: uuid.New(), CredentialEpoch: 1,
+		}))
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, req)
+		if w.Code != status || (status == 429 && w.Header().Get("Retry-After") == "") {
+			t.Fatalf("%s returned HTTP %d, expected %d", route, w.Code, status)
+		}
+	}
+	actor := uuid.New()
+	check("/enrollment/options", "192.0.2.1", actor, 204)
+	check("/enrollment/options", "192.0.2.2", actor, 204)
+	check("/enrollment/options", "192.0.2.3", actor, 429)
+	check("/enrollment/options", "192.0.2.1", uuid.New(), 204)
+	check("/enrollment/options", "192.0.2.1", uuid.New(), 429)
+	check("/elevation/options", "192.0.2.1", actor, 204)
+}
+
+func TestPasswordRecoveryAdmissionBoundsProofAndReset(t *testing.T) {
+	r := gin.New()
+	if err := r.SetTrustedProxies(nil); err != nil {
+		t.Fatal(err)
+	}
+	r.Use(AuthRateLimit(AuthLimits{Login: 2, Register: 1}))
+	respond := func(c *gin.Context) { c.Status(204) }
+	r.GET("/api/v1/auth/csrf", respond)
+	r.POST("/api/v1/auth/browser/password-reset", respond)
+	r.POST("/api/v1/auth/browser/login", respond)
+	for _, step := range []struct {
+		method, path, source string
+		want                 int
+	}{
+		{"GET", "/api/v1/auth/csrf?purpose=password_reset", "192.0.2.1:1234", 204},
+		{"GET", "/api/v1/auth/csrf?purpose=password_reset", "192.0.2.1:1234", 204},
+		{"GET", "/api/v1/auth/csrf?purpose=password_reset", "192.0.2.1:1234", 204},
+		{"GET", "/api/v1/auth/csrf?purpose=password_reset", "192.0.2.1:1234", 429},
+		{"POST", "/api/v1/auth/browser/password-reset", "192.0.2.1:1234", 204},
+		{"POST", "/api/v1/auth/browser/password-reset", "192.0.2.1:1234", 204},
+		{"POST", "/api/v1/auth/browser/password-reset", "192.0.2.1:1234", 429},
+		{"POST", "/api/v1/auth/browser/password-reset", "192.0.2.2:1234", 204},
+		{"POST", "/api/v1/auth/browser/login", "192.0.2.1:1234", 204},
+	} {
+		req := httptest.NewRequest(step.method, step.path, nil)
+		req.RemoteAddr = step.source
+		reply := httptest.NewRecorder()
+		r.ServeHTTP(reply, req)
+		if reply.Code != step.want || (step.want == 429 && reply.Header().Get("Retry-After") == "") {
+			t.Fatalf("%s %s returned HTTP %d, expected %d", step.method, step.path, reply.Code, step.want)
+		}
+	}
+}
+
 func TestProxyOriginPolicy(t *testing.T) {
 	for _, tt := range []struct {
 		name, peer   string
@@ -66,7 +133,7 @@ func TestProxyOriginPolicy(t *testing.T) {
 			r := gin.New()
 			r.Use(policy)
 			r.GET("/", func(c *gin.Context) {
-				scheme, host := RequestOrigin(c)
+				scheme, host := ActualOrigin(c)
 				if scheme != tt.scheme || host != tt.host {
 					t.Fatalf("%s://%s", scheme, host)
 				}
@@ -78,7 +145,9 @@ func TestProxyOriginPolicy(t *testing.T) {
 			r.ServeHTTP(httptest.NewRecorder(), request)
 		})
 	}
-	if _, err := ProxyPolicy([]string{"*"}); err == nil {
-		t.Fatal("accepted invalid proxy")
+	for _, invalid := range []string{"*", "0.0.0.0/0", "::/0"} {
+		if _, err := ProxyPolicy([]string{invalid}); err == nil {
+			t.Errorf("accepted invalid proxy %q", invalid)
+		}
 	}
 }

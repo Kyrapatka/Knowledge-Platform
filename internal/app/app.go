@@ -1,10 +1,13 @@
 package app
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
+	"path/filepath"
+	"time"
 
 	"github.com/Kyrapatka/knowledge-platform/internal/core/dashboard"
 	interview "github.com/Kyrapatka/knowledge-platform/internal/core/interview"
@@ -16,6 +19,7 @@ import (
 	"github.com/Kyrapatka/knowledge-platform/config"
 
 	authhandler "github.com/Kyrapatka/knowledge-platform/internal/auth/handler"
+	"github.com/Kyrapatka/knowledge-platform/internal/auth/passkey"
 	"github.com/Kyrapatka/knowledge-platform/internal/auth/password"
 	authpostgres "github.com/Kyrapatka/knowledge-platform/internal/auth/repository/postgres"
 	authservice "github.com/Kyrapatka/knowledge-platform/internal/auth/service"
@@ -36,9 +40,11 @@ import (
 	materialpostgres "github.com/Kyrapatka/knowledge-platform/internal/core/material/repository/postgres"
 	materialservice "github.com/Kyrapatka/knowledge-platform/internal/core/material/service"
 
+	"github.com/Kyrapatka/knowledge-platform/internal/platform/capacity"
 	"github.com/Kyrapatka/knowledge-platform/internal/platform/database"
 	"github.com/Kyrapatka/knowledge-platform/internal/platform/httpmiddleware"
 	"github.com/Kyrapatka/knowledge-platform/internal/platform/metrics"
+	"github.com/Kyrapatka/knowledge-platform/internal/platform/resourceregistry"
 
 	"github.com/gin-gonic/gin"
 )
@@ -48,24 +54,42 @@ type App struct {
 	server    *http.Server
 	readiness Readiness
 
-	closeDatabase  func() error
-	closeAnalytics func() error
+	closeDatabase   func() error
+	closeAnalytics  func() error
+	stopCapacity    func()
+	stopLoginExpiry func()
 }
 
 func New(
 	cfg config.Config,
 	logger *slog.Logger,
 ) (*App, error) {
+	return newWithDatabase(cfg, logger, database.OpenAPIPostgres)
+}
+
+func newWithDatabase(cfg config.Config, logger *slog.Logger, open func(string) (*database.Postgres, error)) (*App, error) {
 	if logger == nil {
 		return nil, errors.New("application logger is required")
+	}
+	if cfg.CapacitySnapshotPath != "" && !filepath.IsAbs(cfg.CapacitySnapshotPath) {
+		return nil, errors.New("ATLAS_CAPACITY_SNAPSHOT_FILE must be an absolute path")
+	}
+	cookieOrigin, err := cfg.CookieOrigin()
+	if err != nil {
+		return nil, err
+	}
+	var verifier *passkey.Verifier
+	if cfg.BrowserAuth.PasskeysEnabled {
+		verifier, err = passkey.NewVerifier(cookieOrigin)
+		if err != nil {
+			return nil, err
+		}
 	}
 	proxyPolicy, err := httpmiddleware.ProxyPolicy(cfg.HTTPTrustedProxies, cfg.HTTPPublicOrigin)
 	if err != nil {
 		return nil, err
 	}
-	postgresDB, err := database.OpenPostgres(
-		cfg.DatabaseURL,
-	)
+	postgresDB, err := open(cfg.DatabaseURL)
 	if err != nil {
 		return nil, fmt.Errorf(
 			"open PostgreSQL: %w",
@@ -73,6 +97,36 @@ func New(
 		)
 	}
 	logger.Info("database connected")
+	schemaCtx, cancelSchema := context.WithTimeout(context.Background(), 5*time.Second)
+	err = resourceregistry.BindSchema(schemaCtx, postgresDB.GORM)
+	if err == nil {
+		err = authpostgres.BindSessionSchema(schemaCtx, postgresDB.GORM)
+	}
+	if err == nil {
+		err = authpostgres.BindRoleSchema(schemaCtx, postgresDB.GORM)
+	}
+	if err == nil {
+		err = authpostgres.BindPasswordInputSchema(schemaCtx, postgresDB.GORM)
+	}
+	var loginAdmission *authpostgres.LoginAdmission
+	if err == nil {
+		loginAdmission, err = authpostgres.OpenLoginAdmission(schemaCtx, postgresDB.GORM, []byte(cfg.JWTSecret))
+	}
+	if err == nil && verifier != nil {
+		err = authpostgres.VerifyPasskeyLifecycleSchema(schemaCtx, postgresDB.GORM)
+	}
+	if err == nil && cfg.BrowserAuth.PasswordChangeEnabled {
+		err = authpostgres.VerifyPasswordChangeSchema(schemaCtx, postgresDB.GORM)
+	} else if err == nil && cfg.BrowserAuth.RecoveryEnabled {
+		err = authpostgres.VerifyPasswordRecoverySchema(schemaCtx, postgresDB.GORM)
+	}
+	cancelSchema()
+	if err != nil {
+		return nil, errors.Join(err, postgresDB.Close())
+	}
+	if cookieOrigin != "" && !authpostgres.ManagedSessionSchemaEnabled(postgresDB.GORM) {
+		return nil, errors.Join(errors.New("cookie authentication requires the expanded session schema"), postgresDB.Close())
+	}
 
 	userRepository := authpostgres.NewUserRepository(
 		postgresDB.GORM,
@@ -112,10 +166,49 @@ func New(
 		cfg.RefreshTokenTTL,
 	)
 	authService.SetPublisher(publisher)
+	if loginAdmission != nil {
+		authService.UseLoginAdmission(loginAdmission)
+	}
+	identity := authservice.NewAccessIdentity(tokenManager, sessionRepository)
 
 	authHandler := authhandler.New(
 		authService,
 	)
+	identify := authhandler.AuthMiddleware(identity)
+	if cookieOrigin != "" {
+		codec, err := token.NewRefreshCodec(cfg.BrowserAuth.RefreshKey)
+		if err == nil {
+			err = authService.ConfigureManagedSessions(codec)
+		}
+		if err != nil {
+			return nil, errors.Join(err, closeAnalytics(), postgresDB.Close())
+		}
+		browser := authhandler.NewBrowserSecurity(cookieOrigin, cfg.BrowserAuth.CSRFKey,
+			authservice.NewManagedAccessIdentity(tokenManager, sessionRepository), authService)
+		authHandler.UseBrowserSecurity(browser)
+		passwordStore := authpostgres.NewPasswordRecoveryRepository(sessionRepository)
+		if cfg.BrowserAuth.PasswordChangeEnabled {
+			if err := authService.ConfigurePasswordChange(passwordStore); err != nil {
+				return nil, errors.Join(err, closeAnalytics(), postgresDB.Close())
+			}
+			authHandler.UsePasswordChange(authService, httpmiddleware.PasskeyRateLimit(cfg.AuthLimits))
+		}
+		if cfg.BrowserAuth.RecoveryEnabled {
+			recoveryCodec, err := token.NewRecoveryCodec(cfg.BrowserAuth.RecoveryKey)
+			if err == nil {
+				err = authService.ConfigurePasswordRecovery(passwordStore, recoveryCodec)
+			}
+			if err != nil {
+				return nil, errors.Join(err, closeAnalytics(), postgresDB.Close())
+			}
+			authHandler.UsePasswordRecovery(authService, httpmiddleware.PasskeyRateLimit(cfg.AuthLimits))
+		}
+		if verifier != nil {
+			authHandler.UsePasskeys(authpostgres.NewPasskeyStore(postgresDB.GORM, verifier, passwordHasher),
+				httpmiddleware.PasskeyRateLimit(cfg.AuthLimits))
+		}
+		identify = browser.Authenticate
+	}
 
 	folderRepository := folderpostgres.NewRepository(
 		postgresDB.GORM,
@@ -162,8 +255,15 @@ func New(
 	)
 
 	router := gin.New()
+	router.RedirectTrailingSlash = false
+	router.RemoteIPHeaders = []string{"X-Forwarded-For"}
 	if err := router.SetTrustedProxies(cfg.HTTPTrustedProxies); err != nil {
 		return nil, errors.Join(err, closeAnalytics(), postgresDB.Close())
+	}
+	var capacityGate *capacity.Gate
+	if cfg.CapacitySnapshotPath != "" {
+		capacityGate = capacity.New(time.Now, logger)
+		postgresDB.BindCapacity(capacityGate)
 	}
 
 	router.Use(
@@ -171,7 +271,11 @@ func New(
 		httpmiddleware.AccessLog(logger, cfg.HTTPSlowRequestThreshold),
 		observability.Middleware(),
 		httpmiddleware.Recovery(),
+		httpmiddleware.RequestDeadlines,
 		proxyPolicy,
+		httpmiddleware.TransportBoundary(),
+		httpmiddleware.Admission(),
+		httpmiddleware.PhysicalCapacity(capacityGate),
 		httpmiddleware.AuthRateLimit(cfg.AuthLimits),
 		httpmiddleware.OrdinaryBodyLimit(),
 	)
@@ -191,10 +295,10 @@ func New(
 		folderImportHandler,
 		workshopHandler,
 		materialHandler,
-		tokenManager,
+		identify,
 	)
 	trainingAPI := router.Group("/api/v1")
-	trainingAPI.Use(authhandler.AuthMiddleware(tokenManager))
+	trainingAPI.Use(identify)
 	trainingService := trainingservice.NewService(trainingpostgres.NewRuntimeStore(postgresDB.GORM))
 	trainingService.SetPublisher(publisher)
 	traininghandler.NewHandler(trainingService).RegisterRoutes(trainingAPI)
@@ -209,6 +313,12 @@ func New(
 	materialImportService.SetPublisher(publisher)
 	materialimport.NewHandler(materialImportService).RegisterRoutes(trainingAPI)
 	webui.Register(router, "web/dist")
+	if capacityGate != nil {
+		application.stopCapacity = capacityGate.WatchFile(cfg.CapacitySnapshotPath)
+	}
+	if loginAdmission != nil {
+		application.stopLoginExpiry = watchLoginExpiry(logger, loginAdmission.SweepExpired)
+	}
 
 	// Publish readiness only after DB validation and all route/dependency wiring.
 	// New has not exposed the App yet; no shutdown can race this sole enable point.
@@ -223,7 +333,7 @@ func (a *App) registerRoutes(
 	folderImportHandler *folderimporter.Handler,
 	workshopHandler *workshophandler.Handler,
 	materialHandler *materialhandler.Handler,
-	tokenManager *token.JWTManager,
+	identify gin.HandlerFunc,
 ) {
 	a.registerProbes(router)
 
@@ -243,11 +353,7 @@ func (a *App) registerRoutes(
 		"/auth",
 	)
 
-	protectedAuthGroup.Use(
-		authhandler.AuthMiddleware(
-			tokenManager,
-		),
-	)
+	protectedAuthGroup.Use(identify)
 
 	authHandler.RegisterProtectedRoutes(
 		protectedAuthGroup,
@@ -257,11 +363,7 @@ func (a *App) registerRoutes(
 		"/folders",
 	)
 
-	foldersGroup.Use(
-		authhandler.AuthMiddleware(
-			tokenManager,
-		),
-	)
+	foldersGroup.Use(identify)
 
 	foldersGroup.POST(
 		"",

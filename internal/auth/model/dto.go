@@ -8,12 +8,12 @@ import (
 
 type RegisterRequest struct {
 	Nickname string `json:"nickname" binding:"required,min=3,max=16"`
-	Password string `json:"password" binding:"required,min=8,max=128"`
+	Password string `json:"password" binding:"required"`
 }
 
 type LoginRequest struct {
 	Nickname string `json:"nickname" binding:"required,min=3,max=16"`
-	Password string `json:"password" binding:"required,min=8,max=128"`
+	Password string `json:"password" binding:"required"`
 }
 
 type UserResponse struct {

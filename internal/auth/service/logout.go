@@ -7,6 +7,7 @@ import (
 	"time"
 
 	autherrors "github.com/Kyrapatka/knowledge-platform/internal/auth"
+	"github.com/Kyrapatka/knowledge-platform/internal/platform/database"
 	"github.com/google/uuid"
 )
 
@@ -16,6 +17,9 @@ func (s *Service) Logout(
 ) error {
 	if input.RefreshToken == "" {
 		return ErrInvalidRefreshToken
+	}
+	if s.managed != nil {
+		return s.logoutManaged(ctx, input.RefreshToken)
 	}
 
 	tokenHash := s.tokens.HashRefreshToken(
@@ -40,9 +44,12 @@ func (s *Service) Logout(
 	if session.IsRevoked() {
 		return nil
 	}
+	if err := autherrors.CheckActorAdmission(ctx, session.UserID); err != nil {
+		return err
+	}
 
 	err = s.sessions.Revoke(
-		ctx,
+		database.CriticalContext(ctx),
 		session.ID,
 		time.Now().UTC(),
 	)

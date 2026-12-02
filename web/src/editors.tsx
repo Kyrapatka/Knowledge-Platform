@@ -574,9 +574,21 @@ export function MaterialEditor({
           {
             method: "PUT",
             body: {
-              ...profile,
-              topic: metadata.topic || "",
               expected_version: profile.profile_version || 0,
+              domain: profile.domain,
+              frequency: profile.frequency,
+              frequency_confidence: profile.frequency_confidence,
+              interview_difficulty: profile.interview_difficulty,
+              specificity: profile.specificity,
+              root_weight: profile.root_weight,
+              followup_weight: profile.followup_weight,
+              level_min: profile.level_min,
+              level_max: profile.level_max,
+              topic: metadata.topic || "",
+              subtopic: profile.subtopic,
+              interview_profiles: profile.interview_profiles,
+              status: profile.status,
+              concepts: profile.concepts,
             },
           },
         );

@@ -37,23 +37,26 @@ func (r *fakeMaterialRepository) Create(
 	return nil
 }
 
-func (r *fakeMaterialRepository) GetByID(
+func (r *fakeMaterialRepository) GetByIDInFolder(
 	ctx context.Context,
 	id uuid.UUID,
+	folderID uuid.UUID,
+	_ uuid.UUID,
 ) (materialmodel.Material, error) {
 	if r.getByIDFunc != nil {
-		return r.getByIDFunc(
-			ctx,
-			id,
-		)
+		value, err := r.getByIDFunc(ctx, id)
+		if err != nil || value.FolderID == folderID {
+			return value, err
+		}
 	}
 
-	return materialmodel.Material{}, nil
+	return materialmodel.Material{}, material.ErrNotFound
 }
 
-func (r *fakeMaterialRepository) ListByFolder(
+func (r *fakeMaterialRepository) ListByFolderForOwner(
 	ctx context.Context,
 	folderID uuid.UUID,
+	_ uuid.UUID,
 ) ([]materialmodel.Material, error) {
 	if r.listByFolderFunc != nil {
 		return r.listByFolderFunc(
@@ -104,18 +107,18 @@ func (r *fakeFolderRepository) Create(
 	return nil
 }
 
-func (r *fakeFolderRepository) GetByID(
+func (r *fakeFolderRepository) GetByIDForOwner(
 	ctx context.Context,
 	id uuid.UUID,
+	owner uuid.UUID,
 ) (foldermodel.Folder, error) {
 	if r.getByIDFunc != nil {
-		return r.getByIDFunc(
-			ctx,
-			id,
-		)
+		value, err := r.getByIDFunc(ctx, id)
+		if err != nil || value.OwnerID == owner {
+			return value, err
+		}
 	}
-
-	return foldermodel.Folder{}, nil
+	return foldermodel.Folder{}, folder.ErrNotFound
 }
 
 func (r *fakeFolderRepository) ListByOwner(
@@ -297,8 +300,8 @@ func TestService_Create(t *testing.T) {
 		)
 	}
 
-	if result.ID == uuid.Nil {
-		t.Fatal("expected material ID")
+	if result.ID.Version() != 7 {
+		t.Fatalf("expected UUIDv7 for new material, got %s", result.ID)
 	}
 
 	if result.FolderID != folderID {

@@ -2,18 +2,20 @@ package app
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
 	"time"
+
+	"github.com/Kyrapatka/knowledge-platform/internal/platform/httpmiddleware"
 )
 
 func newHTTPServer(address string, handler http.Handler) *http.Server {
 	return &http.Server{Addr: address, Handler: handler,
-		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 60 * time.Second,
-		// Imports may perform many transactional writes after reading the request.
-		WriteTimeout: 5 * time.Minute, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 1 << 20}
+		ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 60 * time.Second,
+		MaxHeaderBytes: httpmiddleware.MaxRequestHeaderBytes, TLSConfig: &tls.Config{MinVersion: tls.VersionTLS12}}
 }
 func (a *App) Run() error {
 	// ListenAndServe has not confirmed a bind yet; do not claim it has started.
@@ -46,6 +48,12 @@ func (a *App) ForceClose() error {
 func (a *App) Close() error {
 	// Even cleanup without a preceding Run/Shutdown must not leave readiness on.
 	a.readiness.SetReady(false)
+	if a.stopLoginExpiry != nil {
+		a.stopLoginExpiry()
+	}
+	if a.stopCapacity != nil {
+		a.stopCapacity()
+	}
 	// HTTP has drained (or was force-closed) before this cleanup boundary.
 	// Analytics is best-effort and must not prevent PostgreSQL cleanup.
 	if a.closeAnalytics != nil {
@@ -60,4 +68,34 @@ func (a *App) Close() error {
 		a.logger.Info("database closed")
 	}
 	return nil
+}
+
+func watchLoginExpiry(logger *slog.Logger, sweep func(context.Context) (int64, error)) func() {
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		tick := time.NewTicker(time.Minute)
+		defer tick.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-tick.C:
+				for range 8 {
+					removed, err := sweep(ctx)
+					if err != nil && ctx.Err() == nil {
+						logger.Warn("login admission expiry sweep unavailable")
+					}
+					if err != nil || removed == 0 {
+						break
+					}
+				}
+			}
+		}
+	}()
+	return func() {
+		cancel()
+		<-done
+	}
 }

@@ -11,6 +11,8 @@ type UserModel struct {
 	Nickname           string    `gorm:"type:varchar(16);not null"`
 	NicknameNormalized string    `gorm:"type:varchar(16);not null;uniqueIndex:ux_users_nickname_normalized"`
 	PasswordHash       string    `gorm:"type:text;not null"`
+	PasswordNFC        bool      `gorm:"<-:create;-:migration"`
+	CredentialEpoch    int64     `gorm:"->;-:migration"`
 	Status             string    `gorm:"type:varchar(16);not null;default:active"`
 	CreatedAt          time.Time `gorm:"type:timestamptz;not null;default:now()"`
 }

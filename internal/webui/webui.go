@@ -11,6 +11,11 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+const contentSecurityPolicy = "default-src 'self'; " +
+	"script-src 'self'; style-src 'self'; img-src 'self' blob:; media-src 'self' blob:; " +
+	"font-src 'self'; connect-src 'self'; frame-src 'none'; object-src 'none'; " +
+	"base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+
 // Register installs a SPA fallback after the application's API routes. Assets
 // are read at request time, so an initially missing build can be added without
 // restarting the API. distDirectory is typically "web/dist" from the repo root.
@@ -24,8 +29,8 @@ func Register(router *gin.Engine, distDirectory string) {
 			return
 		}
 		c.Header("X-Content-Type-Options", "nosniff")
-		c.Header("Referrer-Policy", "same-origin")
-		c.Header("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'")
+		c.Header("Referrer-Policy", "no-referrer")
+		c.Header("Content-Security-Policy", contentSecurityPolicy)
 
 		name := strings.TrimPrefix(requestPath, "/")
 		if name == "swagger" {
@@ -70,8 +75,10 @@ func Register(router *gin.Engine, distDirectory string) {
 			c.Status(http.StatusNotFound)
 			return
 		}
-		if name == "index.html" {
-			c.Header("Cache-Control", "no-cache")
+		if name == "index.html" || name == "swagger/index.html" {
+			c.Header("Cache-Control", "no-store")
+			c.Request.Header.Del("If-Modified-Since")
+			c.Request.Header.Del("If-None-Match")
 		} else if strings.HasPrefix(name, "assets/") {
 			c.Header("Cache-Control", "public, max-age=31536000, immutable")
 		} else {

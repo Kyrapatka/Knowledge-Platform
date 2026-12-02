@@ -1,28 +1,26 @@
 package app
 
 import (
+	"bytes"
 	"os"
 	"regexp"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/Kyrapatka/knowledge-platform/config"
 	"github.com/gin-gonic/gin"
 	"github.com/goccy/go-yaml"
 )
 
-// Compare the registered routes, not a second handwritten endpoint inventory.
+// The contract covers the routes registered across supported configurations.
 func TestOpenAPICoversRegisteredRoutes(t *testing.T) {
-	dsn := os.Getenv("TRAINING_TEST_DATABASE_URL")
-	if dsn == "" {
-		t.Skip("set TRAINING_TEST_DATABASE_URL")
-	}
-	a, err := New(config.Config{DatabaseURL: dsn, HTTPAddress: "127.0.0.1:0", JWTSecret: "test-secret-with-at-least-32-characters", JWTIssuer: "test", AccessTokenTTL: time.Minute, RefreshTokenTTL: time.Hour}, testLogger())
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer a.Close()
+	_, _, defaults, _ := identityFixture(t)
+	_, _, withHTTPSAuth, _ := identityFixtureWithConfig(t, func(cfg *config.Config) {
+		cfg.HTTPPublicOrigin = "https://knowledge.test"
+		cfg.BrowserAuth = config.BrowserAuth{Mode: "cookie", PasskeysEnabled: true, RecoveryEnabled: true,
+			RefreshKey: bytes.Repeat([]byte{1}, 32), CSRFKey: bytes.Repeat([]byte{2}, 32), RecoveryKey: bytes.Repeat([]byte{3}, 32),
+			PasswordChangeEnabled: true}
+	})
 	raw, err := os.ReadFile("../../docs/openapi.yaml")
 	if err != nil {
 		t.Fatal(err)
@@ -35,12 +33,23 @@ func TestOpenAPICoversRegisteredRoutes(t *testing.T) {
 	}
 	actual := map[string]bool{}
 	param := regexp.MustCompile(`/:([A-Za-z][A-Za-z0-9_]*)`)
-	for _, route := range a.server.Handler.(*gin.Engine).Routes() {
-		path := param.ReplaceAllString(route.Path, `/{${1}}`)
-		method := strings.ToLower(route.Method)
-		actual[method+" "+path] = true
-		if _, ok := spec.Paths[path][method]; !ok {
-			t.Errorf("undocumented route: %s %s", method, path)
+	for _, app := range []*App{defaults, withHTTPSAuth} {
+		for _, route := range app.server.Handler.(*gin.Engine).Routes() {
+			path := param.ReplaceAllString(route.Path, `/{${1}}`)
+			method := strings.ToLower(route.Method)
+			actual[method+" "+path] = true
+			if _, ok := spec.Paths[path][method]; !ok {
+				t.Errorf("undocumented route: %s %s", method, path)
+			}
+			if app == defaults && (path == "/api/v1/auth/passkeys" || strings.HasPrefix(path, "/api/v1/auth/passkeys/")) {
+				t.Errorf("passkey route active by default: %s %s", method, path)
+			}
+			if app == defaults && (path == "/api/v1/auth/browser/recovery-codes" || path == "/api/v1/auth/browser/password-reset") {
+				t.Errorf("password recovery route active by default: %s %s", method, path)
+			}
+			if app == defaults && path == "/api/v1/auth/browser/password-change" {
+				t.Errorf("password change route active by default: %s %s", method, path)
+			}
 		}
 	}
 	for path, item := range spec.Paths {

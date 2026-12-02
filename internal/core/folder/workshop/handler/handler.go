@@ -10,6 +10,7 @@ import (
 	folderconfig "github.com/Kyrapatka/knowledge-platform/internal/core/folder/config"
 	foldermodel "github.com/Kyrapatka/knowledge-platform/internal/core/folder/model"
 	workshop "github.com/Kyrapatka/knowledge-platform/internal/core/folder/workshop"
+	"github.com/Kyrapatka/knowledge-platform/internal/platform/httpmiddleware"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -66,15 +67,7 @@ func (h *Handler) UpdateConfig(
 
 	var request UpdateConfigRequest
 
-	if err := c.ShouldBindJSON(
-		&request,
-	); err != nil {
-		c.JSON(
-			http.StatusBadRequest,
-			gin.H{
-				"error": "invalid_request",
-			},
-		)
+	if !httpmiddleware.BindJSON(c, &request, httpmiddleware.CommandJSONBytes) {
 		return
 	}
 
@@ -86,6 +79,9 @@ func (h *Handler) UpdateConfig(
 		request.Config,
 	)
 	if err != nil {
+		if authhandler.WriteIdentityError(c, err) {
+			return
+		}
 		switch {
 		case errors.Is(
 			err,

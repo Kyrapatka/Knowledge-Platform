@@ -33,6 +33,9 @@ func userID(c *gin.Context) (uuid.UUID, bool) {
 }
 
 func respond(c *gin.Context, result any, err error) {
+	if auth.WriteIdentityError(c, err) {
+		return
+	}
 	switch {
 	case err == nil:
 		c.JSON(http.StatusOK, result)

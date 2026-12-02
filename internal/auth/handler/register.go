@@ -16,14 +16,7 @@ type registerRequest struct {
 func (h *Handler) Register(c *gin.Context) {
 	var request registerRequest
 
-	if err := c.ShouldBindJSON(&request); err != nil {
-		c.JSON(
-			http.StatusBadRequest,
-			errorResponse{
-				Error: "invalid_request",
-			},
-		)
-
+	if !bindCredentials(c, &request) {
 		return
 	}
 
@@ -37,6 +30,9 @@ func (h *Handler) Register(c *gin.Context) {
 		},
 	)
 	if err != nil {
+		if WriteIdentityError(c, err) {
+			return
+		}
 		switch {
 		case errors.Is(err, service.ErrInvalidNickname):
 			c.JSON(
@@ -53,6 +49,9 @@ func (h *Handler) Register(c *gin.Context) {
 					Error: "invalid_password",
 				},
 			)
+
+		case errors.Is(err, service.ErrPasswordBlocklisted):
+			c.JSON(http.StatusBadRequest, errorResponse{Error: "password_blocklisted"})
 
 		case errors.Is(err, service.ErrNicknameTaken):
 			c.JSON(

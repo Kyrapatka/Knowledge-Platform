@@ -1,18 +1,17 @@
 package importer
 
 import (
-	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"io"
 	"regexp"
 	"strings"
 	"unicode/utf8"
 
 	"github.com/Kyrapatka/knowledge-platform/internal/core/interview"
 	materialmodel "github.com/Kyrapatka/knowledge-platform/internal/core/material/model"
+	"github.com/Kyrapatka/knowledge-platform/internal/platform/strictjson"
 )
 
 const (
@@ -21,6 +20,7 @@ const (
 	MaxItems             = 5000
 	MaxFolderNameLength  = 200
 	MaxDescriptionLength = 2000
+	maxImportJSONDepth   = 32
 	maxQuestionLength    = 20000
 	maxAnswerLength      = 100000
 	maxWordLength        = 500
@@ -117,8 +117,8 @@ func Parse(data []byte) (Plan, Preview) {
 	}
 
 	var raw envelope
-	if err := decodeStrict(data, &raw); err != nil {
-		return Plan{}, invalid(preview, "$", "The file is not valid JSON: "+jsonErrorMessage(err))
+	if !strictjson.DecodeObject(data, &raw, maxImportJSONDepth) {
+		return Plan{}, invalid(preview, "$", "Use one valid JSON object with the supported import fields.")
 	}
 	preview.FormatVersion = raw.FormatVersion
 	preview.Template = raw.Folder.Template
@@ -183,34 +183,10 @@ func invalid(preview Preview, field, message string) Preview {
 	return preview
 }
 
-func decodeStrict(data []byte, target any) error {
-	decoder := json.NewDecoder(bytes.NewReader(data))
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(target); err != nil {
-		return err
-	}
-	var extra any
-	if err := decoder.Decode(&extra); err != io.EOF {
-		if err == nil {
-			return fmt.Errorf("multiple JSON values are not allowed")
-		}
-		return err
-	}
-	return nil
-}
-
-func jsonErrorMessage(err error) string {
-	message := err.Error()
-	if strings.HasPrefix(message, "json: unknown field ") {
-		return "unknown field " + strings.TrimPrefix(message, "json: unknown field ")
-	}
-	return message
-}
-
 func parseInterviewItem(data []byte, number int) (plannedItem, string, []FieldError) {
 	var source interviewItem
-	if err := decodeStrict(data, &source); err != nil {
-		return plannedItem{}, "", []FieldError{{Item: number, Field: "$", Message: "Question item is invalid: " + jsonErrorMessage(err)}}
+	if !strictjson.DecodeObject(data, &source, maxImportJSONDepth) {
+		return plannedItem{}, "", []FieldError{{Item: number, Field: "$", Message: "Use a JSON object with the supported question fields and value types."}}
 	}
 	errors := []FieldError{}
 	question := strings.TrimSpace(source.Question)
@@ -270,8 +246,8 @@ func parseInterviewItem(data []byte, number int) (plannedItem, string, []FieldEr
 
 func parseEnglishItem(data []byte, number int) (plannedItem, string, []FieldError) {
 	var source englishItem
-	if err := decodeStrict(data, &source); err != nil {
-		return plannedItem{}, "", []FieldError{{Item: number, Field: "$", Message: "English word item is invalid: " + jsonErrorMessage(err)}}
+	if !strictjson.DecodeObject(data, &source, maxImportJSONDepth) {
+		return plannedItem{}, "", []FieldError{{Item: number, Field: "$", Message: "Use a JSON object with the supported English word fields and value types."}}
 	}
 	errors := []FieldError{}
 	word := strings.TrimSpace(source.Word)

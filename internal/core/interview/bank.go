@@ -1,6 +1,7 @@
 package interview
 
 import (
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -65,8 +66,11 @@ func bankFromSeed(source seed.Bank) SeedBank {
 
 func syncBankConcepts(db *gorm.DB, user uuid.UUID, b seed.Bank) error {
 	rows := make([]map[string]any, 0, len(b.Concepts))
+	newIDs := make(map[uuid.UUID]struct{}, len(b.Concepts))
 	for _, c := range b.Concepts {
-		rows = append(rows, map[string]any{"id": uuid.New(), "owner_id": user, "slug": c.Slug, "display_name": c.Label, "domain": "", "topic": ""})
+		id := uuid.New()
+		newIDs[id] = struct{}{}
+		rows = append(rows, map[string]any{"id": id, "owner_id": user, "slug": c.Slug, "display_name": c.Label, "domain": "", "topic": ""})
 	}
 	if err := db.Table("interview_concepts").Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "owner_id"}, {Name: "slug"}}, DoNothing: true}).CreateInBatches(rows, 200).Error; err != nil {
 		return err
@@ -86,6 +90,10 @@ func syncBankConcepts(db *gorm.DB, user uuid.UUID, b seed.Bank) error {
 	for _, c := range b.Concepts {
 		canonicalIDs = append(canonicalIDs, ids[c.Slug])
 	}
+	before, err := bankAliasRows(db, user)
+	if err != nil {
+		return err
+	}
 	if err := db.Table("interview_concept_aliases").Where("concept_id IN ? AND seed_managed=TRUE", canonicalIDs).Delete(&struct{}{}).Error; err != nil {
 		return err
 	}
@@ -94,15 +102,8 @@ func syncBankConcepts(db *gorm.DB, user uuid.UUID, b seed.Bank) error {
 	for _, a := range b.AmbiguousAliases {
 		blocked[a.NormalizedAlias] = true
 	}
-	var old []struct {
-		ID                    uuid.UUID
-		NormalizedAlias, Slug string
-	}
-	if err := db.Table("interview_concept_aliases a").Select("a.id,a.normalized_alias,c.slug").Joins("JOIN interview_concepts c ON c.id=a.concept_id").Where("c.owner_id=?", user).Find(&old).Error; err != nil {
-		return err
-	}
 	remove := []uuid.UUID{}
-	for _, a := range old {
+	for _, a := range before {
 		global, exists := b.AliasMap[a.NormalizedAlias]
 		if blocked[a.NormalizedAlias] || (exists && global != a.Slug) {
 			remove = append(remove, a.ID)
@@ -122,5 +123,49 @@ func syncBankConcepts(db *gorm.DB, user uuid.UUID, b seed.Bank) error {
 			return err
 		}
 	}
+	after, err := bankAliasRows(db, user)
+	if err != nil {
+		return err
+	}
+	oldByID, newByID := bankAliasesByConcept(before), bankAliasesByConcept(after)
+	var revised []uuid.UUID
+	for _, concept := range stored {
+		if _, created := newIDs[concept.ID]; !created && !slices.Equal(oldByID[concept.ID], newByID[concept.ID]) {
+			revised = append(revised, concept.ID)
+		}
+	}
+	if len(revised) > 0 {
+		if err := db.Table("interview_concepts").Where("owner_id=? AND id IN ?", user, revised).Updates(map[string]any{
+			"version": gorm.Expr("version + 1"), "updated_at": time.Now().UTC(),
+		}).Error; err != nil {
+			return err
+		}
+	}
 	return db.Table("interview_bank_alias_policies").Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "owner_id"}}, DoUpdates: clause.AssignmentColumns([]string{"seed_revision", "scoped_aliases", "ambiguous_aliases", "updated_at"})}).Create(map[string]any{"owner_id": user, "seed_revision": b.Revision, "scoped_aliases": jsonBytes(b.ScopedAliases), "ambiguous_aliases": jsonBytes(b.AmbiguousAliases), "updated_at": time.Now().UTC()}).Error
+}
+
+type bankAliasRow struct {
+	ID, ConceptID                                       uuid.UUID
+	Slug, NormalizedAlias, Alias, Language, Constraints string
+	Weight                                              float64
+	WholeWord                                           bool
+}
+
+func bankAliasRows(db *gorm.DB, owner uuid.UUID) ([]bankAliasRow, error) {
+	var rows []bankAliasRow
+	err := db.Table("interview_concept_aliases a").
+		Select("a.id,a.concept_id,c.slug,a.normalized_alias,a.alias,a.language,a.weight,a.whole_word,a.constraints::text AS constraints").
+		Joins("JOIN interview_concepts c ON c.id=a.concept_id").Where("c.owner_id=?", owner).
+		Order("a.concept_id,a.normalized_alias,a.language").Find(&rows).Error
+	return rows, err
+}
+
+func bankAliasesByConcept(rows []bankAliasRow) map[uuid.UUID][]bankAliasRow {
+	byConcept := make(map[uuid.UUID][]bankAliasRow)
+	for _, row := range rows {
+		// Seed sync can replace an internal row while leaving the visible alias intact.
+		row.ID = uuid.Nil
+		byConcept[row.ConceptID] = append(byConcept[row.ConceptID], row)
+	}
+	return byConcept
 }

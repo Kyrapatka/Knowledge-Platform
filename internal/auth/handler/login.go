@@ -16,14 +16,7 @@ type loginRequest struct {
 func (h *Handler) Login(c *gin.Context) {
 	var request loginRequest
 
-	if err := c.ShouldBindJSON(&request); err != nil {
-		c.JSON(
-			http.StatusBadRequest,
-			errorResponse{
-				Error: "invalid_request",
-			},
-		)
-
+	if !bindCredentials(c, &request) {
 		return
 	}
 
@@ -37,6 +30,9 @@ func (h *Handler) Login(c *gin.Context) {
 		},
 	)
 	if err != nil {
+		if WriteIdentityError(c, err) {
+			return
+		}
 		switch {
 		case errors.Is(err, service.ErrInvalidCredentials):
 			c.JSON(

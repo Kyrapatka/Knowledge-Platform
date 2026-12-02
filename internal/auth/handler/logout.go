@@ -15,14 +15,7 @@ type logoutRequest struct {
 func (h *Handler) Logout(c *gin.Context) {
 	var request logoutRequest
 
-	if err := c.ShouldBindJSON(&request); err != nil {
-		c.JSON(
-			http.StatusBadRequest,
-			errorResponse{
-				Error: "invalid_request",
-			},
-		)
-
+	if !bindCredentials(c, &request) {
 		return
 	}
 
@@ -33,6 +26,9 @@ func (h *Handler) Logout(c *gin.Context) {
 		},
 	)
 
+	if WriteIdentityError(c, err) {
+		return
+	}
 	if err != nil {
 		switch {
 		case errors.Is(err, service.ErrInvalidRefreshToken):

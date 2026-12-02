@@ -91,7 +91,7 @@ func (s *Service) PreviewMock(ctx context.Context, user uuid.UUID, req StartGrap
 	if req.Config != nil {
 		config = *req.Config
 	}
-	err := s.transact(ctx, user, func(tx repository.Tx) error {
+	err := s.read(ctx, user, func(tx repository.Tx) error {
 		var err error
 		req, err = resolveMockRequest(tx, req)
 		if err != nil {

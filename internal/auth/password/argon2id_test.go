@@ -23,6 +23,9 @@ func TestArgon2id_HashAndCompare(t *testing.T) {
 	if strings.Contains(encodedHash, password) {
 		t.Fatal("encoded hash must not contain the original password")
 	}
+	if !strings.Contains(encodedHash, "$m=65536,t=3,p=1$") {
+		t.Fatal("new password hash has the wrong Argon2id cost")
+	}
 
 	match, err := hasher.Compare(password, encodedHash)
 	if err != nil {
@@ -31,6 +34,45 @@ func TestArgon2id_HashAndCompare(t *testing.T) {
 
 	if !match {
 		t.Fatal("correct password must match")
+	}
+}
+
+func TestArgon2id_VerifiesPreviouslyIssuedFourLaneHashes(t *testing.T) {
+	legacy := NewArgon2id()
+	legacy.parallelism = 4
+	const secret = "legacy-fixture-passphrase"
+	hash, err := legacy.Hash(secret)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if valid, err := NewArgon2id().Compare(secret, hash); err != nil || !valid {
+		t.Fatalf("legacy hash verification failed: %v", err)
+	}
+}
+
+func TestArgon2id_RejectsUnboundedWorkBeforeSharedAdmission(t *testing.T) {
+	const parts = "$cGFzc3dvcmQtZHVtbXktMQ$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+	const normal = "$argon2id$v=19$m=65536,t=3,p=1" + parts
+	first, second := NewArgon2id(), NewArgon2id()
+	argonSlots <- struct{}{}
+	argonSlots <- struct{}{}
+	defer func() {
+		<-argonSlots
+		<-argonSlots
+	}()
+	if _, err := first.Hash("fixture"); !errors.Is(err, ErrHashBusy) {
+		t.Fatalf("hash admission with two occupied slots returned %v", err)
+	}
+	if _, err := second.Compare("fixture", normal); !errors.Is(err, ErrHashBusy) {
+		t.Fatalf("comparison bypassed process-wide admission: %v", err)
+	}
+	for _, params := range []string{"m=4294967295,t=3,p=1", "m=65536,t=4,p=1", "m=65536,t=3,p=255", "m=7,t=3,p=1"} {
+		if _, err := first.Compare("fixture", "$argon2id$v=19$"+params+parts); !errors.Is(err, ErrInvalidHash) {
+			t.Fatalf("PHC bounds were checked after admission for %q: %v", params, err)
+		}
+	}
+	if _, err := second.Compare("fixture", normal+strings.Repeat("A", 300)); !errors.Is(err, ErrInvalidHash) {
+		t.Fatalf("oversized record accepted: %v", err)
 	}
 }
 

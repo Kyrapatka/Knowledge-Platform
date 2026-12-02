@@ -13,8 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-go@v6
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
         with:
           go-version-file: go.mod
           cache: true
@@ -27,8 +27,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
           cache: npm
@@ -42,7 +42,7 @@ jobs:
     timeout-minutes: 25
     services:
       postgres:
-        image: postgres:16-alpine
+        image: postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
         env:
           POSTGRES_DB: knowledge_test
           POSTGRES_USER: knowledge
@@ -55,8 +55,8 @@ jobs:
       TEST_DATABASE_URL: postgres://knowledge:ci-test-only@localhost:5432/knowledge_test?sslmode=disable
       TRAINING_TEST_DATABASE_URL: postgres://knowledge:ci-test-only@localhost:5432/knowledge_test?sslmode=disable
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-go@v6
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
         with:
           go-version-file: go.mod
           cache: true
@@ -69,7 +69,7 @@ jobs:
     timeout-minutes: 25
     services:
       postgres:
-        image: postgres:16-alpine
+        image: postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
         env:
           POSTGRES_DB: knowledge_e2e
           POSTGRES_USER: knowledge
@@ -90,12 +90,12 @@ jobs:
       AUTH_LOGIN_LIMIT: '1000'
       AUTH_REFRESH_LIMIT: '1000'
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-go@v6
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
         with:
           go-version-file: go.mod
           cache: true
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
           cache: npm
@@ -122,7 +122,7 @@ jobs:
       - run: make test-e2e
       - name: Failure artifacts (test credentials only)
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: e2e-failure
           path: |
@@ -133,3 +133,37 @@ jobs:
       - name: Stop API
         if: always()
         run: if [ -f .cache/api.pid ]; then kill "$(cat .cache/api.pid)" || true; fi
+  candidate:
+    name: immutable build candidate
+    if: github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    needs: [e2e]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Export OCI candidate and digests
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          output="$RUNNER_TEMP/atlas-candidate"
+          mkdir -p "$output"
+          docker buildx create --name atlas-candidate --driver docker-container
+          trap 'docker buildx rm atlas-candidate' EXIT
+          docker buildx build --builder atlas-candidate --platform linux/amd64 \
+            --build-arg "APP_VERSION=$GITHUB_SHA" \
+            --provenance=mode=min --sbom=true \
+            --output "type=oci,dest=$output/knowledge-platform.oci.tar" \
+            --metadata-file "$output/build.json" .
+          jq -er '.["containerimage.digest"] | strings | select(test("^sha256:[0-9a-f]{64}$"))' \
+            "$output/build.json" > "$output/image-digest.txt"
+          git rev-parse HEAD > "$output/git-revision.txt"
+          sha256sum migrations/*.sql migrations/maintenance/*.sql > "$output/migration-sha256.txt"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: knowledge-platform-candidate-${{ github.sha }}
+          path: ${{ runner.temp }}/atlas-candidate/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14

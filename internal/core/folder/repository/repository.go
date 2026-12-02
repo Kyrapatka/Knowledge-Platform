@@ -16,9 +16,10 @@ type Repository interface {
 		folder foldermodel.Folder,
 	) error
 
-	GetByID(
+	GetByIDForOwner(
 		ctx context.Context,
 		id uuid.UUID,
+		owner uuid.UUID,
 	) (foldermodel.Folder, error)
 
 	ListByOwner(
@@ -39,9 +40,10 @@ type Repository interface {
 
 // ConfigRepository owns versioned workshop updates.
 type ConfigRepository interface {
-	GetByID(
+	GetByIDForOwner(
 		ctx context.Context,
 		id uuid.UUID,
+		owner uuid.UUID,
 	) (foldermodel.Folder, error)
 
 	UpdateConfig(

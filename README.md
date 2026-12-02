@@ -29,7 +29,7 @@ The [local deployment guide](docs/local-deployment.md) explains image versions, 
 
 ## Run locally (without Docker)
 
-Requirements: Go 1.25+, Node.js 22.12+ (the project was checked with 22.16), and a running PostgreSQL database.
+Requirements: Go 1.26.11+, Node.js 22.12+ (the project was checked with 22.16), and a running PostgreSQL database.
 
 1. Copy `.env.example` to `.env` if you do not already have one. Set `DATABASE_URL` and a private, random `JWT_SECRET`. Never commit `.env`.
 2. From the repository root, install and build the frontend:
@@ -50,7 +50,7 @@ Requirements: Go 1.25+, Node.js 22.12+ (the project was checked with 22.16), and
 
 On macOS/Linux, use `npm` instead of `npm.cmd`. Run the server from the repository root so it can find `.env` and `web/dist`. The Go server serves both the frontend and API; no second server is needed for manual testing.
 
-The default migration command applies upward migrations and does not reset your data. `make migrate-down` explicitly attempts one rollback; consult [rollback classifications](docs/migrations.md) first. Each migration and its version record are committed together. It also understands the existing `schema_migrations` table used by golang-migrate. Do not run different migration tools concurrently. If a database was previously marked dirty, investigate it before continuing.
+The default migration command applies upward migrations and records their checksums. For an existing database without a checksum ledger, follow the [one-time baseline procedure](docs/migrations.md#checksum-baseline-for-existing-databases). `make migrate-down` explicitly attempts one rollback. Consult the [rollback classifications](docs/migrations.md) first. Investigate a dirty database before continuing.
 
 ## Development
 
@@ -140,8 +140,8 @@ Ordinary `go test ./...` may skip PostgreSQL tests without their environment. Fo
 
 Frontend formatting: `npm --prefix web run format`; checks: `typecheck`, `format:check`, `build`. There is no separate frontend unit framework or ESLint installation. Playwright is intentionally outside the fast check. Observability E2E cases additionally need the stack described in [observability.md](docs/observability.md).
 
-For a TLS tunnel that rewrites Host, set `HTTP_PUBLIC_ORIGIN=https://your-public-host` and restart the API. This explicitly allows that browser origin while preserving direct local development. Do not use a wildcard origin. HTTPS browser responses use Secure, HttpOnly, SameSite refresh cookies.
+Set `HTTP_PUBLIC_ORIGIN=https://your-public-host` for an HTTPS deployment. Configure the immediate TLS proxy to preserve Host or supply the canonical host in `X-Forwarded-Host`. Set `X-Forwarded-Proto=https` when the backend connection uses HTTP. Point the browser at the configured public origin. For direct local development, use a separate loopback instance with no public origin or set the exact loopback origin for `cookie-local`.
 
-`HTTP_TRUSTED_PROXIES` is a comma-separated list of the actual immediate proxy IPs/CIDRs; empty means no trusted proxies. Configure it only for your deployment. Forwarded origin and client-IP headers from arbitrary clients are ignored. Without trusted proxy configuration, rate limits apply to the socket peer (tunnel clients may share one limit). `AUTH_LOGIN_LIMIT`, `AUTH_REGISTER_LIMIT`, `AUTH_REFRESH_LIMIT`, `AUTH_RATE_WINDOW`, and `AUTH_RATE_MAX_KEYS` configure bounded process-local limits; they are not shared between replicas.
+`HTTP_TRUSTED_PROXIES` lists the immediate proxy IPs or CIDRs. Configure that proxy to replace incoming forwarded headers and send a single value for each supported `X-Forwarded-*` field, including one client IP in `X-Forwarded-For`. An empty list means the API uses the socket peer and TLS state. `AUTH_LOGIN_LIMIT`, `AUTH_REGISTER_LIMIT`, `AUTH_REFRESH_LIMIT`, `AUTH_RATE_WINDOW` and `AUTH_RATE_MAX_KEYS` configure limits for each process.
 
 See [diagnostic logging](docs/logging.md) for `HTTP_SLOW_REQUEST_THRESHOLD` and log priorities.

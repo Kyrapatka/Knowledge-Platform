@@ -8,6 +8,7 @@ import (
 	material "github.com/Kyrapatka/knowledge-platform/internal/core/material"
 	materialmodel "github.com/Kyrapatka/knowledge-platform/internal/core/material/model"
 	materialservice "github.com/Kyrapatka/knowledge-platform/internal/core/material/service"
+	"github.com/Kyrapatka/knowledge-platform/internal/platform/httpmiddleware"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -45,13 +46,7 @@ func (h *Handler) Create(
 
 	var request CreateMaterialRequest
 
-	if err := c.ShouldBindJSON(&request); err != nil {
-		c.JSON(
-			http.StatusBadRequest,
-			gin.H{
-				"error": "invalid_request",
-			},
-		)
+	if !httpmiddleware.BindJSON(c, &request, httpmiddleware.CommandJSONBytes) {
 		return
 	}
 
@@ -207,13 +202,7 @@ func (h *Handler) Update(
 
 	var request UpdateMaterialRequest
 
-	if err := c.ShouldBindJSON(&request); err != nil {
-		c.JSON(
-			http.StatusBadRequest,
-			gin.H{
-				"error": "invalid_request",
-			},
-		)
+	if !httpmiddleware.BindJSON(c, &request, httpmiddleware.CommandJSONBytes) {
 		return
 	}
 
@@ -322,6 +311,9 @@ func writeServiceError(
 	c *gin.Context,
 	err error,
 ) {
+	if authhandler.WriteIdentityError(c, err) {
+		return
+	}
 	switch {
 	case errors.Is(err, material.ErrInvalidDifficulty):
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid_difficulty"})

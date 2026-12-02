@@ -10,9 +10,6 @@ import (
 const (
 	MinNicknameLength = 3
 	MaxNicknameLength = 16
-
-	MinPasswordLength = 8
-	MaxPasswordLength = 128
 )
 
 type UserStatus string
@@ -27,6 +24,8 @@ type User struct {
 	Nickname           string
 	NicknameNormalized string
 	PasswordHash       string
+	PasswordNFC        bool
+	CredentialEpoch    int64
 	Status             UserStatus
 	CreatedAt          time.Time
 }

@@ -5,8 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"github.com/Kyrapatka/knowledge-platform/internal/platform/analytics"
+	"github.com/Kyrapatka/knowledge-platform/internal/platform/resourceregistry"
 	"strings"
 
+	authpg "github.com/Kyrapatka/knowledge-platform/internal/auth/repository/postgres"
 	foldermodel "github.com/Kyrapatka/knowledge-platform/internal/core/folder/model"
 	folderpostgres "github.com/Kyrapatka/knowledge-platform/internal/core/folder/repository/postgres"
 	folderservice "github.com/Kyrapatka/knowledge-platform/internal/core/folder/service"
@@ -16,7 +18,6 @@ import (
 	materialservice "github.com/Kyrapatka/knowledge-platform/internal/core/material/service"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
 )
 
 type InvalidImportError struct {
@@ -53,11 +54,12 @@ func (s *Service) Import(ctx context.Context, ownerID uuid.UUID, data []byte) (R
 	if !preview.Valid {
 		return Result{}, &InvalidImportError{Preview: preview}
 	}
-	result := Result{Template: plan.Template, Warnings: preview.Warnings}
+	var result Result
 	var events []analytics.Event
-	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		var user struct{ ID uuid.UUID }
-		if err := tx.Table("users").Clauses(clause.Locking{Strength: "UPDATE"}).Where("id=?", ownerID).Take(&user).Error; err != nil {
+	err := resourceregistry.Transact(ctx, s.db, resourceregistry.ImportRetry, func(tx *gorm.DB) error {
+		result = Result{Template: plan.Template, Warnings: preview.Warnings}
+		events = events[:0]
+		if err := authpg.LockRequestAccount(tx, ownerID); err != nil {
 			return err
 		}
 

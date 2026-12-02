@@ -1,5 +1,23 @@
 components:
+  parameters:
+    PasskeyCSRF:
+      in: header
+      name: X-CSRF-Token
+      required: true
+      schema: {type: string}
+      description: Session-bound write proof from GET /api/v1/auth/csrf?purpose=write.
   responses:
+    AuthenticationTemporarilyUnavailable:
+      description: Password verification capacity or the current identity service is temporarily unavailable.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      headers:
+        Retry-After:
+          description: Minimum delay in seconds when the server supplies a retry time.
+          schema:
+            type: integer
     BadRequest:
       content:
         application/json:
@@ -12,12 +30,24 @@ components:
           schema:
             $ref: "#/components/schemas/Error"
       description: Nickname exists, optimistic version changed, incompatible session state or an active mock interview already exists.
+    DatabaseBusy:
+      description: A database lock wait expired or a transaction could not proceed within its concurrency retry budget. The command did not commit.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      headers:
+        Retry-After:
+          description: Minimum delay in seconds before another attempt
+          schema:
+            type: integer
+          example: 1
     Forbidden:
       content:
         application/json:
           schema:
             $ref: "#/components/schemas/Error"
-      description: Blocked account or invalid browser Origin.
+      description: Blocked account, invalid browser origin, or missing or invalid CSRF proof.
     InternalError:
       content:
         application/json:
@@ -47,6 +77,12 @@ components:
           schema:
             $ref: "#/components/schemas/Error"
       description: Request or import file exceeds its size limit.
+    UnsupportedMediaType:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      description: This command requires application/json in UTF-8 without Content-Encoding.
     Unauthorized:
       content:
         application/json:
@@ -54,6 +90,24 @@ components:
             $ref: "#/components/schemas/Error"
       description: Missing/expired bearer or refresh credential. Ownership is checked server-side.
   schemas:
+    AuthPasskeyOptions:
+      type: object
+      required: [publicKey]
+      properties:
+        publicKey:
+          type: object
+          description: PublicKeyCredential creation or request options in WebAuthn JSON form.
+    AuthPasskeyResponse:
+      type: object
+      additionalProperties: false
+      required: [id, rawId, type, response]
+      properties:
+        id: {type: string}
+        rawId: {type: string}
+        type: {type: string, enum: [public-key]}
+        response: {type: object}
+        clientExtensionResults: {type: object}
+        authenticatorAttachment: {type: string, nullable: true}
     AuthAuthResponse:
       properties:
         access_token:
@@ -73,7 +127,11 @@ components:
       type: object
     AuthBrowserAuthResponse:
       properties:
+        password_update_recommended:
+          type: boolean
+          description: Present after a successful login with a legacy credential that fails the current password policy, when password change is enabled.
         access_token:
+          description: Present only in the legacy bearer transport.
           type: string
         expires_at:
           format: date-time
@@ -82,7 +140,6 @@ components:
           $ref: "#/components/schemas/AuthUserResponse"
       required:
       - user
-      - access_token
       - expires_at
       type: object
     AuthLoginRequest:
@@ -92,9 +149,10 @@ components:
           minLength: 3.0
           type: string
         password:
+          description: UTF-8 password up to 1024 bytes. Verification uses the convention recorded for the existing account.
           format: password
-          maxLength: 128.0
-          minLength: 8.0
+          maxLength: 1024
+          minLength: 1
           type: string
       required:
       - nickname
@@ -115,15 +173,17 @@ components:
       - refresh_token
       type: object
     AuthRegisterRequest:
+      additionalProperties: false
       properties:
         nickname:
           maxLength: 16.0
           minLength: 3.0
           type: string
         password:
+          description: UTF-8 input up to 1024 bytes. The normalized value must have 15 to 128 Unicode code points and pass the local password blocklist.
           format: password
-          maxLength: 128.0
-          minLength: 8.0
+          maxLength: 1024
+          minLength: 1
           type: string
       required:
       - nickname
@@ -154,6 +214,11 @@ components:
       - questions
       type: object
     ConceptRequest:
+      additionalProperties: false
+      description: Version 0 creates a concept. Updating an existing concept requires its current version. If both revision fields are present, they must agree. Legacy body IDs and slugs carry no authority.
+      anyOf:
+      - required: [version]
+      - required: [expected_version]
       properties:
         aliases:
           items:
@@ -164,15 +229,29 @@ components:
           type: string
         domain:
           type: string
+        expected_version:
+          type: integer
+          format: int32
+          minimum: 0
+        id:
+          deprecated: true
+          type: string
+          format: uuid
+          nullable: true
+        slug:
+          deprecated: true
+          type: string
+          nullable: true
         topic:
           type: string
         version:
           type: integer
+          format: int32
+          minimum: 0
       required:
       - display_name
       - domain
       - topic
-      - version
       type: object
     DashboardActivity:
       properties:
@@ -1530,7 +1609,8 @@ components:
       - values
       type: object
     ProfileRequest:
-      description: Optimistic version check. Ready profiles require frequency 1–10, interview_difficulty and specificity 1–5, frequency_confidence 0–1, root_weight 0–10, exactly one primary concept and at least one tested concept. Draft/ungraded cards allow incomplete grading.
+      additionalProperties: false
+      description: Version 0 creates a profile. Updating an existing profile requires its current version. The server preserves identity and seed provenance. Deprecated fields support older readers that send back the full profile. Ready profiles require frequency 1–10, interview_difficulty and specificity 1–5, frequency_confidence 0–1, root_weight 0–10, exactly one primary concept and at least one tested concept.
       properties:
         concepts:
           items:
@@ -1541,6 +1621,28 @@ components:
           type: string
         expected_version:
           type: integer
+          format: int32
+          minimum: 0
+        created_at:
+          deprecated: true
+          type: string
+          format: date-time
+          nullable: true
+        folder_id:
+          deprecated: true
+          type: string
+          format: uuid
+          nullable: true
+        material_id:
+          deprecated: true
+          type: string
+          format: uuid
+          nullable: true
+        profile_version:
+          deprecated: true
+          type: integer
+          format: int32
+          nullable: true
         followup_weight:
           type: integer
         frequency:
@@ -1561,10 +1663,13 @@ components:
         root_weight:
           type: integer
         seed_key:
+          deprecated: true
           nullable: true
           type: string
         seed_revision:
+          deprecated: true
           type: string
+          nullable: true
         specificity:
           type: integer
         status:
@@ -1574,7 +1679,13 @@ components:
         topic:
           type: string
         ungraded:
+          deprecated: true
           type: boolean
+        updated_at:
+          deprecated: true
+          type: string
+          format: date-time
+          nullable: true
       required:
       - expected_version
       - domain
@@ -2817,8 +2928,14 @@ components:
               duplicate_of: {type: string}
               duplicate_kind: {type: string, enum: [batch, existing]}
   securitySchemes:
+    browserAccessCookie:
+      description: Cookie transport only. Unsafe methods also require the session-bound X-CSRF-Token header.
+      in: cookie
+      name: __Host-kp_access
+      type: apiKey
     bearerAuth:
       bearerFormat: JWT
+      description: Access JWT for a current PostgreSQL account and session. Invalid or stale credentials return 401. If session authority is unavailable, protected requests return 503.
       scheme: bearer
       type: http
     refreshCookie:
@@ -2827,7 +2944,7 @@ components:
       name: kp_refresh
       type: apiKey
 info:
-  description: HTTP contract for the current application. All application routes are under /api/v1. Use token login and Authorize with the returned access_token for Swagger requests; browser authentication additionally uses exact Origin checks and HttpOnly refresh cookies. Owned resources are never selected by an owner ID supplied by the client. Ordinary JSON is capped at 1 MiB, authentication at 64 KiB, training at 1 MiB and interview JSON at 2 MiB; folder imports have a separate 10 MiB file limit and existing-folder material imports allow 10 MiB JSON. Handler-bound oversized bodies may return 400, while declared ordinary oversized requests return 413. Examples are illustrative; IDs and versions must come from real responses.
+  description: Application routes are under /api/v1. The configured browser transport is reported by GET /api/v1/auth/csrf. Cookie transport requires same-origin requests, HttpOnly cookies and X-CSRF-Token for actions. Token login and Swagger Bearer authorization are available in the legacy migration transport. The server verifies ownership. Ordinary JSON is capped at 512 KiB, folder metadata at 64 KiB and credential JSON at 8 KiB. Existing-folder Quick Import accepts JSON up to 10 MiB. Folder file imports allow a 10 MiB multipart file. IDs and versions in requests must come from real responses.
   title: Knowledge Platform API
   version: 1.0.0
 openapi: 3.0.3
@@ -2866,6 +2983,8 @@ paths:
           $ref: '#/components/responses/Conflict'
         "413":
           description: Request exceeds 10 MiB
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
         "422":
           description: Invalid submitted batch; entire transaction rolled back
           content:
@@ -2883,7 +3002,7 @@ paths:
     post:
       operationId: commitMaterialImport
       summary: Commit existing-folder material import
-      description: Atomically import into an existing folder. Locks owner and folder, revalidates schema and duplicates, creates profiles and durable receipt in one transaction. Identical command replay returns the original result without new events; changed payload conflicts. No folder is created. Ready interview profiles require usable answers; unanswered questions are explicitly reported as drafts. Strict JSON UTF-8, no duplicate or unknown keys; body maximum 10 MiB.
+      description: Atomically import into an existing folder. Locks owner and folder, revalidates schema and duplicates, creates profiles and durable receipt in one transaction. Identical command replay preserves the outcome without new events and includes only currently accessible card references. A changed payload conflicts. No folder is created. Ready interview profiles require usable answers; unanswered questions are explicitly reported as drafts. Strict JSON UTF-8, no duplicate or unknown keys; body maximum 10 MiB.
       tags: [Materials]
       parameters:
       - name: folderID
@@ -2913,6 +3032,8 @@ paths:
           $ref: '#/components/responses/Conflict'
         "413":
           description: Request exceeds 10 MiB
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
         "422":
           description: Invalid submitted batch; entire transaction rolled back
           content:
@@ -2926,6 +3047,8 @@ paths:
                     $ref: '#/components/schemas/MaterialImportResult'
         "500":
           $ref: '#/components/responses/InternalError'
+        "503":
+          $ref: "#/components/responses/DatabaseBusy"
   /api/v1/training/mock-presets:
     get:
       operationId: listMockPresets
@@ -2973,6 +3096,10 @@ paths:
           description: Owned preset or folder not found
         '409':
           description: Preset changed; reload before saving
+        "413":
+          $ref: "#/components/responses/TooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
   /api/v1/training/mock-presets/{presetID}:
     parameters:
     - in: path
@@ -3025,6 +3152,10 @@ paths:
           description: Owned preset or folder not found
         '409':
           description: Preset changed; reload before saving
+        "413":
+          $ref: "#/components/responses/TooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
     delete:
       operationId: deleteMockPreset
       summary: deleteMockPreset
@@ -3074,9 +3205,363 @@ paths:
           description: Owned preset or folder not found
         '409':
           description: Preset changed; reload before saving
+  /api/v1/auth/capabilities:
+    get:
+      operationId: currentCapabilities
+      summary: Read role eligibility for the current account and session
+      description: Resource access, feature gates and any required step-up are checked at the operation.
+      responses:
+        "200":
+          description: Current authorization revision and capability eligibility
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [authz_revision, eligible]
+                properties:
+                  authz_revision: {type: integer, format: int64, minimum: 0}
+                  eligible:
+                    type: array
+                    items:
+                      type: object
+                      required: [code, step_up_required]
+                      properties:
+                        code: {type: string}
+                        step_up_required: {type: boolean}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "503": {description: Role or session authority unavailable}
+      tags: [Authentication]
+  /api/v1/auth/passkeys:
+    get:
+      operationId: currentPasskeys
+      summary: List the current account's passkeys
+      description: Available when explicitly enabled in HTTPS cookie mode. Session IDs identify the current session for first-factor review and are never credentials.
+      security: [{browserAccessCookie: []}]
+      responses:
+        "200":
+          description: Own passkey metadata and current requirements
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [session_id, required_keys, credentials]
+                properties:
+                  session_id: {type: string, format: uuid}
+                  required_keys: {type: integer, minimum: 0, maximum: 2}
+                  credentials:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, created_at, requires_review]
+                      properties:
+                        id: {type: string, description: Base64url identifier without padding}
+                        created_at: {type: string, format: date-time}
+                        last_asserted_at: {type: string, format: date-time}
+                        requires_review: {type: boolean}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "404": {description: WebAuthn is disabled}
+        "429": {$ref: "#/components/responses/RateLimited"}
+        "503": {$ref: "#/components/responses/AuthenticationTemporarilyUnavailable"}
+      tags: [Authentication]
+  /api/v1/auth/passkeys/enrollment/options:
+    post:
+      operationId: beginPasskeyEnrollment
+      summary: Verify the current password and request passkey creation options
+      description: HTTPS same-origin cookie request. An existing factor requires fresh proof. Initial God enrollment requires operator approval for this exact session.
+      security: [{browserAccessCookie: []}]
+      parameters: [{$ref: "#/components/parameters/PasskeyCSRF"}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [password]
+              properties:
+                password: {type: string, format: password, minLength: 1, maxLength: 1024}
+      responses:
+        "200":
+          description: Passkey creation options with a one-use challenge
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/AuthPasskeyOptions"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {description: "Password, current factor, session approval or origin check failed"}
+        "413":
+          $ref: "#/components/responses/TooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "429": {$ref: "#/components/responses/RateLimited"}
+        "503": {$ref: "#/components/responses/AuthenticationTemporarilyUnavailable"}
+      tags: [Authentication]
+  /api/v1/auth/passkeys/enrollment/verify:
+    post:
+      operationId: completePasskeyEnrollment
+      summary: Complete passkey enrollment in the initiating session
+      description: HTTPS same-origin cookie request. Validates the current prerequisites and revokes previous elevations when the key is saved.
+      security: [{browserAccessCookie: []}]
+      parameters: [{$ref: "#/components/parameters/PasskeyCSRF"}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/AuthPasskeyResponse"}
+      responses:
+        "201":
+          description: Registered credential
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [credential_id]
+                properties:
+                  credential_id: {type: string}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {description: Invalid proof or enrollment authority}
+        "409": {description: Credential or key material already registered}
+        "413": {$ref: "#/components/responses/TooLarge"}
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "429": {$ref: "#/components/responses/RateLimited"}
+        "503": {$ref: "#/components/responses/AuthenticationTemporarilyUnavailable"}
+      tags: [Authentication]
+  /api/v1/auth/passkeys/elevation/options:
+    post:
+      operationId: beginPasskeyElevation
+      summary: Request a challenge for an existing passkey
+      description: HTTPS same-origin cookie request with an empty body.
+      security: [{browserAccessCookie: []}]
+      parameters: [{$ref: "#/components/parameters/PasskeyCSRF"}]
+      responses:
+        "200":
+          description: Assertion options with a one-use challenge
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/AuthPasskeyOptions"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {description: Passkey operation unavailable for the current account}
+        "429": {$ref: "#/components/responses/RateLimited"}
+        "503": {$ref: "#/components/responses/AuthenticationTemporarilyUnavailable"}
+      tags: [Authentication]
+  /api/v1/auth/passkeys/elevation/verify:
+    post:
+      operationId: completePasskeyElevation
+      summary: Confirm possession of a current passkey
+      description: HTTPS same-origin cookie request. Each protected operation still checks the current role, factor count and scope.
+      security: [{browserAccessCookie: []}]
+      parameters: [{$ref: "#/components/parameters/PasskeyCSRF"}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/AuthPasskeyResponse"}
+      responses:
+        "200":
+          description: Expiry of the proof in this session
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [expires_at]
+                properties:
+                  expires_at: {type: string, format: date-time}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {description: Proof rejected or authenticator counter requires review}
+        "413": {$ref: "#/components/responses/TooLarge"}
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "429": {$ref: "#/components/responses/RateLimited"}
+        "503": {$ref: "#/components/responses/AuthenticationTemporarilyUnavailable"}
+      tags: [Authentication]
+  /api/v1/auth/passkeys/credentials/{credential}:
+    delete:
+      operationId: revokePasskeyCredential
+      summary: Revoke a passkey of the current account
+      description: HTTPS same-origin cookie request with an empty body and fresh elevation. Revocation retains the minimum number of usable factors and invalidates prior elevations.
+      security: [{browserAccessCookie: []}]
+      parameters:
+      - {$ref: "#/components/parameters/PasskeyCSRF"}
+      - in: path
+        name: credential
+        required: true
+        schema: {type: string, description: Base64url identifier without padding}
+      responses:
+        "204": {description: Credential revoked}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {description: Fresh authorized passkey proof required}
+        "404": {description: Credential unavailable to the current account}
+        "409": {description: Too few usable credentials would remain}
+        "429": {$ref: "#/components/responses/RateLimited"}
+        "503": {$ref: "#/components/responses/AuthenticationTemporarilyUnavailable"}
+      tags: [Authentication]
+  /api/v1/auth/csrf:
+    get:
+      operationId: browserCSRF
+      summary: Discover the configured browser transport or obtain CSRF proof
+      security: []
+      parameters:
+      - in: query
+        name: purpose
+        schema:
+          type: string
+          enum: [login, register, write, refresh, logout, password_reset]
+      responses:
+        "200":
+          description: Configured transport and, for a cookie request with a purpose, CSRF proof. Login, register and password_reset prepare a one-use preauth cookie. Refresh and logout look up current refresh state without extending the session. A transport query without a purpose advertises password_recovery when enabled.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [transport]
+                properties:
+                  transport: {type: string, enum: [bearer, cookie]}
+                  csrf_token: {type: string}
+                  user_id: {type: string, format: uuid}
+                  password_recovery: {type: boolean}
+                  password_change: {type: boolean}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+        "503": {description: Session authority or preauth capacity unavailable}
+      tags: [Authentication]
+  /api/v1/auth/browser/session:
+    get:
+      operationId: browserCurrentSession
+      summary: Read the current signed-in user without rotating refresh
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [user]
+                properties:
+                  user: {$ref: "#/components/schemas/AuthUserResponse"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "503": {description: Session authority unavailable}
+      tags: [Authentication]
+  /api/v1/auth/browser/recovery-codes:
+    post:
+      operationId: replacePasswordRecoveryCodes
+      summary: Issue eight single-use recovery codes and invalidate the previous set
+      description: Requires enabled password recovery, a current same-origin HTTPS cookie session and the current password for an ordinary account. Codes are returned only in this response.
+      security: [{browserAccessCookie: []}]
+      parameters: [{$ref: "#/components/parameters/PasskeyCSRF"}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [password]
+              properties:
+                password: {type: string, format: password, minLength: 1, maxLength: 1024}
+      responses:
+        "201":
+          description: Recovery codes. Private and never cached.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [codes]
+                properties:
+                  codes:
+                    type: array
+                    minItems: 8
+                    maxItems: 8
+                    uniqueItems: true
+                    items: {type: string, format: password}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "413":
+          $ref: "#/components/responses/TooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "429": {$ref: "#/components/responses/RateLimited"}
+        "503": {$ref: "#/components/responses/AuthenticationTemporarilyUnavailable"}
+      tags: [Authentication]
+  /api/v1/auth/browser/password-reset:
+    post:
+      operationId: resetPasswordWithRecoveryCode
+      summary: Reset an ordinary account password using one recovery code
+      description: Requires enabled same-origin HTTPS recovery and one-use CSRF proof issued for password_reset. Revokes all previous sessions and leaves sign-in as a separate action.
+      security: []
+      parameters:
+        - in: header
+          name: X-CSRF-Token
+          required: true
+          schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [code, new_password]
+              properties:
+                code: {type: string, format: password}
+                new_password: {type: string, format: password, minLength: 1, maxLength: 1024}
+      responses:
+        "204": {description: Password changed and prior sessions revoked}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {description: "Invalid, consumed, replaced or unavailable recovery code"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "413":
+          $ref: "#/components/responses/TooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "429": {$ref: "#/components/responses/RateLimited"}
+        "503": {$ref: "#/components/responses/AuthenticationTemporarilyUnavailable"}
+      tags: [Authentication]
+  /api/v1/auth/browser/password-change:
+    post:
+      operationId: changeCurrentAccountPassword
+      summary: Change the password of the current account
+      description: Requires enabled same-origin cookie authentication and session-bound CSRF. Privileged accounts also require current WebAuthn proof. All earlier sessions end on success.
+      security: [{browserAccessCookie: []}]
+      parameters: [{$ref: "#/components/parameters/PasskeyCSRF"}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [current_password, new_password]
+              properties:
+                current_password: {type: string, format: password, minLength: 1, maxLength: 1024}
+                new_password: {type: string, format: password, minLength: 1, maxLength: 1024}
+      responses:
+        "204": {description: Password changed and prior sessions revoked}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {description: Origin or CSRF check failed or a current privileged passkey proof is required}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {description: Credential state changed during password verification}
+        "413":
+          $ref: "#/components/responses/TooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "429": {$ref: "#/components/responses/RateLimited"}
+        "503": {$ref: "#/components/responses/AuthenticationTemporarilyUnavailable"}
+      tags: [Authentication]
   /api/v1/auth/browser/login:
     post:
-      description: Browser requests require an exact matching Origin (scheme + host). Refresh credentials are stored in the HttpOnly SameSite kp_refresh cookie scoped to /api/v1/auth/browser; Secure on HTTPS. Access tokens are returned in JSON. Swagger sends same-origin requests; JavaScript cannot manually set HttpOnly cookies.
+      description: Cookie transport requires same-origin requests and an X-CSRF-Token for this purpose. Access and refresh credentials are carried in HttpOnly cookies. The legacy migration transport instead uses kp_refresh and returns access tokens in JSON.
       operationId: browserLogin
       parameters:
       - description: Must match the request origin or configured public origin. Set automatically by the browser on same-origin POST.
@@ -3100,7 +3585,7 @@ paths:
           description: Success
           headers:
             Set-Cookie:
-              description: Sets/rotates or expires kp_refresh. Managed by the browser.
+              description: Sets, rotates or expires browser authentication cookies.
               schema:
                 type: string
         "400":
@@ -3113,17 +3598,21 @@ paths:
           $ref: "#/components/responses/Conflict"
         "413":
           $ref: "#/components/responses/TooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
         "429":
           $ref: "#/components/responses/RateLimited"
         "500":
           $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/AuthenticationTemporarilyUnavailable"
       security: []
       summary: Browser login
       tags:
       - Authentication
   /api/v1/auth/browser/logout:
     post:
-      description: Browser requests require an exact matching Origin (scheme + host). Refresh credentials are stored in the HttpOnly SameSite kp_refresh cookie scoped to /api/v1/auth/browser; Secure on HTTPS. Access tokens are returned in JSON. Swagger sends same-origin requests; JavaScript cannot manually set HttpOnly cookies.
+      description: Cookie transport requires same-origin requests and an X-CSRF-Token for this purpose. Access and refresh credentials are carried in HttpOnly cookies. The legacy migration transport instead uses kp_refresh and returns access tokens in JSON.
       operationId: browserLogout
       parameters:
       - description: Must match the request origin or configured public origin. Set automatically by the browser on same-origin POST.
@@ -3137,7 +3626,7 @@ paths:
           description: No content
           headers:
             Set-Cookie:
-              description: Sets/rotates or expires kp_refresh. Managed by the browser.
+              description: Sets, rotates or expires browser authentication cookies.
               schema:
                 type: string
         "400":
@@ -3161,7 +3650,7 @@ paths:
       - Authentication
   /api/v1/auth/browser/refresh:
     post:
-      description: Browser requests require an exact matching Origin (scheme + host). Refresh credentials are stored in the HttpOnly SameSite kp_refresh cookie scoped to /api/v1/auth/browser; Secure on HTTPS. Access tokens are returned in JSON. Swagger sends same-origin requests; JavaScript cannot manually set HttpOnly cookies.
+      description: Cookie transport requires same-origin requests and an X-CSRF-Token for this purpose. Access and refresh credentials are carried in HttpOnly cookies. The legacy migration transport instead uses kp_refresh and returns access tokens in JSON.
       operationId: browserRefresh
       parameters:
       - description: Must match the request origin or configured public origin. Set automatically by the browser on same-origin POST.
@@ -3179,7 +3668,7 @@ paths:
           description: Success
           headers:
             Set-Cookie:
-              description: Sets/rotates or expires kp_refresh. Managed by the browser.
+              description: Sets, rotates or expires browser authentication cookies.
               schema:
                 type: string
         "400":
@@ -3203,7 +3692,7 @@ paths:
       - Authentication
   /api/v1/auth/browser/register:
     post:
-      description: Browser requests require an exact matching Origin (scheme + host). Refresh credentials are stored in the HttpOnly SameSite kp_refresh cookie scoped to /api/v1/auth/browser; Secure on HTTPS. Access tokens are returned in JSON. Swagger sends same-origin requests; JavaScript cannot manually set HttpOnly cookies.
+      description: Cookie transport requires same-origin requests and an X-CSRF-Token for this purpose. Access and refresh credentials are carried in HttpOnly cookies. The legacy migration transport instead uses kp_refresh and returns access tokens in JSON.
       operationId: browserRegister
       parameters:
       - description: Must match the request origin or configured public origin. Set automatically by the browser on same-origin POST.
@@ -3227,11 +3716,15 @@ paths:
           description: Created
           headers:
             Set-Cookie:
-              description: Sets/rotates or expires kp_refresh. Managed by the browser.
+              description: Sets, rotates or expires browser authentication cookies.
               schema:
                 type: string
         "400":
-          $ref: "#/components/responses/BadRequest"
+          description: Invalid registration including invalid_password and password_blocklisted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -3240,17 +3733,21 @@ paths:
           $ref: "#/components/responses/Conflict"
         "413":
           $ref: "#/components/responses/TooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
         "429":
           $ref: "#/components/responses/RateLimited"
         "500":
           $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/AuthenticationTemporarilyUnavailable"
       security: []
       summary: Browser register
       tags:
       - Authentication
   /api/v1/auth/login:
     post:
-      description: Non-browser token API. Keep refresh_token private. Authentication bodies are limited to 64 KiB.
+      description: Non-browser token API. Keep refresh_token private. Credential JSON bodies are limited to 8 KiB.
       operationId: tokenLogin
       requestBody:
         content:
@@ -3275,17 +3772,21 @@ paths:
           $ref: "#/components/responses/Conflict"
         "413":
           $ref: "#/components/responses/TooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
         "429":
           $ref: "#/components/responses/RateLimited"
         "500":
           $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/AuthenticationTemporarilyUnavailable"
       security: []
       summary: Token login
       tags:
       - Authentication
   /api/v1/auth/logout:
     post:
-      description: Non-browser token API. Keep refresh_token private. Authentication bodies are limited to 64 KiB.
+      description: Non-browser token API. Keep refresh_token private. Credential JSON bodies are limited to 8 KiB.
       operationId: tokenLogout
       requestBody:
         content:
@@ -3306,6 +3807,8 @@ paths:
           $ref: "#/components/responses/Conflict"
         "413":
           $ref: "#/components/responses/TooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
         "429":
           $ref: "#/components/responses/RateLimited"
         "500":
@@ -3331,7 +3834,7 @@ paths:
       - Authentication
   /api/v1/auth/refresh:
     post:
-      description: Non-browser token API. Keep refresh_token private. Authentication bodies are limited to 64 KiB.
+      description: Non-browser token API. Keep refresh_token private. Credential JSON bodies are limited to 8 KiB.
       operationId: tokenRefresh
       requestBody:
         content:
@@ -3356,6 +3859,8 @@ paths:
           $ref: "#/components/responses/Conflict"
         "413":
           $ref: "#/components/responses/TooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
         "429":
           $ref: "#/components/responses/RateLimited"
         "500":
@@ -3366,7 +3871,7 @@ paths:
       - Authentication
   /api/v1/auth/register:
     post:
-      description: Non-browser token API. Keep refresh_token private. Authentication bodies are limited to 64 KiB.
+      description: Non-browser token API. Keep refresh_token private. Registration bodies are limited to 8 KiB.
       operationId: tokenRegister
       requestBody:
         content:
@@ -3382,7 +3887,11 @@ paths:
                 $ref: "#/components/schemas/AuthAuthResponse"
           description: Created
         "400":
-          $ref: "#/components/responses/BadRequest"
+          description: Invalid registration including invalid_password and password_blocklisted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -3391,10 +3900,14 @@ paths:
           $ref: "#/components/responses/Conflict"
         "413":
           $ref: "#/components/responses/TooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
         "429":
           $ref: "#/components/responses/RateLimited"
         "500":
           $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/AuthenticationTemporarilyUnavailable"
       security: []
       summary: Token register
       tags:
@@ -3446,19 +3959,24 @@ paths:
           $ref: "#/components/responses/NotFound"
         "413":
           $ref: "#/components/responses/TooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
         "500":
           $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/DatabaseBusy"
       summary: Create a folder
       tags:
       - Folders
   /api/v1/folders/import:
     post:
-      description: Multipart file field; .json filename required; file limit 10 MiB and at most 5000 items. Validation does not save data. See docs/folder-import.md for the import envelope.
+      description: Exactly one file part named file with a .json filename. The file limit is 10 MiB and 5000 items. The request limit includes 64 KiB of multipart overhead. See docs/folder-import.md for the strict JSON envelope.
       operationId: importFolder
       requestBody:
         content:
           multipart/form-data:
             schema:
+              additionalProperties: false
               properties:
                 file:
                   format: binary
@@ -3482,19 +4000,24 @@ paths:
           $ref: "#/components/responses/NotFound"
         "413":
           $ref: "#/components/responses/TooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
         "500":
           $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/DatabaseBusy"
       summary: Import folder atomically
       tags:
       - Imports
   /api/v1/folders/import/validate:
     post:
-      description: Multipart file field; .json filename required; file limit 10 MiB and at most 5000 items. Validation does not save data. See docs/folder-import.md for the import envelope.
+      description: Validates exactly one file part named file with a .json filename and does not save data. The file limit is 10 MiB and 5000 items. The request limit includes 64 KiB of multipart overhead. See docs/folder-import.md for the strict JSON envelope.
       operationId: validateImport
       requestBody:
         content:
           multipart/form-data:
             schema:
+              additionalProperties: false
               properties:
                 file:
                   format: binary
@@ -3518,6 +4041,8 @@ paths:
           $ref: "#/components/responses/NotFound"
         "413":
           $ref: "#/components/responses/TooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
         "500":
           $ref: "#/components/responses/InternalError"
       summary: Validate folder JSON
@@ -3544,6 +4069,8 @@ paths:
           $ref: "#/components/responses/NotFound"
         "500":
           $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/DatabaseBusy"
       summary: Delete owned folder
       tags:
       - Folders
@@ -3604,6 +4131,8 @@ paths:
           $ref: "#/components/responses/NotFound"
         "413":
           $ref: "#/components/responses/TooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
         "500":
           $ref: "#/components/responses/InternalError"
       summary: Update folder title and description
@@ -3663,8 +4192,14 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
+        "413":
+          $ref: "#/components/responses/TooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
         "500":
           $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/DatabaseBusy"
   /api/v1/folders/{folderID}/interview/questions/{materialID}/profile:
     get:
       operationId: getInterviewProfile
@@ -3737,8 +4272,14 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/TooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
         "500":
           $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/DatabaseBusy"
       summary: Save interview question profile
       tags:
       - Interview
@@ -3773,8 +4314,14 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/TooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
         "500":
           $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/DatabaseBusy"
       summary: Bulk import interview questions
       tags:
       - Interview
@@ -3840,8 +4387,12 @@ paths:
           $ref: "#/components/responses/NotFound"
         "413":
           $ref: "#/components/responses/TooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
         "500":
           $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/DatabaseBusy"
       summary: Create material
       tags:
       - Materials
@@ -3872,6 +4423,8 @@ paths:
           $ref: "#/components/responses/NotFound"
         "500":
           $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/DatabaseBusy"
       summary: Delete material
       tags:
       - Materials
@@ -3944,6 +4497,8 @@ paths:
           $ref: "#/components/responses/NotFound"
         "413":
           $ref: "#/components/responses/TooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
         "500":
           $ref: "#/components/responses/InternalError"
       summary: Update material
@@ -4009,6 +4564,10 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/TooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
         "500":
           $ref: "#/components/responses/InternalError"
       summary: Update folder training defaults
@@ -4047,6 +4606,8 @@ paths:
           $ref: "#/components/responses/Conflict"
         "413":
           $ref: "#/components/responses/TooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
         "500":
           $ref: "#/components/responses/InternalError"
       summary: Update card and material configuration
@@ -4105,6 +4666,10 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/TooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
         "500":
           $ref: "#/components/responses/InternalError"
       summary: Save concept by slug
@@ -4157,8 +4722,14 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/TooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
         "500":
           $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/DatabaseBusy"
       summary: Import or reconcile bundled interview questions
       tags:
       - Interview
@@ -4342,6 +4913,10 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/TooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
         "500":
           $ref: "#/components/responses/InternalError"
       summary: Create formula exercise
@@ -4420,6 +4995,10 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/TooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
         "500":
           $ref: "#/components/responses/InternalError"
       summary: Update formula exercise
@@ -4486,6 +5065,10 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/TooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
         "500":
           $ref: "#/components/responses/InternalError"
       summary: startCombined
@@ -4515,6 +5098,10 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/TooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
         "500":
           $ref: "#/components/responses/InternalError"
       summary: currentCombined
@@ -4544,8 +5131,14 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/TooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
         "500":
           $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/DatabaseBusy"
       summary: undoCombined
       tags:
       - Training
@@ -4596,6 +5189,10 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/TooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
         "500":
           $ref: "#/components/responses/InternalError"
       summary: Start Mock or Deep Interview
@@ -4649,6 +5246,10 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/TooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
         "500":
           $ref: "#/components/responses/InternalError"
       summary: Preview mock interview plan
@@ -4716,6 +5317,10 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/TooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
         "500":
           $ref: "#/components/responses/InternalError"
       summary: Create plan
@@ -4782,6 +5387,10 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/TooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
         "500":
           $ref: "#/components/responses/InternalError"
       summary: Change plan algorithm
@@ -4893,6 +5502,10 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/TooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
         "500":
           $ref: "#/components/responses/InternalError"
       summary: Start graph interview for a plan
@@ -4989,8 +5602,14 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/TooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
         "500":
           $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/DatabaseBusy"
       summary: Submit Correct/Wrong answer
       tags:
       - Training
@@ -5157,6 +5776,10 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/TooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
         "500":
           $ref: "#/components/responses/InternalError"
       summary: skipRehab
@@ -5199,6 +5822,10 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/TooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
         "500":
           $ref: "#/components/responses/InternalError"
       summary: startFinal
@@ -5265,8 +5892,14 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/TooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
         "500":
           $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/DatabaseBusy"
       summary: Undo graph answer
       tags:
       - Training
@@ -5339,7 +5972,7 @@ paths:
     post:
       operationId: bulkMaterials
       summary: Copy, delete or edit metadata of owned materials
-      description: Atomic batch of 1–100 unique material IDs. command_id replay returns the saved receipt; a changed payload conflicts. Copy requires an owned compatible target folder. Move is not supported.
+      description: Atomic batch of 1–100 unique material IDs. Replay preserves the affected count and includes currently accessible result card IDs. A changed payload conflicts. Copy requires an owned compatible target folder. Move is not supported.
       tags: [Materials]
       parameters:
         - name: folderID
@@ -5399,9 +6032,16 @@ paths:
           $ref: '#/components/responses/Conflict'
         '500':
           $ref: '#/components/responses/InternalError'
+        "413":
+          $ref: "#/components/responses/TooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "503":
+          $ref: "#/components/responses/DatabaseBusy"
 
 security:
 - bearerAuth: []
+- browserAccessCookie: []
 servers:
 - description: Same origin as the application
   url: /

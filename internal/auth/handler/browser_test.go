@@ -76,7 +76,7 @@ func TestBrowserLoginKeepsRefreshCredentialOutOfJSON(t *testing.T) {
 	if cookie.Name != browserRefreshCookie || cookie.Value != "private-refresh" || !cookie.HttpOnly || cookie.SameSite != http.SameSiteLaxMode || cookie.Path != "/api/v1/auth/browser" || cookie.MaxAge <= 0 || cookie.Secure {
 		t.Fatalf("unexpected cookie attributes: %+v", cookie)
 	}
-	if recorder.Header().Get("Cache-Control") != "no-store" {
+	if recorder.Header().Get("Cache-Control") != "private, no-store" {
 		t.Fatal("auth responses must not be cached")
 	}
 }
@@ -146,8 +146,8 @@ func TestBrowserSecureCookieUsesTLSOnly(t *testing.T) {
 }
 
 func TestBrowserAuthConfiguredTunnelOrigin(t *testing.T) {
-	const public = "https://platform.loca.lt"
-	policy, err := httpmiddleware.ProxyPolicy(nil, public)
+	const public = "https://knowledge.test"
+	policy, err := httpmiddleware.ProxyPolicy([]string{"192.0.2.10"}, public)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -160,9 +160,19 @@ func TestBrowserAuthConfiguredTunnelOrigin(t *testing.T) {
 		origin string
 		status int
 		secure bool
-	}{{public, 200, true}, {"http://localhost:8080", 200, false}, {"https://evil.example", 403, false}, {"", 403, false}} {
+		proxy  bool
+	}{
+		{public, 200, true, true},
+		{public, 403, false, false},
+		{"http://localhost:8080", 200, false, false},
+		{"https://other.test", 403, false, false},
+		{"", 403, false, false},
+	} {
 		req := browserTestRequest("POST", "login", tt.origin, "{\"nickname\":\"learner\",\"password\":\"password123\"}")
-		req.Header.Set("X-Forwarded-Host", "evil.example")
+		if tt.proxy {
+			req.RemoteAddr = "192.0.2.10:12345"
+		}
+		req.Header.Set("X-Forwarded-Host", "knowledge.test")
 		req.Header.Set("X-Forwarded-Proto", "https")
 		recorder := httptest.NewRecorder()
 		router.ServeHTTP(recorder, req)

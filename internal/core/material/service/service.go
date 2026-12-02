@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/Kyrapatka/knowledge-platform/internal/platform/analytics"
+	"github.com/Kyrapatka/knowledge-platform/internal/platform/resourceid"
 	"time"
 
 	folder "github.com/Kyrapatka/knowledge-platform/internal/core/folder"
@@ -81,28 +82,18 @@ func (s *Service) CreateWithDifficulty(
 		metadata = make(map[string]*string)
 	}
 
-	if err := validateCreateFields(
-		folderEntity.Config.Schema.Fields,
-		values,
-		material.ErrInvalidValues,
-		false,
-	); err != nil {
+	if err := validateAuthorFields(folderEntity.Config, values, metadata); err != nil {
 		return materialmodel.Material{}, err
 	}
 
-	if err := validateCreateFields(
-		folderEntity.Config.MetadataSchema.Fields,
-		metadata,
-		material.ErrInvalidMetadata,
-		true,
-	); err != nil {
-		return materialmodel.Material{}, err
+	id, err := resourceid.New()
+	if err != nil {
+		return materialmodel.Material{}, fmt.Errorf("generate material ID: %w", err)
 	}
-
 	now := time.Now().UTC()
 
 	m := materialmodel.Material{
-		ID:         uuid.New(),
+		ID:         id,
 		FolderID:   folderID,
 		Values:     values,
 		Metadata:   metadata,
@@ -146,8 +137,8 @@ func (s *Service) CreateMany(
 	materials := make([]materialmodel.Material, 0, len(inputs))
 	now := time.Now().UTC()
 	for _, input := range inputs {
-		if !input.Difficulty.Valid() {
-			return nil, material.ErrInvalidDifficulty
+		if err := ValidateCreateInput(folderEntity.Config, input); err != nil {
+			return nil, err
 		}
 		values := input.Values
 		if values == nil {
@@ -157,14 +148,12 @@ func (s *Service) CreateMany(
 		if metadata == nil {
 			metadata = make(map[string]*string)
 		}
-		if err := validateCreateFields(folderEntity.Config.Schema.Fields, values, material.ErrInvalidValues, false); err != nil {
-			return nil, err
-		}
-		if err := validateCreateFields(folderEntity.Config.MetadataSchema.Fields, metadata, material.ErrInvalidMetadata, true); err != nil {
-			return nil, err
+		id, err := resourceid.New()
+		if err != nil {
+			return nil, fmt.Errorf("generate material ID: %w", err)
 		}
 		materials = append(materials, materialmodel.Material{
-			ID:         uuid.New(),
+			ID:         id,
 			FolderID:   folderID,
 			Values:     values,
 			Metadata:   metadata,
@@ -201,10 +190,7 @@ func (s *Service) List(
 		return nil, err
 	}
 
-	materials, err := s.materialRepository.ListByFolder(
-		ctx,
-		folderID,
-	)
+	materials, err := s.materialRepository.ListByFolderForOwner(ctx, folderID, ownerID)
 	if err != nil {
 		return nil, fmt.Errorf(
 			"list materials: %w",
@@ -229,31 +215,7 @@ func (s *Service) GetByID(
 		return materialmodel.Material{}, err
 	}
 
-	m, err := s.materialRepository.GetByID(
-		ctx,
-		materialID,
-	)
-	if err != nil {
-		if errors.Is(
-			err,
-			material.ErrNotFound,
-		) {
-			return materialmodel.Material{},
-				material.ErrNotFound
-		}
-
-		return materialmodel.Material{}, fmt.Errorf(
-			"get material: %w",
-			err,
-		)
-	}
-
-	if m.FolderID != folderID {
-		return materialmodel.Material{},
-			material.ErrNotFound
-	}
-
-	return m, nil
+	return s.materialRepository.GetByIDInFolder(ctx, materialID, folderID, ownerID)
 }
 
 func (s *Service) Update(
@@ -283,10 +245,7 @@ func (s *Service) UpdateWithDifficulty(
 		return materialmodel.Material{}, err
 	}
 
-	m, err := s.materialRepository.GetByID(
-		ctx,
-		materialID,
-	)
+	m, err := s.materialRepository.GetByIDInFolder(ctx, materialID, folderID, ownerID)
 	if err != nil {
 		if errors.Is(
 			err,
@@ -300,11 +259,6 @@ func (s *Service) UpdateWithDifficulty(
 			"get material: %w",
 			err,
 		)
-	}
-
-	if m.FolderID != folderID {
-		return materialmodel.Material{},
-			material.ErrNotFound
 	}
 
 	if valuesPatch == nil &&
@@ -397,10 +351,7 @@ func (s *Service) Delete(
 		return err
 	}
 
-	m, err := s.materialRepository.GetByID(
-		ctx,
-		materialID,
-	)
+	_, err := s.materialRepository.GetByIDInFolder(ctx, materialID, folderID, ownerID)
 	if err != nil {
 		if errors.Is(
 			err,
@@ -413,10 +364,6 @@ func (s *Service) Delete(
 			"get material: %w",
 			err,
 		)
-	}
-
-	if m.FolderID != folderID {
-		return material.ErrNotFound
 	}
 
 	if err := s.materialRepository.Delete(
@@ -447,10 +394,7 @@ func (s *Service) getOwnedFolder(
 	ownerID uuid.UUID,
 	folderID uuid.UUID,
 ) (foldermodel.Folder, error) {
-	folderEntity, err := s.folderRepository.GetByID(
-		ctx,
-		folderID,
-	)
+	folderEntity, err := s.folderRepository.GetByIDForOwner(ctx, folderID, ownerID)
 	if err != nil {
 		if errors.Is(
 			err,
@@ -465,11 +409,6 @@ func (s *Service) getOwnedFolder(
 				"get folder: %w",
 				err,
 			)
-	}
-
-	if folderEntity.OwnerID != ownerID {
-		return foldermodel.Folder{},
-			material.ErrFolderNotFound
 	}
 
 	return folderEntity, nil
@@ -625,8 +564,12 @@ func ValidateCreateInput(config folderconfig.FolderConfig, input CreateInput) er
 	if !input.Difficulty.Valid() {
 		return material.ErrInvalidDifficulty
 	}
-	if err := validateCreateFields(config.Schema.Fields, input.Values, material.ErrInvalidValues, false); err != nil {
+	return validateAuthorFields(config, input.Values, input.Metadata)
+}
+
+func validateAuthorFields(config folderconfig.FolderConfig, values, metadata map[string]*string) error {
+	if err := validateCreateFields(config.Schema.Fields, values, material.ErrInvalidValues, false); err != nil {
 		return err
 	}
-	return validateCreateFields(config.MetadataSchema.Fields, input.Metadata, material.ErrInvalidMetadata, true)
+	return validateCreateFields(config.MetadataSchema.Fields, metadata, material.ErrInvalidMetadata, true)
 }

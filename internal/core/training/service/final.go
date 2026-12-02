@@ -36,7 +36,7 @@ func (s *Service) StartFinal(ctx context.Context, user, sessionID, materialID uu
 			if receipt.RequestHash != hash {
 				return repository.ErrConflict
 			}
-			return json.Unmarshal(receipt.Response, &out)
+			return readReceipt(tx, receipt.Response, &out)
 		}
 		if !errors.Is(err, repository.ErrNotFound) {
 			return err

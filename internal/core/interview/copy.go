@@ -10,6 +10,7 @@ import (
 	"github.com/Kyrapatka/knowledge-platform/internal/core/material"
 	materialpg "github.com/Kyrapatka/knowledge-platform/internal/core/material/repository/postgres"
 	materialservice "github.com/Kyrapatka/knowledge-platform/internal/core/material/service"
+	"github.com/Kyrapatka/knowledge-platform/internal/platform/resourceregistry"
 	"github.com/google/uuid"
 )
 
@@ -73,6 +74,17 @@ func (t *storeTx) CopyContent(source, target uuid.UUID, allowDuplicate bool) (Co
 	}
 	if err != nil {
 		return CopyResult{}, err
+	}
+	if resourceregistry.Enabled(t.db) {
+		if err := resourceregistry.LockOwner(t.db, t.user, "UPDATE"); err != nil {
+			return CopyResult{}, err
+		}
+		if err := resourceregistry.LockActiveSet(t.db, resourceregistry.Folder, []uuid.UUID{m.FolderID, target}, t.user); err != nil {
+			return CopyResult{}, err
+		}
+		if err := resourceregistry.LockActive(t.db, resourceregistry.Material, source, t.user); err != nil {
+			return CopyResult{}, err
+		}
 	}
 	if !allowDuplicate {
 		question := ""

@@ -77,7 +77,17 @@ func (s *Service) sessionView(ctx context.Context, tx repository.Tx, p model.Tra
 	}
 	var err error
 	out.Summary, err = tx.Summary(session.ID)
-	return out, err
+	if err != nil || len(out.Session.Selection) == 0 {
+		return out, err
+	}
+	refs := newReplayCollector()
+	refs.session(out.Session)
+	visible, err := refs.visibleContent(tx)
+	if err != nil {
+		return out, err
+	}
+	projectSessionSources(&out.Session, visible)
+	return out, nil
 }
 
 func (s *Service) fillPool(ctx context.Context, tx repository.Tx, p model.TrainingPlan, session model.TrainingSession) ([]model.SessionItem, error) {
@@ -106,10 +116,10 @@ func (s *Service) preparePoolWithMaterials(ctx context.Context, tx repository.Tx
 			position = i.Position + 1
 		}
 		material, err := tx.Material(i.MaterialID)
-		if err != nil {
-			if !errors.Is(err, repository.ErrNotFound) {
-				return nil, err
-			}
+		if err != nil && !errors.Is(err, repository.ErrNotFound) {
+			return nil, err
+		}
+		if err != nil || (i.Presentation != nil && i.Presentation.FolderID != material.FolderID) {
 			i.State, i.Presentation = "completed", nil
 			if err = tx.SaveItem(i); err != nil {
 				return nil, err

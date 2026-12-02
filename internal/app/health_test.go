@@ -19,7 +19,7 @@ import (
 func checkProbe(t *testing.T, handler http.Handler, path string, status int, value string) {
 	t.Helper()
 	w := httptest.NewRecorder()
-	handler.ServeHTTP(w, httptest.NewRequest(http.MethodGet, path, nil))
+	handler.ServeHTTP(w, appRequest(http.MethodGet, path, nil))
 	if w.Code != status || w.Body.String() != `{"status":"`+value+`"}` {
 		t.Fatalf("%s: %d %s", path, w.Code, w.Body.String())
 	}

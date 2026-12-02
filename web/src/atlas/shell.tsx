@@ -37,7 +37,8 @@ const visibleLabels: Record<string, string> = {
 export function AtlasShell({ children }: { children: ReactNode }) {
   useEffect(() => installMicroFeedback(), []);
   const { preferences: visual } = useAppearance();
-  const { user, signOut } = useAuth();
+  const { user, signOut, passwordUpdateRecommended, dismissPasswordUpdate } =
+    useAuth();
   const { data, notify } = useLibrary();
   const location = useLocation();
   const [mobile, setMobile] = useState(false);
@@ -218,6 +219,27 @@ export function AtlasShell({ children }: { children: ReactNode }) {
           className={`main-content atlas-content${libraryActive ? " page-library" : ""}${["/train", "/training"].includes(location.pathname) ? " page-training" : ""}${location.pathname === "/interview" ? " page-interview" : ""}${location.pathname === "/home" ? " page-home" : ""}${location.pathname === "/statistics" ? " page-statistics" : ""}${location.pathname === "/settings" ? " page-settings" : ""}`}
           key={location.pathname}
         >
+          {passwordUpdateRecommended && location.pathname !== "/settings" && (
+            <aside
+              className="atlas-panel inline-actions"
+              aria-label="Безопасность аккаунта"
+            >
+              <span>
+                Рекомендуем сменить старый пароль. Он больше не соответствует
+                требованиям безопасности.
+              </span>
+              <Link className="btn" to="/settings?section=account">
+                Сменить пароль
+              </Link>
+              <button
+                className="btn"
+                type="button"
+                onClick={dismissPasswordUpdate}
+              >
+                Позже
+              </button>
+            </aside>
+          )}
           {children}
         </main>
         <footer className="atlas-footer">

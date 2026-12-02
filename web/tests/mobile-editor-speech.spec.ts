@@ -34,6 +34,8 @@ async function mockLibrary(page: Page) {
   await page.route("**/api/v1/**", async (route) => {
     const path = new URL(route.request().url()).pathname;
     let body: unknown;
+    if (path.endsWith("/auth/csrf"))
+      return route.fulfill({ json: { transport: "bearer" } });
     if (path.endsWith("/auth/browser/refresh"))
       body = {
         access_token: "preview",

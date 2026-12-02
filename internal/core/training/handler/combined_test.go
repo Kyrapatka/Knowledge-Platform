@@ -2,6 +2,7 @@ package handler_test
 
 import (
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 
@@ -27,6 +28,80 @@ func (f *fixture) combined(t *testing.T, sources ...service.CombinedSource) mode
 func (f *fixture) combinedCurrent(t *testing.T, view model.CombinedView) model.CombinedView {
 	t.Helper()
 	return decode[model.CombinedView](t, f.request(f.user, "POST", "/training/combined/current", combinedIDs(view)), 200)
+}
+
+func TestCombinedResponseProjectsCurrentSourcesWithoutChangingLaunchSelection(t *testing.T) {
+	f := newFixture(t)
+	retainedFolder := f.folder
+	retained, removed := f.material(t, "Retained card"), f.material(t, "Removed card")
+	withdrawnFolder := uuid.New()
+	f.exec(t, `INSERT INTO folders(id,owner_id,title,template_key,config,training_config)
+		SELECT ?,owner_id,'Withdrawn',template_key,config,training_config FROM folders WHERE id=?`, withdrawnFolder, retainedFolder)
+	f.folder = withdrawnFolder
+	withdrawnCard := f.material(t, "Withdrawn card")
+	view := f.combined(t,
+		service.CombinedSource{FolderID: retainedFolder, MaterialIDs: []uuid.UUID{retained, removed}},
+		service.CombinedSource{FolderID: withdrawnFolder, MaterialIDs: []uuid.UUID{withdrawnCard}},
+	)
+	f.exec(t, "UPDATE materials SET deleted_at=? WHERE id=?", f.now, removed)
+	f.exec(t, "UPDATE folders SET deleted_at=? WHERE id=?", f.now, withdrawnFolder)
+	assertConcealed := func(body string) {
+		t.Helper()
+		for _, id := range []uuid.UUID{withdrawnFolder, withdrawnCard, removed} {
+			if strings.Contains(body, id.String()) {
+				t.Errorf("response still exposed unavailable resource %s", id)
+			}
+		}
+	}
+	response := f.request(f.user, "POST", "/training/combined/current", combinedIDs(view))
+	current := decode[model.CombinedView](t, response, 200)
+	assertConcealed(response.Body.String())
+	if len(current.Sessions) != 2 || current.Current == nil || current.Current.Presentation.MaterialID != retained ||
+		!reflect.DeepEqual(current.Sessions[0].Session.Selection, []model.SessionSource{{FolderID: retainedFolder, MaterialIDs: []uuid.UUID{retained}}}) ||
+		len(current.Sessions[1].Session.Selection) != 0 || current.Sessions[1].Session.Status != model.StatusCompleted {
+		t.Fatalf("remaining card or completed component changed unexpectedly: %+v", current)
+	}
+	for _, component := range view.Sessions {
+		path := "/training/sessions/" + component.Session.ID.String()
+		for _, suffix := range []string{"", "/current", "/result"} {
+			response := f.request(f.user, "GET", path+suffix, nil)
+			alias := decode[model.SessionView](t, response, 200)
+			if alias.Session.ID != component.Session.ID {
+				t.Fatal("direct route changed the session identity")
+			}
+			assertConcealed(response.Body.String())
+		}
+	}
+	var saved model.TrainingSession
+	if err := f.db.Table("training_sessions").Select("selection").Where("id=?", view.Sessions[0].Session.ID).Take(&saved).Error; err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(saved.Selection, view.Sessions[0].Session.Selection) {
+		t.Fatal("projecting the response modified the saved launch selection")
+	}
+}
+
+func TestCombinedDoesNotReusePresentationAfterItsCardMoves(t *testing.T) {
+	f := newFixture(t)
+	card := f.material(t, "Card from its original folder")
+	view := f.combined(t, service.CombinedSource{FolderID: f.folder, MaterialIDs: []uuid.UUID{card}})
+	if view.Current == nil {
+		t.Fatal("fixture did not start a presentation")
+	}
+	movedFolder := uuid.New()
+	f.exec(t, `INSERT INTO folders(id,owner_id,title,template_key,config,training_config)
+		SELECT ?,owner_id,'Destination',template_key,config,training_config FROM folders WHERE id=?`, movedFolder, f.folder)
+	f.exec(t, "UPDATE materials SET folder_id=? WHERE id=?", movedFolder, card)
+	path := "/training/sessions/" + view.Current.SessionID.String() + "/actions"
+	response := f.request(f.user, "POST", path, actionFor(view.Current.Presentation, algorithm.Correct))
+	if response.Code != 409 {
+		t.Errorf("the stale presentation returned HTTP %d", response.Code)
+	}
+	response = f.request(f.user, "POST", "/training/combined/current", combinedIDs(view))
+	current := decode[model.CombinedView](t, response, 200)
+	if current.Current != nil || len(current.PoolPreviews) != 0 || current.Summary.Correct != 0 || strings.Contains(response.Body.String(), card.String()) {
+		t.Fatalf("the old source admitted a moved presentation: %+v", current)
+	}
 }
 
 func TestCombinedMixedAlgorithmsTopicSelectionAndResume(t *testing.T) {

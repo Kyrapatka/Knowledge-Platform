@@ -37,6 +37,9 @@ func (h *Handler) LogoutAll(c *gin.Context) {
 		c.Request.Context(),
 		userID,
 	)
+	if WriteIdentityError(c, err) {
+		return
+	}
 	if err != nil {
 		c.JSON(
 			http.StatusInternalServerError,
@@ -48,5 +51,8 @@ func (h *Handler) LogoutAll(c *gin.Context) {
 		return
 	}
 
+	if h.browser != nil {
+		h.browser.clearCookies(c)
+	}
 	c.Status(http.StatusNoContent)
 }

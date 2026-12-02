@@ -2,6 +2,7 @@ import { fileURLToPath } from "node:url";
 import { defineConfig } from "@playwright/test";
 
 const smokeURL = process.env.ATLAS_SMOKE_MANAGED_URL;
+const browserMatrix = process.env.ATLAS_SMOKE_BROWSER_MATRIX === "1";
 if (smokeURL && !/^http:\/\/127\.0\.0\.1:[1-9]\d{0,4}$/.test(smokeURL)) {
   throw new Error("ATLAS_SMOKE_MANAGED_URL must point to a local smoke server");
 }
@@ -12,6 +13,12 @@ export default defineConfig({
   timeout: 60000,
   expect: { timeout: 10000 },
   workers: 1,
+  projects: browserMatrix
+    ? (["chromium", "firefox", "webkit"] as const).map((browserName) => ({
+        name: browserName,
+        use: { browserName },
+      }))
+    : undefined,
   globalSetup: smokeURL ? "./atlas-smoke-assets.mjs" : undefined,
   webServer: smokeURL
     ? {
@@ -27,8 +34,10 @@ export default defineConfig({
     : undefined,
   use: {
     baseURL: smokeURL || process.env.E2E_BASE_URL || "http://127.0.0.1:8080",
-    channel:
-      process.env.PLAYWRIGHT_CHANNEL || (process.env.CI ? undefined : "msedge"),
+    channel: browserMatrix
+      ? undefined
+      : process.env.PLAYWRIGHT_CHANNEL ||
+        (process.env.CI ? undefined : "msedge"),
     headless: true,
     actionTimeout: 15000,
     screenshot: smokeURL ? "on" : "only-on-failure",

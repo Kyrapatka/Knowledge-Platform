@@ -8,7 +8,7 @@ NPM ?= npm
 endif
 COMPOSE ?= docker compose
 
-.PHONY: run fmt fmt-check vet test test-race test-cover check docker-up docker-down docker-ps docker-logs migrate-up migrate-down migrate-status migrate-version migrate-test dev test-integration frontend-check test-e2e frontend-e2e test-all
+.PHONY: run fmt fmt-check vet test test-race test-cover check docker-up docker-down docker-ps docker-logs migrate-up migrate-down migrate-status migrate-version migrate-baseline migrate-test dev test-integration frontend-check test-e2e frontend-e2e test-all
 
 run:
 	$(GO) run ./cmd/api
@@ -60,6 +60,9 @@ migrate-status:
 	$(GO) run ./cmd/migrate status
 
 migrate-version: migrate-status
+
+migrate-baseline:
+	$(GO) run ./cmd/migrate baseline
 
 migrate-test:
 	$(GO) run ./cmd/migrate smoke

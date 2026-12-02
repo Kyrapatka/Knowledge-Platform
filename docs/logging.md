@@ -77,13 +77,14 @@ One `http request completed` record contains `request_id`, allowlisted `method`,
 
 Priority is panic (ERROR), unexpected 5xx (ERROR), deadline (WARN), cancellation (INFO), unmatched/API 404 (WARN), slow (WARN), normal (INFO). Cancellation/deadline are recognized through context and wrapped Gin errors without logging their text. A recovered panic always wins; there is no second warning/access record.
 
-Unmatched requests (including successful SPA/static fallbacks) retain `route=unmatched` and add `path=r.URL.Path`. API 404 also includes path. Query strings, headers, bodies, cookies and raw error/panic values are excluded. Raw paths and request IDs are never Prometheus labels; metrics retain normalized routes. Observed unmatched requests include `/interview`, `/train`, `/favicon.svg` and `/assets/index-*.js`; unmatched does not by itself mean an API failure.
+Unmatched requests, including successful SPA and static fallbacks, use `route=unmatched`. Registered routes use their templates even for 404. Access records omit raw paths, query strings, headers, bodies, cookies and raw error and panic values. Metrics use normalized routes.
 
 `HTTP_SLOW_REQUEST_THRESHOLD` defaults to `1s` and must be positive. LOG_LEVEL can suppress ordinary access records.
 
-Gin's automatic slash/path redirects happen before its middleware chain; those
-redirects, and requests rejected by net/http before routing, are outside this
-logging boundary. Existing redirect behavior is unchanged.
+The API router disables Gin's automatic trailing-slash redirect. The
+`/swagger` redirect uses a fixed relative location and passes through the
+middleware chain. Requests rejected by net/http before routing stay outside
+the application logging boundary.
 
 Gin recovery is retained via `gin.RecoveryWithWriter` with a safe callback. The
 default debug panic dump masks Authorization but exposes Cookie and the panic

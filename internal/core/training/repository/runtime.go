@@ -16,6 +16,30 @@ type RuntimeStore interface {
 	Transact(context.Context, uuid.UUID, func(Tx) error) error
 }
 
+func ReadRuntime(ctx context.Context, runtime RuntimeStore, user uuid.UUID, fn func(Tx) error) error {
+	if reader, ok := runtime.(interface {
+		Read(context.Context, uuid.UUID, func(Tx) error) error
+	}); ok {
+		return reader.Read(ctx, user, fn)
+	}
+	return runtime.Transact(ctx, user, fn)
+}
+
+// ReplayReferences identify resources exposed by a stored training result.
+// Materials map to the exact folder when the result contains one.
+type ReplayReferences struct {
+	Folders   map[uuid.UUID]struct{}
+	Plans     map[uuid.UUID]struct{}
+	Sessions  map[uuid.UUID]struct{}
+	Materials map[uuid.UUID]uuid.UUID
+	Exercises map[uuid.UUID]uuid.UUID
+}
+
+type PrivateContent struct {
+	Folders   map[uuid.UUID]struct{}
+	Materials map[uuid.UUID]uuid.UUID
+}
+
 type Tx interface {
 	MockPresets() MockPresetRepository
 	ExerciseTx
@@ -52,6 +76,8 @@ type Tx interface {
 	PickExercise(uuid.UUID, uuid.UUID) (model.FormulaExercise, error)
 	Progress() ProgressRepository
 	Receipt(uuid.UUID) (model.CommandReceipt, error)
+	VisiblePrivateContent([]uuid.UUID, []uuid.UUID) (PrivateContent, error)
+	RequireReplayAccess(ReplayReferences) error
 	SaveReceipt(model.CommandReceipt) error
 	SaveEvent(model.TrainingEvent) error
 	Summary(uuid.UUID) (model.SessionSummary, error)

@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/Kyrapatka/knowledge-platform/internal/auth"
 	"github.com/google/uuid"
 )
 
@@ -13,7 +14,14 @@ type AccessToken struct {
 }
 
 type AccessTokenClaims struct {
-	UserID uuid.UUID
+	UserID    uuid.UUID
+	SessionID uuid.UUID
+
+	// AccessIdentity resolves these fields from the current database snapshot.
+	// The signed JWT does not carry them.
+	CredentialEpoch int64
+	AuthzRevision   int64
+	Roles           auth.RoleSet
 }
 
 type RefreshToken struct {
@@ -25,6 +33,7 @@ type Manager interface {
 	CreateAccessToken(
 		ctx context.Context,
 		userID uuid.UUID,
+		sessionID uuid.UUID,
 		issuedAt time.Time,
 	) (AccessToken, error)
 

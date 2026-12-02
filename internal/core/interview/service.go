@@ -4,8 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/google/uuid"
+	"math"
 	"time"
+
+	"github.com/google/uuid"
 )
 
 // Service owns interview invariants and import orchestration; repositories own atomicity.
@@ -13,9 +15,18 @@ type Service struct{ repository Repository }
 
 func NewService(repository Repository) *Service { return &Service{repository: repository} }
 
+func (s *Service) read(ctx context.Context, user uuid.UUID, fn func(Transaction) error) error {
+	if reader, ok := s.repository.(interface {
+		Read(context.Context, uuid.UUID, func(Transaction) error) error
+	}); ok {
+		return reader.Read(ctx, user, fn)
+	}
+	return s.repository.Transact(ctx, user, fn)
+}
+
 func (s *Service) Profile(ctx context.Context, user, folder, material uuid.UUID) (Profile, error) {
 	var out Profile
-	err := s.repository.Transact(ctx, user, func(tx Transaction) error {
+	err := s.read(ctx, user, func(tx Transaction) error {
 		if _, err := ownedValues(tx, folder, material); err != nil {
 			return err
 		}
@@ -50,7 +61,7 @@ func saveProfile(tx Transaction, user, folder, material uuid.UUID, req ProfileRe
 	if err != nil && !errors.Is(err, ErrNotFound) {
 		return p, err
 	}
-	if old.ProfileVersion != req.ExpectedVersion {
+	if old.ProfileVersion != req.ExpectedVersion || old.ProfileVersion == math.MaxInt32 {
 		return p, ErrConflict
 	}
 	now := time.Now().UTC()
@@ -63,13 +74,16 @@ func saveProfile(tx Transaction, user, folder, material uuid.UUID, req ProfileRe
 	if p.CreatedAt.IsZero() {
 		p.CreatedAt = now
 	}
-	if old.SeedKey != nil {
+	if req.preserveSeedOrigin {
+		p.SeedKey, p.SeedRevision = old.SeedKey, old.SeedRevision
+	} else if old.SeedKey != nil {
 		p.SeedKey = old.SeedKey
 	}
 	return p, tx.PutProfile(p)
 }
 
 func (s *Service) SaveProfile(ctx context.Context, user, folder, material uuid.UUID, req ProfileRequest) (Profile, error) {
+	req.preserveSeedOrigin = true
 	var out Profile
 	err := s.repository.Transact(ctx, user, func(tx Transaction) error {
 		var err error
@@ -97,7 +111,7 @@ func ownedValues(tx Transaction, folder, material uuid.UUID) (map[string]*string
 }
 func (s *Service) Catalog(ctx context.Context, user uuid.UUID) (Catalog, error) {
 	var out Catalog
-	err := s.repository.Transact(ctx, user, func(tx Transaction) error { var err error; out, err = tx.Catalog(); return err })
+	err := s.read(ctx, user, func(tx Transaction) error { var err error; out, err = tx.Catalog(); return err })
 	return out, err
 }
 func validateConcept(c *Concept) error {
@@ -124,13 +138,19 @@ func validateConcept(c *Concept) error {
 	}
 	return nil
 }
-func (s *Service) SaveConcept(ctx context.Context, user uuid.UUID, c Concept) (Concept, error) {
+func (s *Service) SaveConcept(ctx context.Context, user uuid.UUID, c Concept, expectedVersion int) (Concept, error) {
+	if expectedVersion < 0 {
+		return Concept{}, ErrInvalid
+	}
+	if expectedVersion >= math.MaxInt32 {
+		return Concept{}, ErrConflict
+	}
 	if err := validateConcept(&c); err != nil {
 		return Concept{}, err
 	}
 	var out Concept
 	err := s.repository.Transact(ctx, user, func(tx Transaction) error {
-		if err := tx.PutConcept(c); err != nil {
+		if err := tx.PutConcept(c, expectedVersion); err != nil {
 			return err
 		}
 		catalog, err := tx.Catalog()

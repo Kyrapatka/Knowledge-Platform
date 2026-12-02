@@ -30,9 +30,10 @@ type LogoutInput struct {
 }
 
 type AuthResult struct {
-	User             model.User
-	AccessToken      string
-	RefreshToken     string
-	ExpiresAt        time.Time
-	RefreshExpiresAt time.Time
+	User                      model.User
+	AccessToken               string
+	RefreshToken              string
+	ExpiresAt                 time.Time
+	RefreshExpiresAt          time.Time
+	PasswordUpdateRecommended bool
 }

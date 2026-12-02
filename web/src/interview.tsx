@@ -183,6 +183,16 @@ function InterviewRun({
       pending.current = null;
       setView(next);
       setRevealedID("");
+      if (next.session.status === "active" && !next.current) {
+        try {
+          const current = await api<InterviewSession>(
+            `/training/sessions/${next.session.id}`,
+          );
+          if (mounted.current) setView(current);
+        } catch (refreshError) {
+          if (mounted.current) setError(errorText(refreshError));
+        }
+      }
     } catch (e) {
       if (!mounted.current) return;
       if (e instanceof ApiError && e.status >= 400 && e.status < 500) {

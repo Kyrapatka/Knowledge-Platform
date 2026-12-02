@@ -2,7 +2,6 @@ package dashboard
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -10,8 +9,10 @@ import (
 	"time"
 	_ "time/tzdata" // Windows installations may not provide an IANA zone database.
 
+	authpg "github.com/Kyrapatka/knowledge-platform/internal/auth/repository/postgres"
 	"github.com/Kyrapatka/knowledge-platform/internal/core/training/algorithm"
 	"github.com/Kyrapatka/knowledge-platform/internal/core/training/model"
+	"github.com/Kyrapatka/knowledge-platform/internal/platform/access"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
@@ -46,24 +47,13 @@ func (s *Store) Library(ctx context.Context, user uuid.UUID) (LibraryView, error
 	}
 	// Folder summaries and topic counts use one query, independent of the number
 	// of folders. The same chosen plan policy is used by FolderMaterials below.
-	query := `WITH owned AS (
- SELECT * FROM folders WHERE owner_id=? AND deleted_at IS NULL
-), chosen AS (
+	query := `WITH owned AS (?), chosen AS (
  SELECT DISTINCT ON (ps.folder_id) ps.folder_id,p.*
  FROM training_plan_sources ps JOIN training_plans p ON p.id=ps.plan_id
  JOIN owned f ON f.id=ps.folder_id
  WHERE p.user_id=? AND p.status <> 'cancelled'
  ORDER BY ps.folder_id,(p.status='active') DESC,(p.algorithm_key=f.training_config->>'default_algorithm_key') DESC,p.created_at DESC,p.id
-), live AS (
- SELECT m.id,m.folder_id,` + topicSQL + ` AS topic,p.version,p.completed_at,p.next_review_at,
- cp.status AS plan_status,
- (f.template_key <> 'formulas' OR EXISTS (SELECT 1 FROM formula_exercises e WHERE e.material_id=m.id)) AS trainable
- FROM materials m JOIN owned f ON f.id=m.folder_id
- LEFT JOIN chosen cp ON cp.folder_id=m.folder_id
- LEFT JOIN user_material_progress p ON p.material_id=m.id AND p.user_id=? AND p.track=cp.track
- AND ((cp.track='cram' AND p.plan_id=cp.id) OR (cp.track<>'cram' AND p.plan_id IS NULL))
- WHERE m.deleted_at IS NULL
-), counts AS (
+), live AS (?), counts AS (
  SELECT folder_id,COUNT(*) AS material_count,
  COUNT(*) FILTER (WHERE version IS NOT NULL AND completed_at IS NULL) AS learning_count,
  COUNT(*) FILTER (WHERE completed_at IS NOT NULL) AS completed_count,
@@ -76,13 +66,24 @@ func (s *Store) Library(ctx context.Context, user uuid.UUID) (LibraryView, error
  FROM topic_counts GROUP BY folder_id
 )
 SELECT to_jsonb(f) || jsonb_build_object(
- 'material_count',COALESCE(c.material_count,0),'learning_count',COALESCE(c.learning_count,0),
+ 'owner_id',f.private_owner_id,'material_count',COALESCE(c.material_count,0),'learning_count',COALESCE(c.learning_count,0),
  'completed_count',COALESCE(c.completed_count,0),'due_count',COALESCE(c.due_count,0),
  'topics',COALESCE(t.items,'[]'::jsonb),'selected_plan',` + chosenPlanJSON + `) AS payload
 FROM owned f LEFT JOIN counts c ON c.folder_id=f.id LEFT JOIN topics t ON t.folder_id=f.id
 LEFT JOIN chosen cp ON cp.folder_id=f.id ORDER BY f.created_at DESC,f.id`
 	var rows []struct{ Payload []byte }
-	if err := s.db.WithContext(ctx).Raw(query, user, user, user, s.now().UTC()).Scan(&rows).Error; err != nil {
+	err := authpg.ReadRequest(ctx, s.db, user, func(db *gorm.DB) error {
+		owned := access.PrivateFolders(db, user)
+		live := access.PrivateMaterials(db, db.Table("owned").Select("*")).
+			Select(`m.id,m.folder_id,`+topicSQL+` AS topic,p.version,p.completed_at,p.next_review_at,
+			cp.status AS plan_status,
+			(f.template_key <> 'formulas' OR EXISTS (SELECT 1 FROM formula_exercises e WHERE e.material_id=m.id)) AS trainable`).
+			Joins("LEFT JOIN chosen cp ON cp.folder_id=m.folder_id").
+			Joins(`LEFT JOIN user_material_progress p ON p.material_id=m.id AND p.user_id=? AND p.track=cp.track
+			AND ((cp.track='cram' AND p.plan_id=cp.id) OR (cp.track<>'cram' AND p.plan_id IS NULL))`, user)
+		return db.Raw(query, owned, user, live, s.now().UTC()).Scan(&rows).Error
+	})
+	if err != nil {
 		return out, err
 	}
 	for _, row := range rows {
@@ -138,12 +139,13 @@ func (s *Store) FolderMaterials(ctx context.Context, user, folder uuid.UUID, q M
 	}
 	// Pagination, totals and progress context form one coherent read even if a
 	// material is edited or deleted while the request is running.
-	err := s.db.WithContext(ctx).Transaction(func(db *gorm.DB) error {
-		var n int64
-		if err := db.Table("folders").Where("id=? AND owner_id=? AND deleted_at IS NULL", folder, user).Count(&n).Error; err != nil {
+	err := authpg.ReadRequest(ctx, s.db, user, func(db *gorm.DB) error {
+		folders := access.PrivateFolders(db, user).Where("f.id=?", folder)
+		var visible bool
+		if err := db.Raw("SELECT EXISTS (?)", folders).Scan(&visible).Error; err != nil {
 			return err
 		}
-		if n == 0 {
+		if !visible {
 			return ErrNotFound
 		}
 		if err := db.Raw(`SELECT `+planFieldsSQL+` FROM training_plans p
@@ -163,9 +165,8 @@ func (s *Store) FolderMaterials(ctx context.Context, user, folder uuid.UUID, q M
 		if q.PlanID != nil && out.SelectedPlan == nil {
 			return ErrNotFound
 		}
-		if err := db.Raw(`SELECT `+topicSQL+` AS name,COUNT(*) AS count
- FROM materials m WHERE m.folder_id=? AND m.deleted_at IS NULL
- GROUP BY `+topicSQL+` ORDER BY name`, folder).Scan(&out.Topics).Error; err != nil {
+		materials := access.PrivateMaterials(db, folders).Session(&gorm.Session{})
+		if err := materials.Select(topicSQL + " AS name,COUNT(*) AS count").Group(topicSQL).Order("name").Scan(&out.Topics).Error; err != nil {
 			return err
 		}
 
@@ -174,38 +175,32 @@ func (s *Store) FolderMaterials(ctx context.Context, user, folder uuid.UUID, q M
 		if out.SelectedPlan != nil {
 			planID, track = out.SelectedPlan.ID, out.SelectedPlan.Track
 		}
-		from := ` FROM materials m JOIN folders f ON f.id=m.folder_id
- LEFT JOIN user_material_progress p ON p.user_id=? AND p.material_id=m.id AND p.track=?
- AND ((p.track='cram' AND p.plan_id=?) OR (p.track<>'cram' AND p.plan_id IS NULL))
- WHERE m.folder_id=? AND f.owner_id=? AND f.deleted_at IS NULL AND m.deleted_at IS NULL`
-		args := []any{user, track, planID, folder, user}
+		filtered := materials.Joins(`LEFT JOIN user_material_progress p ON p.user_id=? AND p.material_id=m.id AND p.track=?
+			AND ((p.track='cram' AND p.plan_id=?) OR (p.track<>'cram' AND p.plan_id IS NULL))`, user, track, planID)
 		if q.Topic != "" {
 			topic := strings.TrimSpace(q.Topic)
 			if topic == "__none__" {
 				topic = ""
 			}
-			from += " AND " + topicSQL + " = ?"
-			args = append(args, topic)
+			filtered = filtered.Where(topicSQL+" = ?", topic)
 		}
 		if search := strings.TrimSpace(q.Search); search != "" {
 			// Match values, not JSON keys or serialization escapes. POSITION keeps
 			// user-entered % and _ literal instead of treating them as wildcards.
-			from += ` AND (EXISTS (SELECT 1 FROM jsonb_each_text(m.values) v WHERE POSITION(LOWER(?) IN LOWER(v.value))>0)
- OR POSITION(LOWER(?) IN LOWER(` + topicSQL + `))>0)`
-			args = append(args, search, search)
+			filtered = filtered.Where(`(EXISTS (SELECT 1 FROM jsonb_each_text(m.values) v WHERE POSITION(LOWER(?) IN LOWER(v.value))>0)
+				OR POSITION(LOWER(?) IN LOWER(`+topicSQL+`))>0)`, search, search)
 		}
-		if err := db.Raw("SELECT COUNT(*)"+from, args...).Scan(&out.Total).Error; err != nil {
+		filtered = filtered.Session(&gorm.Session{})
+		if err := filtered.Select("COUNT(*)").Scan(&out.Total).Error; err != nil {
 			return err
 		}
 		sortColumn := map[string]string{
 			"created_at": "m.created_at", "topic": topicSQL, "stage": "p.stage", "next_review_at": "p.next_review_at",
 			"question": `LOWER(COALESCE(m.values->>(f.config #>> '{card,question_fields,0}'),m.values->>'question',m.values->>'foreign',m.values->>'name',''))`,
 		}[q.Sort]
-		query := `SELECT to_jsonb(m) || jsonb_build_object('topic',` + topicSQL + `,'progress',to_jsonb(p)) AS payload` + from +
-			" ORDER BY " + sortColumn + " " + q.Direction + " NULLS LAST,m.id LIMIT ? OFFSET ?"
 		var rows []struct{ Payload []byte }
-		pageArgs := append(append([]any{}, args...), q.Limit, q.Offset)
-		if err := db.Raw(query, pageArgs...).Scan(&rows).Error; err != nil {
+		if err := filtered.Select(`to_jsonb(m) || jsonb_build_object('topic',` + topicSQL + `,'progress',to_jsonb(p)) AS payload`).
+			Order(sortColumn + " " + q.Direction + " NULLS LAST,m.id").Limit(q.Limit).Offset(q.Offset).Scan(&rows).Error; err != nil {
 			return err
 		}
 		for _, row := range rows {
@@ -219,7 +214,7 @@ func (s *Store) FolderMaterials(ctx context.Context, user, folder uuid.UUID, q M
 			out.Items = append(out.Items, m)
 		}
 		return nil
-	}, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
+	})
 	return out, err
 }
 
@@ -258,7 +253,7 @@ func (s *Store) Statistics(ctx context.Context, user uuid.UUID, days int, timezo
  COUNT(DISTINCT session_id) AS sessions,
  COUNT(*) FILTER (WHERE action='correct' AND stage_after>stage_before) AS stage_promotions`
 	const where = ` FROM training_events WHERE user_id=? AND undone_at IS NULL AND action IN ('correct','wrong') AND created_at>=? AND created_at<=?`
-	err = s.db.WithContext(ctx).Transaction(func(db *gorm.DB) error {
+	err = authpg.ReadRequest(ctx, s.db, user, func(db *gorm.DB) error {
 		if err := db.Raw(`SELECT `+fields+`,COUNT(DISTINCT timezone(?,created_at)::date) AS active_days`+where,
 			timezone, user, out.From, out.To).Scan(&out.Totals).Error; err != nil {
 			return err
@@ -281,6 +276,6 @@ func (s *Store) Statistics(ctx context.Context, user uuid.UUID, days int, timezo
 			out.Daily = append(out.Daily, day)
 		}
 		return nil
-	}, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
+	})
 	return out, err
 }

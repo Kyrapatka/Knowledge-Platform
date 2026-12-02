@@ -6,17 +6,22 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"slices"
+	"time"
+
+	authpg "github.com/Kyrapatka/knowledge-platform/internal/auth/repository/postgres"
 	foldermodel "github.com/Kyrapatka/knowledge-platform/internal/core/folder/model"
 	folderpg "github.com/Kyrapatka/knowledge-platform/internal/core/folder/repository/postgres"
 	"github.com/Kyrapatka/knowledge-platform/internal/core/interview"
 	materialmodel "github.com/Kyrapatka/knowledge-platform/internal/core/material/model"
 	materialpg "github.com/Kyrapatka/knowledge-platform/internal/core/material/repository/postgres"
 	materialservice "github.com/Kyrapatka/knowledge-platform/internal/core/material/service"
+	"github.com/Kyrapatka/knowledge-platform/internal/platform/access"
 	"github.com/Kyrapatka/knowledge-platform/internal/platform/analytics"
+	"github.com/Kyrapatka/knowledge-platform/internal/platform/resourceregistry"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
-	"time"
 )
 
 type Service struct {
@@ -26,18 +31,21 @@ type Service struct {
 
 func NewService(db *gorm.DB) *Service { return &Service{db: db} }
 func load(ctx context.Context, db *gorm.DB, user, folder uuid.UUID) (foldermodel.Folder, []materialmodel.Material, error) {
-	f, err := folderpg.NewRepository(db).GetByID(ctx, folder)
+	f, err := folderpg.NewRepository(db).GetByIDForOwner(ctx, folder, user)
 	if err != nil {
 		return f, nil, err
 	}
-	if f.OwnerID != user {
-		return f, nil, gorm.ErrRecordNotFound
-	}
-	m, err := materialpg.NewRepository(db).ListByFolder(ctx, folder)
+	m, err := materialpg.NewRepository(db).ListByFolderForOwner(ctx, folder, user)
 	return f, m, err
 }
 func (s *Service) Validate(ctx context.Context, user, folder uuid.UUID, req Request) (Result, error) {
-	f, existing, err := load(ctx, s.db, user, folder)
+	var f foldermodel.Folder
+	var existing []materialmodel.Material
+	err := authpg.ReadRequest(ctx, s.db, user, func(tx *gorm.DB) error {
+		var err error
+		f, existing, err = load(ctx, tx, user, folder)
+		return err
+	})
 	if err != nil {
 		return Result{}, err
 	}
@@ -56,9 +64,28 @@ func (s *Service) Import(ctx context.Context, user, folder uuid.UUID, req Reques
 	out := Result{}
 	hash := requestHash(folder, req)
 	events := []analytics.Event{}
-	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		var identity struct{ ID uuid.UUID }
-		if err := tx.Table("users").Clauses(clause.Locking{Strength: "UPDATE"}).Where("id=?", user).Take(&identity).Error; err != nil {
+	err := resourceregistry.Transact(ctx, s.db, resourceregistry.ImportRetry, func(tx *gorm.DB) error {
+		out = Result{}
+		events = events[:0]
+		if err := authpg.LockRequestAccount(tx, user); err != nil {
+			return err
+		}
+		// Schema edits lock the folder row, independently of the owner lock.
+		// Keep the folder active through receipt replay or validation and commit.
+		var lockedFolder struct{ ID uuid.UUID }
+		folderRow := tx.Table("folders").Clauses(clause.Locking{Strength: "UPDATE"}).
+			Where("id=? AND deleted_at IS NULL", folder)
+		if resourceregistry.Enabled(tx) {
+			if err := resourceregistry.LockOwner(tx, user, "UPDATE"); err != nil {
+				return err
+			}
+			if err := resourceregistry.LockActive(tx, resourceregistry.Folder, folder, user); err != nil {
+				return err
+			}
+		} else {
+			folderRow = folderRow.Where("owner_id=?", user)
+		}
+		if err := folderRow.Take(&lockedFolder).Error; err != nil {
 			return err
 		}
 		var receipt struct {
@@ -70,15 +97,12 @@ func (s *Service) Import(ctx context.Context, user, folder uuid.UUID, req Reques
 			if receipt.RequestHash != hash {
 				return ErrConflict
 			}
-			return json.Unmarshal(receipt.Response, &out)
+			if err := json.Unmarshal(receipt.Response, &out); err != nil {
+				return err
+			}
+			return projectReceipt(tx, user, folder, &out)
 		}
 		if !errors.Is(err, gorm.ErrRecordNotFound) {
-			return err
-		}
-		// Schema edits lock the folder row, independently of the owner lock.
-		// Keep its active configuration stable through validation and commit.
-		var lockedFolder struct{ ID uuid.UUID }
-		if err := tx.Table("folders").Clauses(clause.Locking{Strength: "UPDATE"}).Where("id=? AND owner_id=? AND deleted_at IS NULL", folder, user).Take(&lockedFolder).Error; err != nil {
 			return err
 		}
 		f, existing, err := load(ctx, tx, user, folder)
@@ -137,4 +161,41 @@ func (s *Service) Import(ctx context.Context, user, folder uuid.UUID, req Reques
 		s.Publish(ctx, event)
 	}
 	return out, nil
+}
+
+func projectReceipt(tx *gorm.DB, actor, folder uuid.UUID, result *Result) error {
+	var ids []uuid.UUID
+	for _, item := range result.Items {
+		if item.MaterialID != uuid.Nil {
+			ids = append(ids, item.MaterialID)
+		}
+		if item.DuplicateKind == "existing" {
+			if id, err := uuid.Parse(item.DuplicateOf); err == nil {
+				ids = append(ids, id)
+			}
+		}
+	}
+	visible, err := access.VisibleMaterialFolders(tx, actor, folder, ids)
+	if err != nil {
+		return err
+	}
+	hiddenDuplicates := make(map[string]struct{})
+	for i := range result.Items {
+		item := &result.Items[i]
+		if _, ok := visible[item.MaterialID]; !ok {
+			item.MaterialID = uuid.Nil
+		}
+		if item.DuplicateKind == "existing" {
+			id, _ := uuid.Parse(item.DuplicateOf)
+			if _, ok := visible[id]; !ok {
+				item.DuplicateOf, item.DuplicateKind = "", ""
+				hiddenDuplicates[item.ClientID] = struct{}{}
+			}
+		}
+	}
+	result.Issues = slices.DeleteFunc(result.Issues, func(issue Issue) bool {
+		_, hidden := hiddenDuplicates[issue.ClientID]
+		return hidden && issue.Code == "duplicate"
+	})
+	return nil
 }

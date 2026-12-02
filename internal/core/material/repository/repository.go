@@ -13,14 +13,17 @@ type Repository interface {
 		material materialmodel.Material,
 	) error
 
-	GetByID(
+	GetByIDInFolder(
 		ctx context.Context,
 		id uuid.UUID,
+		folderID uuid.UUID,
+		owner uuid.UUID,
 	) (materialmodel.Material, error)
 
-	ListByFolder(
+	ListByFolderForOwner(
 		ctx context.Context,
 		folderID uuid.UUID,
+		owner uuid.UUID,
 	) ([]materialmodel.Material, error)
 
 	Update(

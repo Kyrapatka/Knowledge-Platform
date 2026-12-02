@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "npm run typecheck && npm run format:check && npm run openapi:check && npm run build",
+    "check": "npm run typecheck && npm run format:check && npm run check:rendering && npm run openapi:check && npm run build",
+    "check:rendering": "node scripts/check-rendering.mjs",
     "openapi:check": "node scripts/check-openapi.mjs",
     "test:quick-import": "tsc -p tsconfig.quick-import.json && node --test tests/quick-import/*.test.mjs tests/quick-import/reference/*.test.mjs"
   },

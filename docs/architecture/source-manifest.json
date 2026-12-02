@@ -1,0 +1,227 @@
+{
+  "format": "atlas-architecture-snapshot-v1",
+  "approval_date": "2026-11-29",
+  "handoff": "https://app.notion.com/p/42756bf1d038812a9d58dab224eaacbc",
+  "input_sha256": {
+    "atlas-architecture-core.json": "e64a5168809a1ca90cb4e740bdd18283ae51c5b2ab872c5964c14357e9423655",
+    "atlas-architecture-engines-1.json": "cb10ee5f48397ec8d24c8036fbb3b0a616f47fde7ea15271c2b4e55b11a62ca7",
+    "atlas-architecture-domains-1.json": "dc24511df5c5ea5d3cdeb5f20ca3ca07687fbae8b5ae89bf665863003e40dcdf",
+    "atlas-architecture-domains-2.json": "4fd62f64f2274fd1f2d8ade4ad7dd45453c43a4a9e84e0d636bcf0f8ba5d385e",
+    "atlas-architecture-foundation-1.json": "2b05970a0463b50fab4eec1eac4958007e9a8fe764da4fdb2416e7631fbb1c6e",
+    "atlas-architecture-index.json": "28a7fbba8fc39b94f6f7139cdb3833e78be1c4f52170d0c2add4e2979b32d125",
+    "atlas-architecture-r00.json": "7ae03ad8eafb1ea01ce2c6503eb0dc45e0609a6284eb3a7cd5d8d9f6d6194799"
+  },
+  "exported_source_documents": 24,
+  "indexed_adrs": 153,
+  "full_original_adrs": [
+    "ADR-001",
+    "ADR-002",
+    "ADR-003",
+    "ADR-004",
+    "ADR-005",
+    "ADR-006",
+    "ADR-007",
+    "ADR-008",
+    "ADR-134"
+  ],
+  "files": [
+    {
+      "path": "docs/architecture/adr/ADR-134.md",
+      "sha256": "b81ae49cda1e7da21c11f0af4443909ed33330d2d8e2127db423339d5289ae47",
+      "bytes": 10354,
+      "source_url": "https://app.notion.com/p/42356bf1d038814aa779d012d6f32a4f?pvs=204",
+      "title": "11.01 — Модель угроз",
+      "last_edited_at": "2026-11-28T22:22:55.346Z"
+    },
+    {
+      "path": "docs/architecture/contracts/acceptance-criteria.md",
+      "sha256": "fddb2587dfaf9380842b90982d8869f1b49fd7f9da1ec2f3530737e948ad3fe1",
+      "bytes": 2228,
+      "source_url": "https://app.notion.com/p/42356bf1d03881909152d3de322bf23c?pvs=204",
+      "title": "✅ Acceptance Criteria",
+      "last_edited_at": "2026-11-25T17:13:22.427Z"
+    },
+    {
+      "path": "docs/architecture/contracts/access.md",
+      "sha256": "31ccacc72e55f74da1054b77a2f661b951161fe440dd0a5834d021a5925862bb",
+      "bytes": 15474,
+      "source_url": "https://app.notion.com/p/42356bf1d0388100bdd2f6515996b276?pvs=204",
+      "title": "🛡️ Access Control — сверка ADR-009–020 и единый контракт",
+      "last_edited_at": "2026-11-25T18:52:14.314Z"
+    },
+    {
+      "path": "docs/architecture/contracts/articles.md",
+      "sha256": "272cab7d595bb38bf009c1effe92f262c8e86cfa86efd129f117fff44011fd35",
+      "bytes": 33188,
+      "source_url": "https://app.notion.com/p/42456bf1d03881c88d0fcbf9b1ed5c66?pvs=204",
+      "title": "📰 Articles — итоговая сверка ADR-109–122 и единый контракт",
+      "last_edited_at": "2026-11-28T21:17:40.554Z"
+    },
+    {
+      "path": "docs/architecture/contracts/documents.md",
+      "sha256": "a7f003d5b8dec5daebd0dedcae2795d6790e27efc4c6424c509895f402eeee2d",
+      "bytes": 39623,
+      "source_url": "https://app.notion.com/p/42456bf1d03881d69777c744bfbea7ff?pvs=204",
+      "title": "📝 Document Engine — итоговая сверка ADR-033–049 и единый контракт",
+      "last_edited_at": "2026-11-26T15:23:16.308Z"
+    },
+    {
+      "path": "docs/architecture/contracts/final-ga-01-20.md",
+      "sha256": "130b64dc976240fbbb51677cd941c600dba05da1346540a2ef8a31fbc36d6264",
+      "bytes": 41966,
+      "source_url": "https://app.notion.com/p/42756bf1d038812c9babc20769b17bd0?pvs=204",
+      "title": "🏗️ Final Architecture Contract — GA-01–20 и Structural Sharing (v2)",
+      "last_edited_at": "2026-11-29T10:34:10.383Z"
+    },
+    {
+      "path": "docs/architecture/contracts/foundation/ADR-001.md",
+      "sha256": "1b2c108f77b3e6dec7e6b89e75c7d4d25a4a686265d126954e47b2c8308fa040",
+      "bytes": 1830,
+      "source_url": "https://app.notion.com/p/42356bf1d0388194bc50d85e2ddda6ab?pvs=204",
+      "title": "1.01 — Аудит существующей архитектуры",
+      "last_edited_at": "2026-11-25T17:13:54.348Z"
+    },
+    {
+      "path": "docs/architecture/contracts/foundation/ADR-002.md",
+      "sha256": "1b9952914c249c22f060cb76a9c6d37e3711b418363f026ab82307c88a3c1e62",
+      "bytes": 5150,
+      "source_url": "https://app.notion.com/p/42356bf1d03881e59ba1e0dc1ed0bc09?pvs=204",
+      "title": "1.02 — Границы модулей и их ответственность",
+      "last_edited_at": "2026-11-25T17:25:28.456Z"
+    },
+    {
+      "path": "docs/architecture/contracts/foundation/ADR-003.md",
+      "sha256": "76034d12f3708f4ebf27e05ef216a9a3070852cdae2a6146e5100a7ac5e34edd",
+      "bytes": 7315,
+      "source_url": "https://app.notion.com/p/42356bf1d038813bb5c7cb12da7f30fd?pvs=204",
+      "title": "1.03 — Универсальный реестр ресурсов",
+      "last_edited_at": "2026-11-25T17:25:29.731Z"
+    },
+    {
+      "path": "docs/architecture/contracts/foundation/ADR-004.md",
+      "sha256": "803c5b6e3683b6ad945abbbc42296738cb921b04585c1777794bcb4f04cdccb1",
+      "bytes": 5979,
+      "source_url": "https://app.notion.com/p/42356bf1d03881fa9148dd7a40e927cd?pvs=204",
+      "title": "1.04 — UUIDv7 и сохранение старых UUID",
+      "last_edited_at": "2026-11-25T17:35:35.390Z"
+    },
+    {
+      "path": "docs/architecture/contracts/foundation/ADR-005.md",
+      "sha256": "be89399786f40f57630346a00849a1be2b982ce9c47d40f42f80f703e13c474f",
+      "bytes": 12282,
+      "source_url": "https://app.notion.com/p/42356bf1d03881d1b805e86e7c5052b6?pvs=204",
+      "title": "1.05 — Владение ресурсами",
+      "last_edited_at": "2026-11-25T17:40:18.923Z"
+    },
+    {
+      "path": "docs/architecture/contracts/foundation/ADR-006.md",
+      "sha256": "5f3102f3674cb4e5aa68ec345b573fa07d2c8b745a326f0a7350baaea245bbd4",
+      "bytes": 13640,
+      "source_url": "https://app.notion.com/p/42356bf1d03881d4a957c888cb038855?pvs=204",
+      "title": "1.06 — Структура PostgreSQL",
+      "last_edited_at": "2026-11-25T17:45:11.831Z"
+    },
+    {
+      "path": "docs/architecture/contracts/foundation/ADR-007.md",
+      "sha256": "4527efc69a1fff0482f65823fcff8d5d6739535d76c6aa8e018b828f6bdfc2cf",
+      "bytes": 17971,
+      "source_url": "https://app.notion.com/p/42356bf1d03881b394d1f60ec94c922b?pvs=204",
+      "title": "1.07 — Транзакции и целостность данных",
+      "last_edited_at": "2026-11-25T17:49:24.881Z"
+    },
+    {
+      "path": "docs/architecture/contracts/foundation/ADR-008.md",
+      "sha256": "672e88ead94024920249e51c035c5e0cc48677ff4007a75e50c9a0fa74221d98",
+      "bytes": 15576,
+      "source_url": "https://app.notion.com/p/42356bf1d038813da500d2c9c5d2f67b?pvs=204",
+      "title": "1.08 — Миграция существующих материалов",
+      "last_edited_at": "2026-11-25T17:52:46.648Z"
+    },
+    {
+      "path": "docs/architecture/contracts/import-export.md",
+      "sha256": "f89c157fd6b1f9182addd17fabb2b31d716f6591c7532a7e61a5b77d40573976",
+      "bytes": 44057,
+      "source_url": "https://app.notion.com/p/42456bf1d03881e1afdbd4be94f041c3?pvs=204",
+      "title": "📦 Import & Export — итоговая сверка ADR-063–078 и единый контракт",
+      "last_edited_at": "2026-11-26T17:44:35.051Z"
+    },
+    {
+      "path": "docs/architecture/contracts/learning.md",
+      "sha256": "b4a323fccb93c7f49ad6696d0ca2ef2c8ac89bc9c8b1f8d11e2734780dc546cc",
+      "bytes": 41248,
+      "source_url": "https://app.notion.com/p/42456bf1d03881e09835fb505e2fac4d?pvs=204",
+      "title": "🧠 Learning Integration — итоговая сверка ADR-079–092 и единый контракт",
+      "last_edited_at": "2026-11-26T19:27:05.122Z"
+    },
+    {
+      "path": "docs/architecture/contracts/links.md",
+      "sha256": "4e0b3baa3e8dd64dcb0efba46d64d79630e6f74e05cb02ec3826c5d3f8f60d18",
+      "bytes": 18516,
+      "source_url": "https://app.notion.com/p/42356bf1d03881619577d63ef8589c12?pvs=204",
+      "title": "🔗 Link Engine — итоговая сверка ADR-021–032 и единый контракт",
+      "last_edited_at": "2026-11-25T19:25:57.394Z"
+    },
+    {
+      "path": "docs/architecture/contracts/product-requirements.md",
+      "sha256": "cc36ba9e0bb2eb1d575f462cbaadaa2b4df5b613e3aa173d9000c9366b808fd5",
+      "bytes": 14130,
+      "source_url": "https://app.notion.com/p/42356bf1d03881c0833dcb42defdc07f?pvs=204",
+      "title": "📋 Product Requirements — согласованный объём",
+      "last_edited_at": "2026-11-25T17:13:22.427Z"
+    },
+    {
+      "path": "docs/architecture/contracts/production.md",
+      "sha256": "47831240195803670fd5ac143816bb55e29161eaed916dc9adc4df32ab74b640",
+      "bytes": 40655,
+      "source_url": "https://app.notion.com/p/42656bf1d0388149b175febb7e7e8ac2?pvs=204",
+      "title": "🛡️ Production Readiness — итоговая сверка ADR-134–153 и единый контракт",
+      "last_edited_at": "2026-11-28T23:04:58.569Z"
+    },
+    {
+      "path": "docs/architecture/contracts/publishing.md",
+      "sha256": "e4152431f9c0028c3b69da2bad9748f08a6dcf106af2ccb3baebfb9fd853e56f",
+      "bytes": 46066,
+      "source_url": "https://app.notion.com/p/42456bf1d0388132975fdf9fe002f014?pvs=204",
+      "title": "📢 Publishing Engine — итоговая сверка ADR-093–108 и единый контракт",
+      "last_edited_at": "2026-11-26T21:16:20.321Z"
+    },
+    {
+      "path": "docs/architecture/contracts/roles.md",
+      "sha256": "c103b31eb767f66589256b306d8b402487a1b3a39dc08b27d6a822858178c4c3",
+      "bytes": 10299,
+      "source_url": "https://app.notion.com/p/42356bf1d038810fafdae229602d4929?pvs=204",
+      "title": "🔐 Access Control — роли и полномочия (справочник)",
+      "last_edited_at": "2026-11-25T17:58:12.413Z"
+    },
+    {
+      "path": "docs/architecture/contracts/versions.md",
+      "sha256": "ea636a023e51392975ca91baba587f52cfad61af4794242133c09525bfc5502f",
+      "bytes": 39924,
+      "source_url": "https://app.notion.com/p/42456bf1d03881a1a774deaf5e3a7bb2?pvs=204",
+      "title": "🕰️ Version Engine — итоговая сверка ADR-050–062 и единый контракт",
+      "last_edited_at": "2026-11-29T10:34:17.150Z"
+    },
+    {
+      "path": "docs/architecture/contracts/workshop.md",
+      "sha256": "ff5729efa3353e28a8a691e06b7818a2d6d7a5f7577fd45781ccdd5ad420caf4",
+      "bytes": 31934,
+      "source_url": "https://app.notion.com/p/42656bf1d0388177b982f6848d5aed64?pvs=204",
+      "title": "🧭 Workshop — итоговая сверка ADR-123–133 и единый контракт",
+      "last_edited_at": "2026-11-28T22:13:44.507Z"
+    },
+    {
+      "path": "docs/architecture/decision-index.json",
+      "sha256": "7a537a368bd2d116835440d932e7bf8d7ef008ecc3b6f50efd452e04f9e4c01f",
+      "bytes": 65871
+    },
+    {
+      "path": "docs/implementation/ROADMAP.md",
+      "sha256": "e602a45439151f3eefbda092bde32a8581892e2ee67f91895eece3a84649d2db",
+      "bytes": 34346,
+      "source_url": "https://app.notion.com/p/42356bf1d0388194b810e1679f8b35b8?pvs=204",
+      "title": "🛠️ Implementation Roadmap",
+      "last_edited_at": "2026-11-29T10:34:12.173Z"
+    }
+  ],
+  "note": "Hashes identify local exported bytes, not independent signatures or implementation evidence."
+}

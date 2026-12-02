@@ -53,7 +53,7 @@ func TestDiagnosticPriorityAndNoDuplicateRecords(t *testing.T) {
 			if row["reason"] != tt.reason || row["level"] != tt.level {
 				t.Fatal(row)
 			}
-			if tt.reason == "unmatched" && row["path"] != tt.path {
+			if _, present := row["path"]; present {
 				t.Fatal(row)
 			}
 		})

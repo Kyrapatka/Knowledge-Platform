@@ -15,14 +15,7 @@ type refreshRequest struct {
 func (h *Handler) Refresh(c *gin.Context) {
 	var request refreshRequest
 
-	if err := c.ShouldBindJSON(&request); err != nil {
-		c.JSON(
-			http.StatusBadRequest,
-			errorResponse{
-				Error: "invalid_request",
-			},
-		)
-
+	if !bindCredentials(c, &request) {
 		return
 	}
 
@@ -34,6 +27,9 @@ func (h *Handler) Refresh(c *gin.Context) {
 	)
 
 	if err != nil {
+		if WriteIdentityError(c, err) {
+			return
+		}
 		switch {
 		case errors.Is(err, service.ErrInvalidRefreshToken):
 			c.JSON(

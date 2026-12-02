@@ -75,7 +75,7 @@ func validatePreset(tx repository.Tx, req SaveMockPresetRequest) (SaveMockPreset
 }
 func (s *Service) MockPresets(ctx context.Context, user uuid.UUID) ([]model.MockPreset, error) {
 	var out []model.MockPreset
-	err := s.transact(ctx, user, func(tx repository.Tx) error {
+	err := s.read(ctx, user, func(tx repository.Tx) error {
 		var err error
 		out, err = tx.MockPresets().List()
 		if err != nil {
@@ -93,7 +93,7 @@ func (s *Service) MockPresets(ctx context.Context, user uuid.UUID) ([]model.Mock
 }
 func (s *Service) MockPreset(ctx context.Context, user, id uuid.UUID) (model.MockPreset, error) {
 	var out model.MockPreset
-	err := s.transact(ctx, user, func(tx repository.Tx) error {
+	err := s.read(ctx, user, func(tx repository.Tx) error {
 		var err error
 		out, err = tx.MockPresets().Get(id)
 		if err != nil {

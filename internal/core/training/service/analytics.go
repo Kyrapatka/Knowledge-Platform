@@ -29,8 +29,26 @@ func (t *eventTx) Folder(id uuid.UUID) (folder.Folder, error) {
 	return f, err
 }
 func (s *Service) transact(ctx context.Context, user uuid.UUID, fn func(repository.Tx) error) error {
+	return s.transactWith(ctx, user, s.store.Transact, fn)
+}
+
+func (s *Service) transactRetryable(ctx context.Context, user uuid.UUID, fn func(repository.Tx) error) error {
+	if store, ok := s.store.(interface {
+		TransactRetryable(context.Context, uuid.UUID, func(repository.Tx) error) error
+	}); ok {
+		return s.transactWith(ctx, user, store.TransactRetryable, fn)
+	}
+	return s.transact(ctx, user, fn)
+}
+
+func (s *Service) transactWith(
+	ctx context.Context,
+	user uuid.UUID,
+	begin func(context.Context, uuid.UUID, func(repository.Tx) error) error,
+	fn func(repository.Tx) error,
+) error {
 	var pending *eventTx
-	err := s.store.Transact(ctx, user, func(tx repository.Tx) error {
+	err := begin(ctx, user, func(tx repository.Tx) error {
 		pending = &eventTx{Tx: tx, templates: map[string]string{}}
 		return fn(pending)
 	})

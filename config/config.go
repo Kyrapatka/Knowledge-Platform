@@ -20,10 +20,11 @@ const (
 )
 
 type Config struct {
-	Analytics   Analytics
-	LogLevel    string
-	LogFormat   string
-	DatabaseURL string
+	Analytics            Analytics
+	LogLevel             string
+	LogFormat            string
+	DatabaseURL          string
+	CapacitySnapshotPath string
 
 	HTTPPublicOrigin         string
 	HTTPTrustedProxies       []string
@@ -36,6 +37,7 @@ type Config struct {
 	JWTIssuer       string
 	AccessTokenTTL  time.Duration
 	RefreshTokenTTL time.Duration
+	BrowserAuth     BrowserAuth
 }
 
 func Load() (Config, error) {
@@ -119,12 +121,17 @@ func Load() (Config, error) {
 	if limits.Window, err = durationFromEnv("AUTH_RATE_WINDOW", limits.Window); err != nil {
 		return Config{}, err
 	}
-	return Config{
+	browserAuth, err := loadBrowserAuth()
+	if err != nil {
+		return Config{}, err
+	}
+	cfg := Config{
 		HTTPPublicOrigin: os.Getenv("HTTP_PUBLIC_ORIGIN"), HTTPTrustedProxies: proxies, HTTPSlowRequestThreshold: slowThreshold, AuthLimits: limits,
-		Analytics:   analyticsConfig,
-		LogLevel:    logLevel,
-		LogFormat:   logFormat,
-		DatabaseURL: databaseURL,
+		Analytics:            analyticsConfig,
+		LogLevel:             logLevel,
+		LogFormat:            logFormat,
+		DatabaseURL:          databaseURL,
+		CapacitySnapshotPath: os.Getenv("ATLAS_CAPACITY_SNAPSHOT_FILE"),
 
 		HTTPAddress:         httpAddress,
 		HTTPShutdownTimeout: shutdownTimeout,
@@ -133,7 +140,12 @@ func Load() (Config, error) {
 		JWTIssuer:       jwtIssuer,
 		AccessTokenTTL:  accessTokenTTL,
 		RefreshTokenTTL: refreshTokenTTL,
-	}, nil
+		BrowserAuth:     browserAuth,
+	}
+	if _, err := cfg.CookieOrigin(); err != nil {
+		return Config{}, err
+	}
+	return cfg, nil
 }
 
 func choiceFromEnv(key, fallback string, allowed []string) (string, error) {

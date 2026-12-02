@@ -3,20 +3,25 @@ package postgres
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
 
+	authpg "github.com/Kyrapatka/knowledge-platform/internal/auth/repository/postgres"
+	folderdomain "github.com/Kyrapatka/knowledge-platform/internal/core/folder"
 	folderconfig "github.com/Kyrapatka/knowledge-platform/internal/core/folder/config"
 	folder "github.com/Kyrapatka/knowledge-platform/internal/core/folder/model"
 	folderpg "github.com/Kyrapatka/knowledge-platform/internal/core/folder/repository/postgres"
+	materialdomain "github.com/Kyrapatka/knowledge-platform/internal/core/material"
 	material "github.com/Kyrapatka/knowledge-platform/internal/core/material/model"
 	materialpg "github.com/Kyrapatka/knowledge-platform/internal/core/material/repository/postgres"
 	"github.com/Kyrapatka/knowledge-platform/internal/core/training/model"
 	"github.com/Kyrapatka/knowledge-platform/internal/core/training/repository"
+	"github.com/Kyrapatka/knowledge-platform/internal/platform/access"
+	"github.com/Kyrapatka/knowledge-platform/internal/platform/resourceregistry"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
 )
 
 type RuntimeStore struct{ db *gorm.DB }
@@ -30,29 +35,44 @@ type runtimeTx struct {
 }
 
 func (s *RuntimeStore) Transact(ctx context.Context, user uuid.UUID, fn func(repository.Tx) error) error {
+	return s.transact(ctx, user, resourceregistry.ShortOnce, fn)
+}
+
+func (s *RuntimeStore) Read(ctx context.Context, user uuid.UUID, fn func(repository.Tx) error) error {
 	if user == uuid.Nil {
 		return repository.ErrNotFound
 	}
-	return translate(s.db.WithContext(ctx).Transaction(func(db *gorm.DB) error {
+	return translate(authpg.ReadRequest(ctx, s.db, user, func(db *gorm.DB) error {
+		return fn(&runtimeTx{db, db.Statement.Context, user})
+	}))
+}
+
+// TransactRetryable is used by commands that own an atomic receipt and rebuild
+// their response and pending events when PostgreSQL aborts an attempt.
+func (s *RuntimeStore) TransactRetryable(ctx context.Context, user uuid.UUID, fn func(repository.Tx) error) error {
+	return s.transact(ctx, user, resourceregistry.ShortRetry, fn)
+}
+
+func (s *RuntimeStore) transact(ctx context.Context, user uuid.UUID, mode resourceregistry.TransactionMode, fn func(repository.Tx) error) error {
+	if user == uuid.Nil {
+		return repository.ErrNotFound
+	}
+	return translate(resourceregistry.Transact(ctx, s.db, mode, func(db *gorm.DB) error {
 		// A local row lock also protects empty-folder plan overlap and creation
 		// of absent progress rows. All training commands acquire it first.
-		var identity struct{ ID uuid.UUID }
-		if err := db.Table("users").Clauses(clause.Locking{Strength: "UPDATE"}).Where("id = ?", user).Take(&identity).Error; err != nil {
+		if err := authpg.LockRequestAccount(db, user); err != nil {
 			return translate(err)
 		}
-		return fn(&runtimeTx{db, ctx, user})
+		return fn(&runtimeTx{db, db.Statement.Context, user})
 	}))
 }
 
 func (t *runtimeTx) Folder(id uuid.UUID) (folder.Folder, error) {
-	var count int64
-	if err := t.db.Table("folders").Where("id = ? AND owner_id = ? AND deleted_at IS NULL", id, t.user).Count(&count).Error; err != nil {
-		return folder.Folder{}, err
-	}
-	if count == 0 {
+	f, err := folderpg.NewRepository(t.db).GetByIDForOwner(t.ctx, id, t.user)
+	if errors.Is(err, folderdomain.ErrNotFound) {
 		return folder.Folder{}, repository.ErrNotFound
 	}
-	return folderpg.NewRepository(t.db).GetByID(t.ctx, id)
+	return f, err
 }
 
 func (t *runtimeTx) SaveDefaults(id uuid.UUID, c folderconfig.TrainingConfig, version int64, now time.Time) error {
@@ -60,8 +80,9 @@ func (t *runtimeTx) SaveDefaults(id uuid.UUID, c folderconfig.TrainingConfig, ve
 	if err != nil {
 		return err
 	}
-	r := t.db.Table("folders").Where("id = ? AND owner_id = ? AND training_config_version = ?", id, t.user, version).
-		Updates(map[string]any{"training_config": b, "training_config_version": version + 1, "updated_at": now})
+	folders := access.PrivateFolders(t.db, t.user).Where("f.id = ?", id).Select("f.id")
+	query := t.db.Table("folders").Where("id IN (?) AND training_config_version = ?", folders, version)
+	r := query.Updates(map[string]any{"training_config": b, "training_config_version": version + 1, "updated_at": now})
 	if r.Error != nil {
 		return r.Error
 	}
@@ -80,8 +101,9 @@ func (t *runtimeTx) HasPlanOverlap(ids []uuid.UUID, track model.ProgressTrack) (
 
 func (t *runtimeTx) HasIncompatibleProgress(ids []uuid.UUID, track model.ProgressTrack, key string, version int) (bool, error) {
 	var n int64
-	err := t.db.Table("user_material_progress p").Joins("JOIN materials m ON m.id=p.material_id").
-		Where("p.user_id=? AND p.track=? AND p.plan_id IS NULL AND m.deleted_at IS NULL AND m.folder_id IN ? AND (p.algorithm_key<>? OR p.algorithm_version<>?)", t.user, track, ids, key, version).Count(&n).Error
+	query := t.db.Table("user_material_progress p").Joins("JOIN materials m ON m.id=p.material_id")
+	query = activeTrainingMaterials(query, t.user)
+	err := query.Where("p.user_id=? AND p.track=? AND p.plan_id IS NULL AND m.folder_id IN ? AND (p.algorithm_key<>? OR p.algorithm_version<>?)", t.user, track, ids, key, version).Count(&n).Error
 	return n > 0, err
 }
 
@@ -213,23 +235,30 @@ func (t *runtimeTx) FinishSession(id uuid.UUID, status model.Status, now time.Ti
 
 type itemRow struct {
 	SessionID    uuid.UUID
-	MaterialID   uuid.UUID
+	MaterialID   *uuid.UUID
 	Position     int64
 	State        string
 	Presentation []byte
 }
 
 func (t *runtimeTx) Items(session uuid.UUID) ([]model.SessionItem, error) {
-	if _, err := t.Session(session); err != nil {
+	var rows []itemRow
+	if err := t.db.Table("training_sessions s").
+		Joins("LEFT JOIN training_session_items i ON i.session_id=s.id AND i.state='active'").
+		Where("s.id=? AND s.user_id=?", session, t.user).
+		Select("s.id AS session_id,i.material_id,COALESCE(i.position,0) AS position,COALESCE(i.state,'') AS state,i.presentation").
+		Order("i.position,i.material_id").Scan(&rows).Error; err != nil {
 		return nil, err
 	}
-	var rows []itemRow
-	if err := t.db.Table("training_session_items").Where("session_id=? AND state='active'", session).Order("position, material_id").Find(&rows).Error; err != nil {
-		return nil, err
+	if len(rows) == 0 {
+		return nil, repository.ErrNotFound
 	}
 	items := make([]model.SessionItem, 0, len(rows))
 	for _, r := range rows {
-		i := model.SessionItem{SessionID: r.SessionID, MaterialID: r.MaterialID, Position: r.Position, State: r.State}
+		if r.MaterialID == nil {
+			continue
+		}
+		i := model.SessionItem{SessionID: r.SessionID, MaterialID: *r.MaterialID, Position: r.Position, State: r.State}
 		if len(r.Presentation) > 0 {
 			if err := json.Unmarshal(r.Presentation, &i.Presentation); err != nil {
 				return nil, err
@@ -241,34 +270,37 @@ func (t *runtimeTx) Items(session uuid.UUID) ([]model.SessionItem, error) {
 }
 
 func (t *runtimeTx) SaveItem(i model.SessionItem) error {
-	if _, err := t.Session(i.SessionID); err != nil {
-		return err
-	}
-	var b []byte
+	var presentation any
 	if i.Presentation != nil {
-		var err error
-		b, err = json.Marshal(i.Presentation)
+		b, err := json.Marshal(i.Presentation)
 		if err != nil {
 			return err
 		}
+		presentation = string(b)
 	}
-	r := itemRow{i.SessionID, i.MaterialID, i.Position, i.State, b}
-	return t.db.Table("training_session_items").Clauses(clause.OnConflict{
-		Columns:   []clause.Column{{Name: "session_id"}, {Name: "material_id"}},
-		DoUpdates: clause.AssignmentColumns([]string{"position", "state", "presentation"}),
-	}).Create(&r).Error
+	r := t.db.Exec(`INSERT INTO training_session_items(session_id,material_id,position,state,presentation)
+		SELECT s.id,CAST(? AS uuid),CAST(? AS bigint),?,CAST(? AS jsonb) FROM training_sessions s WHERE s.id=? AND s.user_id=?
+		ON CONFLICT(session_id,material_id) DO UPDATE SET position=excluded.position,state=excluded.state,presentation=excluded.presentation`,
+		i.MaterialID, i.Position, i.State, presentation, i.SessionID, t.user)
+	if r.Error == nil && r.RowsAffected == 0 {
+		return repository.ErrNotFound
+	}
+	return r.Error
+}
+
+// activeTrainingMaterials scopes a query containing the materials alias m and
+// supplies the folder alias f for algorithms that need its configuration.
+func activeTrainingMaterials(query *gorm.DB, user uuid.UUID) *gorm.DB {
+	folders := access.PrivateFolders(query.Session(&gorm.Session{NewDB: true}), user)
+	return access.ScopePrivateMaterials(query, folders)
 }
 
 func (t *runtimeTx) Material(id uuid.UUID) (material.Material, error) {
-	var n int64
-	err := t.db.Table("materials m").Joins("JOIN folders f ON f.id=m.folder_id").Where("m.id=? AND f.owner_id=? AND m.deleted_at IS NULL AND f.deleted_at IS NULL", id, t.user).Count(&n).Error
-	if err != nil {
-		return material.Material{}, err
-	}
-	if n == 0 {
+	m, err := materialpg.NewRepository(t.db).GetByIDForOwner(t.ctx, id, t.user)
+	if errors.Is(err, materialdomain.ErrNotFound) {
 		return material.Material{}, repository.ErrNotFound
 	}
-	return materialpg.NewRepository(t.db).GetByID(t.ctx, id)
+	return m, err
 }
 
 func (t *runtimeTx) Candidates(p model.TrainingPlan, session uuid.UUID, now time.Time, limit int) ([]material.Material, error) {
@@ -302,9 +334,8 @@ func (t *runtimeTx) Candidates(p model.TrainingPlan, session uuid.UUID, now time
 	}
 	// Normal recall eligibility is content + SRS state, not interview editorial
 	// status. Keep this independent of the graph selector (including draft policy).
-	query := t.db.Table("materials m").Joins("JOIN folders f ON f.id=m.folder_id").
-		Joins(join, joinArgs...).
-		Where("f.owner_id=? AND m.deleted_at IS NULL AND f.deleted_at IS NULL", t.user).Where("("+strings.Join(alternatives, " OR ")+")", args...).
+	query := activeTrainingMaterials(t.db.Table("materials m"), t.user).Joins(join, joinArgs...).
+		Where("("+strings.Join(alternatives, " OR ")+")", args...).
 		Where("(p.material_id IS NULL OR (p.algorithm_key=? AND p.algorithm_version=? AND p.next_review_at<=?))", p.AlgorithmKey, p.AlgorithmVersion, now).
 		Where("NOT EXISTS (SELECT 1 FROM training_session_items i WHERE i.session_id=? AND i.material_id=m.id AND i.state='active')", session)
 	if p.AlgorithmKey == "formula_adaptive" {
@@ -319,15 +350,11 @@ func (t *runtimeTx) Candidates(p model.TrainingPlan, session uuid.UUID, now time
 	if err != nil {
 		return nil, err
 	}
-	materials := make([]material.Material, 0, len(ids))
-	for _, id := range ids {
-		m, err := t.Material(id)
-		if err != nil {
-			return nil, err
-		}
-		materials = append(materials, m)
+	materials, err := materialpg.NewRepository(t.db).ListInOrderForOwner(t.ctx, ids, t.user)
+	if errors.Is(err, materialdomain.ErrNotFound) {
+		return nil, repository.ErrNotFound
 	}
-	return materials, nil
+	return materials, err
 }
 
 func (t *runtimeTx) Progress() repository.ProgressRepository { return NewProgressRepository(t.db) }
@@ -362,10 +389,9 @@ func (t *runtimeTx) SaveEvent(e model.TrainingEvent) error {
 }
 func (t *runtimeTx) Summary(session uuid.UUID) (model.SessionSummary, error) {
 	var s model.SessionSummary
-	if _, err := t.Session(session); err != nil {
-		return s, err
-	}
-	err := t.db.Table("training_events").Where("user_id=? AND session_id=? AND undone_at IS NULL", t.user, session).Select(`
+	r := t.db.Table("training_sessions s").
+		Joins("LEFT JOIN training_events e ON e.session_id=s.id AND e.user_id=s.user_id AND e.undone_at IS NULL").
+		Where("s.id=? AND s.user_id=?", session, t.user).Group("s.id").Select(`
 		COUNT(*) FILTER (WHERE action IN ('correct','wrong') AND review_credit) AS scheduled_reviews,
 		COUNT(*) FILTER (WHERE action IN ('correct','wrong') AND NOT review_credit) AS interview_probes,
 		COUNT(*) FILTER (WHERE action='correct') AS correct,
@@ -374,6 +400,9 @@ func (t *runtimeTx) Summary(session uuid.UUID) (model.SessionSummary, error) {
 		COUNT(*) FILTER (WHERE action='rollback') AS rollback,
 		COUNT(*) FILTER (WHERE action='skip_rehab') AS skip_rehab,
 		COUNT(DISTINCT material_id) FILTER (WHERE action IN ('correct','wrong')) AS materials_reviewed,
-		COUNT(*) FILTER (WHERE action='correct' AND stage_after>stage_before) AS stage_promotions`).Scan(&s).Error
-	return s, err
+		COUNT(*) FILTER (WHERE action='correct' AND stage_after>stage_before) AS stage_promotions`).Scan(&s)
+	if r.Error == nil && r.RowsAffected == 0 {
+		return s, repository.ErrNotFound
+	}
+	return s, r.Error
 }

@@ -35,6 +35,10 @@ func NewServiceWithClock(store repository.RuntimeStore, clock func() time.Time) 
 	return &Service{ExerciseService: NewExerciseService(repository.ExercisesIn(store), clock), ProgressService: NewProgressService(repository.ProgressViewsIn(store), r), store: store, registry: r, now: clock}
 }
 
+func (s *Service) read(ctx context.Context, user uuid.UUID, fn func(repository.Tx) error) error {
+	return repository.ReadRuntime(ctx, s.store, user, fn)
+}
+
 type CreatePlanRequest struct {
 	RefillThreshold *int        `json:"refill_threshold,omitempty"`
 	HorizonDays     int         `json:"horizon_days"`
@@ -50,7 +54,7 @@ type FolderDefaults struct {
 
 func (s *Service) FolderDefaults(ctx context.Context, user, id uuid.UUID) (FolderDefaults, error) {
 	var out FolderDefaults
-	err := s.transact(ctx, user, func(tx repository.Tx) error {
+	err := s.read(ctx, user, func(tx repository.Tx) error {
 		f, err := tx.Folder(id)
 		if err != nil {
 			return err
@@ -214,7 +218,14 @@ func validateCard(c folderconfig.FolderConfig) error {
 
 func (s *Service) GetPlan(ctx context.Context, user, id uuid.UUID) (model.TrainingPlan, error) {
 	var out model.TrainingPlan
-	err := s.transact(ctx, user, func(tx repository.Tx) error { var err error; out, err = tx.Plan(id); return err })
+	err := s.read(ctx, user, func(tx repository.Tx) error {
+		plan, err := tx.Plan(id)
+		if err != nil {
+			return err
+		}
+		out, err = projectPlan(tx, plan)
+		return err
+	})
 	return out, err
 }
 func (s *Service) ListPlans(ctx context.Context, user uuid.UUID, limit, offset int) ([]model.TrainingPlan, error) {
@@ -222,7 +233,14 @@ func (s *Service) ListPlans(ctx context.Context, user uuid.UUID, limit, offset i
 		return nil, ErrInvalid
 	}
 	var out []model.TrainingPlan
-	err := s.transact(ctx, user, func(tx repository.Tx) error { var err error; out, err = tx.Plans(limit, offset); return err })
+	err := s.read(ctx, user, func(tx repository.Tx) error {
+		var err error
+		out, err = tx.Plans(limit, offset)
+		if err != nil {
+			return err
+		}
+		return projectPlans(tx, out)
+	})
 	return out, err
 }
 func (s *Service) CancelPlan(ctx context.Context, user, id uuid.UUID) (model.TrainingPlan, error) {
@@ -247,7 +265,11 @@ func (s *Service) CancelPlan(ctx context.Context, user, id uuid.UUID) (model.Tra
 				sessionEvent(tx, analytics.TrainingAbandoned, p, active, s.now().UTC())
 			}
 		}
-		out, err = tx.Plan(id)
+		p, err = tx.Plan(id)
+		if err != nil {
+			return err
+		}
+		out, err = projectPlan(tx, p)
 		return err
 	})
 	return out, err

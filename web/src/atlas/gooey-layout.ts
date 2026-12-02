@@ -13,6 +13,61 @@ type Box = {
 };
 const visible = (r: Box) =>
   r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
+
+const svgNamespace = "http://www.w3.org/2000/svg";
+const maxGooeyPairs = 8;
+
+function createGooeySurface() {
+  const layer = document.createElementNS(svgNamespace, "svg");
+  layer.classList.add("gooey-surface-layer");
+  layer.setAttribute("aria-hidden", "true");
+  layer.setAttribute("viewBox", `0 0 ${innerWidth} ${innerHeight}`);
+
+  const filterId = "atlas-gooey-" + ++serial;
+  const defs = document.createElementNS(svgNamespace, "defs");
+  const filter = document.createElementNS(svgNamespace, "filter");
+  filter.setAttribute("id", filterId);
+  filter.setAttribute("x", "-20%");
+  filter.setAttribute("y", "-20%");
+  filter.setAttribute("width", "140%");
+  filter.setAttribute("height", "140%");
+  filter.setAttribute("color-interpolation-filters", "sRGB");
+  const blur = document.createElementNS(svgNamespace, "feGaussianBlur");
+  blur.setAttribute("stdDeviation", "12");
+  const colors = document.createElementNS(svgNamespace, "feColorMatrix");
+  colors.setAttribute("values", "1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 18 -7");
+  filter.append(blur, colors);
+  defs.append(filter);
+
+  const fill = document.createElementNS(svgNamespace, "g");
+  fill.setAttribute("filter", `url(#${filterId})`);
+  fill.setAttribute(
+    "fill",
+    getComputedStyle(document.documentElement)
+      .getPropertyValue("--surface")
+      .trim() || "#17191c",
+  );
+  const pairs = Array.from({ length: maxGooeyPairs }, () => {
+    const group = document.createElementNS(svgNamespace, "g");
+    const first = document.createElementNS(svgNamespace, "rect");
+    const second = document.createElementNS(svgNamespace, "rect");
+    first.setAttribute("rx", "20");
+    second.setAttribute("rx", "20");
+    group.setAttribute("visibility", "hidden");
+    group.append(first, second);
+    fill.append(group);
+    return { group, first, second };
+  });
+  layer.append(defs, fill);
+  return { layer, pairs };
+}
+
+function positionGooeyRect(rectangle: SVGRectElement, box: Box) {
+  rectangle.setAttribute("x", String(box.left));
+  rectangle.setAttribute("y", String(box.top));
+  rectangle.setAttribute("width", String(box.width));
+  rectangle.setAttribute("height", String(box.height));
+}
 export function cancelGooeyLayout() {
   cancelAnimationFrame(raf);
   running.forEach((a) => a.cancel());
@@ -230,26 +285,20 @@ export function animateFolderLayout(
       ),
     );
   }
-  const ns = "http://www.w3.org/2000/svg";
-  let svg: SVGSVGElement | undefined;
+  let surface: ReturnType<typeof createGooeySurface> | undefined;
   let ticks = 0,
     totalMs = 0,
     lastFrame = performance.now(),
     maxGap = 0,
     missed = 0;
   if (!fallback && animated.length > 1) {
-    svg = document.createElementNS(ns, "svg");
-    svg.classList.add("gooey-surface-layer");
-    svg.setAttribute("aria-hidden", "true");
-    svg.setAttribute("viewBox", `0 0 ${innerWidth} ${innerHeight}`);
-    const filter = "atlas-gooey-" + ++serial;
-    svg.innerHTML = `<defs><filter id="${filter}" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="12"/><feColorMatrix values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 18 -7"/></filter></defs><g filter="url(#${filter})" fill="${getComputedStyle(document.documentElement).getPropertyValue("--surface").trim() || "#17191c"}"></g>`;
-    container.prepend(svg);
+    surface = createGooeySurface();
+    container.prepend(surface.layer);
   }
   const start = performance.now();
   container.dataset.gooeyState = "transitioning";
   const stop = () => {
-    svg?.remove();
+    surface?.layer.remove();
     ghostNodes.forEach((n) => n.remove());
     resets.forEach((fn) => fn());
     if (container.isConnected) {
@@ -274,12 +323,10 @@ export function animateFolderLayout(
     const frameStart = performance.now(),
       t = Math.min(1, (now - start) / duration);
     let pairs = 0;
-    if (svg) {
-      const group = svg.querySelector("g")!;
+    if (surface) {
       const rects = animated.slice(0, 24).map((n) => n.getBoundingClientRect());
       const used = new Set<number>();
-      const shapes: string[] = [];
-      for (let i = 0; i < rects.length && pairs < 8; i++) {
+      for (let i = 0; i < rects.length && pairs < maxGooeyPairs; i++) {
         if (used.has(i)) continue;
         const a = rects[i];
         let nearest = -1,
@@ -302,16 +349,20 @@ export function animateFolderLayout(
         if (alpha < 0.03) continue;
         used.add(i);
         used.add(nearest);
+        const { group, first, second } = surface.pairs[pairs];
+        positionGooeyRect(first, a);
+        positionGooeyRect(second, b);
+        group.setAttribute("opacity", String(alpha));
+        group.setAttribute("visibility", "visible");
         pairs++;
-        shapes.push(
-          `<g opacity="${alpha}"><rect x="${a.left}" y="${a.top}" width="${a.width}" height="${a.height}" rx="20"/><rect x="${b.left}" y="${b.top}" width="${b.width}" height="${b.height}" rx="20"/></g>`,
-        );
       }
-      group.innerHTML = shapes.join("");
+      for (let i = pairs; i < maxGooeyPairs; i++) {
+        surface.pairs[i].group.setAttribute("visibility", "hidden");
+      }
       container.dataset.gooeyPairs = String(pairs);
       if (ticks > 8 && maxGap > 90) {
-        svg.remove();
-        svg = undefined;
+        surface.layer.remove();
+        surface = undefined;
         container.dataset.gooeyFallback = "slow-frames";
       }
     }

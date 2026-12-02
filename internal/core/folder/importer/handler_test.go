@@ -4,9 +4,12 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"io"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
+	"net/textproto"
+	"strings"
 	"testing"
 
 	"github.com/gin-gonic/gin"
@@ -89,6 +92,82 @@ func TestUploadLimitsAndExtension(t *testing.T) {
 	response = performUpload(t, router, "/folders/import/validate", "folder.json", make([]byte, MaxFileSize+1))
 	if response.Code != http.StatusRequestEntityTooLarge {
 		t.Fatalf("large status = %d, body=%s", response.Code, response.Body.String())
+	}
+}
+
+func TestUploadAcceptsOnlyOneUnencodedJSONFile(t *testing.T) {
+	valid := envelopeJSON(TemplateEnglishWords, "English", `{"word":"word","translation":"слово"}`)
+	for _, test := range []struct {
+		name, requestHeader, requestValue, partHeader, partValue, extraPart string
+		want                                                                int
+	}{
+		{name: "browser JSON file", partHeader: "Content-Type", partValue: "application/json", want: http.StatusCreated},
+		{name: "duplicate file", extraPart: `form-data; name="file"; filename="second.json"`, want: http.StatusBadRequest},
+		{name: "unexpected field", extraPart: `form-data; name="extra"`, want: http.StatusBadRequest},
+		{name: "encoded request", requestHeader: "Content-Encoding", requestValue: "gzip", want: http.StatusUnsupportedMediaType},
+		{name: "ambiguous media type", requestHeader: "Content-Type", requestValue: "application/json", want: http.StatusUnsupportedMediaType},
+		{name: "encoded part", partHeader: "Content-Transfer-Encoding", partValue: "quoted-printable", want: http.StatusUnsupportedMediaType},
+		{name: "unsupported part media type", partHeader: "Content-Type", partValue: "text/html", want: http.StatusUnsupportedMediaType},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			var body bytes.Buffer
+			writer := multipart.NewWriter(&body)
+			header := textproto.MIMEHeader{"Content-Disposition": {`form-data; name="file"; filename="folder.JSON"`}}
+			request := httptest.NewRequest(http.MethodPost, "/folders/import", io.NopCloser(&body))
+			request.Header.Set("Content-Type", writer.FormDataContentType())
+			if test.requestHeader != "" {
+				request.Header.Add(test.requestHeader, test.requestValue)
+			}
+			if test.partHeader != "" {
+				header.Set(test.partHeader, test.partValue)
+			}
+			part, err := writer.CreatePart(header)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := part.Write(valid); err != nil {
+				t.Fatal(err)
+			}
+			if test.extraPart != "" {
+				if _, err := writer.CreatePart(textproto.MIMEHeader{"Content-Disposition": {test.extraPart}}); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err := writer.Close(); err != nil {
+				t.Fatal(err)
+			}
+			service := &fakeImportService{}
+			response := httptest.NewRecorder()
+			importRouter(service).ServeHTTP(response, request)
+			if response.Code != test.want || service.importCalled != (test.want == http.StatusCreated) {
+				t.Fatalf("status=%d want=%d service called=%v body=%s", response.Code, test.want, service.importCalled, response.Body)
+			}
+		})
+	}
+}
+
+func TestUploadEnforcesActualBodyLimitWithoutContentLength(t *testing.T) {
+	var body bytes.Buffer
+	writer := multipart.NewWriter(&body)
+	part, err := writer.CreateFormFile("file", "folder.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := part.Write(envelopeJSON(TemplateEnglishWords, "English", `{"word":"word","translation":"слово"}`)); err != nil {
+		t.Fatal(err)
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+	// An epilogue is outside the file, but must count toward the request cap.
+	stream := io.MultiReader(&body, strings.NewReader(strings.Repeat(" ", MaxFileSize+128*1024)))
+	request := httptest.NewRequest(http.MethodPost, "/folders/import", stream)
+	request.Header.Set("Content-Type", writer.FormDataContentType())
+	service := &fakeImportService{}
+	response := httptest.NewRecorder()
+	importRouter(service).ServeHTTP(response, request)
+	if response.Code != http.StatusRequestEntityTooLarge || service.importCalled {
+		t.Fatalf("status=%d service called=%v body=%s", response.Code, service.importCalled, response.Body)
 	}
 }
 

@@ -39,7 +39,7 @@ func TestOptionalAnalyticsAndMetricsWiring(t *testing.T) {
 		}
 		checkProbe(t, a.server.Handler, "/ready", 200, "ok")
 		w := httptest.NewRecorder()
-		a.server.Handler.ServeHTTP(w, httptest.NewRequest("GET", "/metrics", nil))
+		a.server.Handler.ServeHTTP(w, appRequest("GET", "/metrics", nil))
 		if w.Code != 200 || !strings.Contains(w.Body.String(), "http_requests_total") {
 			t.Fatal("metrics not wired")
 		}

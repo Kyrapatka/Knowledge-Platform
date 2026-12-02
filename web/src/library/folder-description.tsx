@@ -1,5 +1,7 @@
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { ExternalMarkdownLink } from "../external-markdown-link";
+
 export function FolderDescription({
   value,
   compact = false,
@@ -13,14 +15,7 @@ export function FolderDescription({
         remarkPlugins={[remarkGfm]}
         skipHtml
         components={{
-          a: ({ href, children }) =>
-            href && /^https?:\/\//i.test(href) ? (
-              <a href={href} target="_blank" rel="noopener noreferrer">
-                {children}
-              </a>
-            ) : (
-              <span>{children}</span>
-            ),
+          a: ExternalMarkdownLink,
           img: ({ alt }) => <span>{alt || ""}</span>,
         }}
       >

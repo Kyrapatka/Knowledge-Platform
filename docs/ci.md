@@ -9,6 +9,14 @@ permissions, Go/npm caches and cancellation of older runs for the same ref.
 | frontend | Node 22, npm ci, Quick Import tests, TypeScript, Prettier, OpenAPI, production build |
 | integration | PostgreSQL 16; both DB variables, strict runner without skipped tests, migration smoke |
 | e2e | After other jobs; dedicated PostgreSQL 16, migrations, built UI, API, /ready, managed Chromium, application Playwright tests |
+| immutable build candidate | Only a push to the repository default branch after e2e. Exports an OCI archive, BuildKit provenance and SBOM attestations, SHA and migration checksums. No deployment or registry push. |
+
+The candidate archive is a staging input. A separate, approved release verifies
+the same digest, the migration and restore evidence, compatibility and signing.
+The packaged image starts the API only after a read-only schema version and
+checksum check. The runtime database role needs SELECT on the migration tables.
+The developer Compose service explicitly applies local migrations before
+launching the API. [OCI exporter](https://docs.docker.com/build/exporters/oci-docker/).
 
 The backend job has no DB; ordinary Go tests may skip DB suites there. The strict
 integration job runs them against real isolated schemas and fails on any skip.
@@ -28,6 +36,38 @@ populated database requires separate evidence.
 
 `make test-all` runs `check`, `test-integration`, `migrate-test`, `frontend-check`
 and `test-e2e` in order. It uses an already running API for Playwright.
+
+### Physical capacity verification
+
+`ATLAS_CAPACITY_SNAPSHOT_FILE` enables physical write admission for the API.
+Set it to an absolute path on a local filesystem. The API reads a snapshot
+every five seconds from a path writable only by the trusted storage monitor.
+Publish updates by atomic file replacement and grant the API read access.
+Report real filesystem totals and bytes available to the service on the volumes
+that hold PostgreSQL data, WAL and temporary imports. When PostgreSQL data and
+WAL share a volume, report that volume in both fields. The API's filesystem can
+be on a different host or mount than PostgreSQL storage.
+
+```json
+{
+  "observed_at": "2026-12-02T05:00:00Z",
+  "database": { "total_bytes": 107374182400, "available_bytes": 64424509440 },
+  "wal": { "total_bytes": 107374182400, "available_bytes": 64424509440 },
+  "temporary": { "total_bytes": 10737418240, "available_bytes": 6442450944 }
+}
+```
+
+Use the timestamp of the original measurement and replace it with each new
+sample. The monitor retains a `pending_hold` with `since` and `mode`
+(`growth_paused` or `critical_only`) after recording pressure so an API restart
+inherits the hold. After at least two minutes of continuously safe samples,
+publish `recovery` with `at` and the `audit_id` issued by the operator's recovery
+record. The API checks the observation interval and the timestamp of the review.
+
+The focused PostgreSQL test `TestPhysicalCapacityBlocksGrowthAndKeepsReadsAndLogout`
+uses a synthetic WAL sample and checks persisted state after growth rejection
+and logout. Capacity measurements and publisher trust must be verified for the
+deployment before relying on this gate.
 
 ## Browser checks
 
@@ -54,7 +94,21 @@ runs the entire file. Each scenario controls its viewport and input emulation.
 pwsh -NoProfile -File scripts/atlas-test-env/smoke.ps1
 pwsh -NoProfile -File scripts/atlas-test-env/smoke.ps1 -Spec library-copy.spec.ts
 pwsh -NoProfile -File scripts/atlas-test-env/smoke.ps1 -Spec mvp.spec.ts -Grep "mobile: formula exercise" -RequireApiEvidence
+pwsh -NoProfile -File scripts/atlas-test-env/smoke.ps1 -ResourceRegistry -RequireApiEvidence
+pwsh -NoProfile -File scripts/atlas-test-env/smoke.ps1 -CookieAuth -Spec cookie-auth.spec.ts -RequireApiEvidence
 ```
+
+For the CSP and Markdown regression, install the browser engines from the
+pinned Playwright package and select the browser matrix.
+
+```powershell
+node web/node_modules/@playwright/test/cli.js install chromium firefox webkit
+pwsh -NoProfile -File scripts/atlas-test-env/smoke.ps1 -ResourceRegistry -BrowserMatrix -Spec atlas-content-security.spec.ts -RequireApiEvidence
+```
+
+The matrix runs Chromium, Firefox and WebKit against the same isolated
+application with a 390×844 touch viewport. The frontend check also scans the
+application source for prohibited HTML and evaluation sinks.
 
 This path requires PowerShell 7, Go, Node/npm, Microsoft Edge and the PostgreSQL
 server tools. It checks the standard PostgreSQL 17 install location. Set
@@ -72,8 +126,26 @@ server on that endpoint. The normal Playwright command and GitHub workflow still
 use their existing API setup.
 
 The runner uses the disposable database for application and test database URLs.
+Select `-ResourceRegistry` to apply maintenance migration 28 and then apply and
+verify the latest automatic migrations on the disposable database.
+`-CookieAuth` includes that path and configures direct loopback HTTP with fresh
+test keys held in the disposable working copy.
 It disables observability and rollback opt-ins that target separate services,
-and clears the account-file override so the test provisions its own account.
+ignores any external capacity snapshot, and clears the account-file override so
+the test provisions its own account.
+
+To exercise password recovery, run the same runner with
+`-CookieAuth -Spec password-recovery.spec.ts -RequireApiEvidence`. Set
+`AUTH_RECOVERY_CODES_ENABLED=true` and point `AUTH_RECOVERY_KEY_FILE` at a
+fresh absolute-path test key file for that process. The key must be
+hex-encoded and distinct from the authentication keys generated by the
+runner. [Recovery configuration](api.md#password-recovery-codes).
+
+For authenticated password change, set `AUTH_PASSWORD_CHANGE_ENABLED=true`
+and use `-CookieAuth -Spec password-change.spec.ts -RequireApiEvidence`.
+The isolated runner seeds a legacy fixture only in its own disposable
+database, then uses the actual login response to verify the recommendation.
+[Password change configuration](api.md#authenticated-password-change).
 
 The runner verifies served JS/CSS hashes against the fresh build and matches
 same-origin browser API responses to JSON logs by `X-Request-ID` and HTTP status.

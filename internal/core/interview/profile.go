@@ -48,8 +48,9 @@ type Profile struct {
 }
 type ProfileRequest struct {
 	Profile
-	ExpectedVersion int  `json:"expected_version"`
-	Ungraded        bool `json:"ungraded"`
+	ExpectedVersion    int  `json:"expected_version"`
+	Ungraded           bool `json:"ungraded"`
+	preserveSeedOrigin bool
 }
 type AliasConstraints struct {
 	RequiresAny    []string `json:"requires_any,omitempty"`

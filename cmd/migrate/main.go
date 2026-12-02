@@ -31,11 +31,17 @@ func run() error {
 	if len(os.Args) > 1 {
 		action = os.Args[1]
 	}
-	if len(os.Args) > 2 || (action != "up" && action != "down" && action != "status" && action != "smoke") {
-		return fmt.Errorf("usage: migrate [up|down|status|smoke]; down rolls back exactly one migration")
+	const usage = "usage: migrate [up|down|status|verify|smoke|baseline|resource-preflight|resource-rehearsal|resource-switch]"
+	if len(os.Args) > 2 {
+		return errors.New(usage)
+	}
+	switch action {
+	case "up", "down", "status", "verify", "smoke", "baseline", "resource-preflight", "resource-rehearsal", "resource-switch":
+	default:
+		return errors.New(usage)
 	}
 	key := "DATABASE_URL"
-	if action == "smoke" {
+	if action == "smoke" || action == "resource-rehearsal" || action == "resource-switch" {
 		key = "TRAINING_TEST_DATABASE_URL"
 	}
 	dsn := os.Getenv(key)
@@ -80,19 +86,28 @@ func smoke(ctx context.Context, conn *pgx.Conn, directory string) (result error)
 	if err := migrate(ctx, conn, directory, "up"); err != nil {
 		return err
 	}
-	// Latest (26) is conditionally reversible: the freshly migrated schema is empty.
+	// These latest migrations are conditionally reversible in an empty schema.
 	// Review this allowlist when adding a migration instead of assuming every down is safe.
 	var version int64
 	if err := conn.QueryRow(ctx, "SELECT version FROM schema_migrations").Scan(&version); err != nil {
 		return err
 	}
-	if version == 26 {
+	if version == 26 || version == 27 {
 		if err := migrate(ctx, conn, directory, "down"); err != nil {
 			return err
 		}
 		if err := migrate(ctx, conn, directory, "up"); err != nil {
 			return err
 		}
+	}
+	if version == resourceSwitchVersion-1 {
+		if err := migrate(ctx, conn, directory, "resource-switch"); err != nil {
+			return err
+		}
+		if err := migrate(ctx, conn, directory, "up"); err != nil {
+			return err
+		}
+		return migrate(ctx, conn, directory, "verify")
 	}
 	return nil
 }
@@ -102,7 +117,13 @@ func migrationFiles(directory string) ([]string, error) {
 	if err != nil || len(files) == 0 {
 		return nil, fmt.Errorf("no migrations found; run from repository root")
 	}
-	sort.Strings(files)
+	switchFile := filepath.Join(directory, "maintenance", resourceSwitchFile)
+	if _, err := os.Stat(switchFile); err == nil {
+		files = append(files, switchFile)
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return nil, err
+	}
+	sort.Slice(files, func(i, j int) bool { return filepath.Base(files[i]) < filepath.Base(files[j]) })
 	for i, file := range files {
 		n, err := strconv.Atoi(strings.Split(filepath.Base(file), "_")[0])
 		if err != nil || n != i+1 {
@@ -116,70 +137,125 @@ func migrationFiles(directory string) ([]string, error) {
 }
 
 func migrate(ctx context.Context, conn *pgx.Conn, directory, action string) error {
-	files, err := migrationFiles(directory)
+	migrations, err := loadMigrationScripts(directory)
 	if err != nil {
 		return err
 	}
-	// The advisory lock serializes runners; DDL and version changes commit together.
-	if _, err = conn.Exec(ctx, "SELECT pg_advisory_lock(734291065)"); err != nil {
+	// Keep the session lock across all migration transactions.
+	var locked bool
+	if err = conn.QueryRow(ctx, "SELECT pg_try_advisory_lock(734291065)").Scan(&locked); err != nil {
 		return err
+	}
+	if !locked {
+		return fmt.Errorf("another migration runner holds the database lock")
 	}
 	defer conn.Exec(context.Background(), "SELECT pg_advisory_unlock(734291065)")
-	if _, err = conn.Exec(ctx, "CREATE TABLE IF NOT EXISTS schema_migrations (version bigint NOT NULL PRIMARY KEY, dirty boolean NOT NULL)"); err != nil {
+	version, hasLedger, err := migrationState(ctx, conn, migrations)
+	if err != nil {
 		return err
 	}
-	var version int64
-	var dirty bool
-	err = conn.QueryRow(ctx, "SELECT version,dirty FROM schema_migrations LIMIT 1").Scan(&version, &dirty)
-	if err != nil && err != pgx.ErrNoRows {
-		return err
+	switchAvailable := len(migrations) >= resourceSwitchVersion && migrations[resourceSwitchVersion-1].up.name == resourceSwitchFile
+	switchPending := switchAvailable && version < resourceSwitchVersion
+	target := len(migrations)
+	if switchPending {
+		target = resourceSwitchVersion - 1
 	}
-	if dirty {
-		return fmt.Errorf("migration %d is dirty; inspect the database before continuing", version)
+	if action == "baseline" {
+		if hasLedger || version == 0 || version > legacyMigrationCount {
+			return fmt.Errorf("baseline requires an existing version 1–%d without a checksum ledger", legacyMigrationCount)
+		}
+		return baselineLegacyMigrations(ctx, conn, migrations[:version])
 	}
-	if version < 0 || version > int64(len(files)) {
-		return fmt.Errorf("database version %d is outside this checkout's migrations", version)
+	if version > 0 && !hasLedger {
+		return fmt.Errorf("legacy migration version %d has no checksum ledger; verify its schema against a trusted baseline before running migrate baseline", version)
+	}
+	if action == "verify" {
+		if !hasLedger || version != target {
+			return fmt.Errorf("build requires migration %d; database is at %d", target, version)
+		}
+		fmt.Printf("Verified migration %d and recorded checksums.\n", version)
+		return nil
+	}
+	switch action {
+	case "resource-preflight", "resource-rehearsal", "resource-switch":
+		if action == "resource-switch" && switchAvailable && version >= resourceSwitchVersion {
+			fmt.Printf("Resource authority already switched at migration %d.\n", resourceSwitchVersion)
+			return nil
+		}
+		if version != resourceSwitchVersion-1 {
+			return fmt.Errorf("%s requires the foundation expand at migration %d", action, resourceSwitchVersion-1)
+		}
+		if action == "resource-preflight" {
+			return resourcePreflight(ctx, conn)
+		}
+		if !switchAvailable {
+			return fmt.Errorf("the versioned resource switch migration is missing")
+		}
+		migration := migrations[resourceSwitchVersion-1]
+		if action == "resource-rehearsal" {
+			return rehearseResourceBackfill(ctx, conn, migration.up)
+		}
+		return apply(ctx, conn, migration, true, false)
 	}
 	if action == "status" {
-		fmt.Printf("Database migration: %d; available: %d; dirty: false.\n", version, len(files))
+		fmt.Printf("Database migration: %d; available: %d; dirty: false.\n", version, len(migrations))
 		return nil
 	}
 	if action == "down" {
 		if version == 0 {
 			return fmt.Errorf("database has no migration to roll back")
 		}
-		return apply(ctx, conn, strings.TrimSuffix(files[version-1], ".up.sql")+".down.sql", version-1)
+		return apply(ctx, conn, migrations[version-1], false, false)
 	}
-	for i := int(version); i < len(files); i++ {
-		if err := apply(ctx, conn, files[i], int64(i+1)); err != nil {
+	for i := version; i < target; i++ {
+		if err := apply(ctx, conn, migrations[i], true, !hasLedger); err != nil {
 			return err
 		}
+		hasLedger = true
 	}
-	fmt.Printf("Database is ready at migration %d.\n", len(files))
+	fmt.Printf("Database is ready at migration %d.\n", target)
 	return nil
 }
-func apply(ctx context.Context, conn *pgx.Conn, file string, version int64) error {
-	content, err := os.ReadFile(file)
-	if err != nil {
-		return err
+func apply(ctx context.Context, conn *pgx.Conn, migration migrationScript, up, initialize bool) error {
+	part, version := migration.up, migration.version
+	if !up {
+		part, version = migration.down, version-1
 	}
-	tx, err := conn.Begin(ctx)
+	tx, err := beginMigration(ctx, conn)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback(context.Background())
-	if _, err = tx.Exec(ctx, string(content)); err == nil {
-		_, err = tx.Exec(ctx, "DELETE FROM schema_migrations")
+	if initialize {
+		if _, err := tx.Exec(ctx, `CREATE TABLE IF NOT EXISTS schema_migrations (version bigint NOT NULL PRIMARY KEY, dirty boolean NOT NULL)`); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, createChecksumLedger); err != nil {
+			return err
+		}
 	}
-	if err == nil && version > 0 {
-		_, err = tx.Exec(ctx, "INSERT INTO schema_migrations(version,dirty) VALUES($1,false)", version)
+	if up && part.name == resourceSwitchFile {
+		err = runResourceSwitch(ctx, tx, part)
+	} else {
+		_, err = tx.Exec(ctx, string(part.sql))
 	}
 	if err != nil {
-		return fmt.Errorf("migration %s rolled back: %w", filepath.Base(file), err)
+		return fmt.Errorf("migration %s rolled back: %w", part.name, err)
+	}
+	if err := recordMigration(ctx, tx, migration, up); err != nil {
+		return fmt.Errorf("migration %s rolled back: %w", part.name, err)
+	}
+	if _, err := tx.Exec(ctx, "DELETE FROM schema_migrations"); err != nil {
+		return err
+	}
+	if version > 0 {
+		if _, err := tx.Exec(ctx, "INSERT INTO schema_migrations(version,dirty) VALUES($1,false)", version); err != nil {
+			return err
+		}
 	}
 	if err = tx.Commit(ctx); err != nil {
 		return err
 	}
-	fmt.Printf("Applied %s\n", filepath.Base(file))
+	fmt.Printf("Applied %s\n", part.name)
 	return nil
 }

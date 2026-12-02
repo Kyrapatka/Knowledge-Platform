@@ -236,16 +236,76 @@ func TestGraphConcurrentActionsAndAtomicSelection(t *testing.T) {
 	}
 }
 func TestGraphDeletedFolderAndSourceValidation(t *testing.T) {
-	f, p, _ := graphFixture(t)
+	f, p, ids := graphFixture(t)
 	bad := service.StartGraphRequest{CommandID: uuid.New(), Sources: []model.SessionSource{{FolderID: uuid.New()}}}
 	decode[map[string]any](t, f.request(f.user, "POST", "/training/plans/"+p.ID.String()+"/interview-graph", bad), 400)
 	v := startGraph(t, f, p, 5)
 	path := "/training/sessions/" + v.Session.ID.String()
 	f.exec(t, `UPDATE folders SET deleted_at=? WHERE id=?`, f.now, f.folder)
 	decode[map[string]any](t, f.request(f.user, "POST", path+"/actions", actionFor(v.Current, algorithm.Correct)), 409)
-	out := decode[model.SessionView](t, f.request(f.user, "GET", path, nil), 200)
-	if out.Current != nil || out.Session.Status != model.StatusCompleted {
-		t.Fatal("deleted sources not handled")
+	for _, suffix := range []string{"", "/current", "/result"} {
+		response := f.request(f.user, "GET", path+suffix, nil)
+		out := decode[model.SessionView](t, response, 200)
+		if out.Current != nil || out.Session.Status != model.StatusCompleted || out.Graph.Selection != nil {
+			t.Errorf("deleted sources still appear at %s", suffix)
+		}
+		for _, id := range append(ids, f.folder) {
+			if strings.Contains(response.Body.String(), id.String()) {
+				t.Errorf("response at %s exposes a deleted resource", suffix)
+			}
+		}
+	}
+}
+
+func TestMockPreviewDoesNotWaitForAnAccountWriter(t *testing.T) {
+	f, _, _ := graphFixture(t)
+	writer := f.db.Begin()
+	if writer.Error != nil {
+		t.Fatal(writer.Error)
+	}
+	defer writer.Rollback()
+	if err := writer.Exec("SELECT id FROM users WHERE id=? FOR UPDATE", f.user).Error; err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Second)
+	defer cancel()
+	training := service.NewServiceWithClock(pg.NewRuntimeStore(f.db), func() time.Time { return f.now })
+	if _, err := training.PreviewMock(ctx, f.user, service.StartGraphRequest{
+		Sources: []model.SessionSource{{FolderID: f.folder}},
+	}); err != nil {
+		t.Fatalf("read-only mock preview waited for a concurrent writer: %v", err)
+	}
+}
+
+func TestGraphKeepsCurrentCardAndCountersAfterDeletingPreviousCard(t *testing.T) {
+	f, p, ids := graphFixture(t)
+	graphDue(t, f, p, ids[1], false)
+	v := startGraph(t, f, p, 3)
+	path := "/training/sessions/" + v.Session.ID.String()
+	answer := actionFor(v.Current, algorithm.Correct)
+	answer.AnswerText, answer.AnswerLanguage = "A context switch preserves execution state", "en"
+	progress := decode[model.ActionResult](t, f.request(f.user, "POST", path+"/actions", answer), 200)
+	if progress.Session.Current == nil || progress.Session.Current.MaterialID != ids[1] || len(progress.Session.Graph.Statistics.ConceptCoverage) == 0 {
+		t.Fatal("fixture did not establish a current card and graph history")
+	}
+	f.exec(t, `UPDATE materials SET deleted_at=? WHERE id=?`, f.now, ids[0])
+	response := f.request(f.user, "GET", path+"/current", nil)
+	current := decode[model.SessionView](t, response, 200)
+	if !reflect.DeepEqual(current.Current, progress.Session.Current) || current.Summary.Correct != 1 || current.Graph.Statistics.Correct != 1 {
+		t.Fatal("projection changed the active card or progress")
+	}
+	if strings.Contains(response.Body.String(), ids[0].String()) || len(current.Graph.Statistics.ConceptCoverage) != 0 || current.Graph.Selection == nil || len(current.Graph.Selection.DetectedConcepts) != 0 {
+		t.Fatal("projection exposed history from the deleted source or lost the visible selection")
+	}
+	reply := f.request(f.user, "POST", path+"/actions", answer)
+	receipt := decode[model.ActionResult](t, reply, 200)
+	if receipt.Event.ID != progress.Event.ID || receipt.Event.MaterialID != uuid.Nil || receipt.Session.Current == nil ||
+		receipt.Session.Current.MaterialID != ids[1] || len(receipt.Session.Graph.Statistics.ConceptCoverage) != 0 || strings.Contains(reply.Body.String(), ids[0].String()) {
+		t.Fatal("replay lost the grade acknowledgement or disclosed its withdrawn source")
+	}
+	var stored bool
+	if err := f.db.Raw("SELECT jsonb_exists(state->'asked_material_ids', CAST(? AS text)) FROM interview_graph_session_state WHERE session_id=?", ids[0], v.Session.ID).Scan(&stored).Error; err != nil || !stored {
+		t.Fatalf("projection changed stored routing history: %v", err)
 	}
 }
 func TestSeedImportImportsEdgesAndProfileLifecycle(t *testing.T) {
@@ -278,10 +338,13 @@ func TestSeedImportImportsEdgesAndProfileLifecycle(t *testing.T) {
 	request := interview.ProfileRequest{Profile: got, ExpectedVersion: got.ProfileVersion}
 	decode[map[string]any](t, f.request(f.user, "PUT", path, request), 400)
 	f.exec(t, `UPDATE materials SET values=jsonb_set(values,'{answer}','"A goroutine is scheduled by the Go runtime."') WHERE id=?`, got.MaterialID)
+	decode[map[string]any](t, f.request(f.user, "PUT", path, got), 400)
+	request.SeedRevision = "fixture-body-origin"
 	ready := decode[interview.Profile](t, f.request(f.user, "PUT", path, request), 200)
-	if ready.Status != "ready" {
+	if ready.Status != "ready" || ready.SeedRevision != got.SeedRevision || ready.MaterialID != got.MaterialID {
 		t.Fatal(ready)
 	}
+	decode[map[string]any](t, f.request(f.user, "PUT", path, request), 409)
 	result := decode[interview.ImportResult](t, f.request(f.user, "POST", "/interview/seed/import", map[string]any{"domains": []string{"go"}}), 200)
 	if result.Updated != 1 || result.Created != 0 || result.Skipped != 129 {
 		t.Fatal("seed metadata not refreshed", result)
@@ -298,12 +361,83 @@ func TestSeedImportImportsEdgesAndProfileLifecycle(t *testing.T) {
 		t.Fatal("manual answer overwritten", answer)
 	}
 	catalog := decode[interview.Catalog](t, f.request(f.user, "GET", "/interview/concepts", nil), 200)
-	c := catalog.Concepts[0]
+	var c interview.Concept
+	for _, candidate := range catalog.Concepts {
+		if len(candidate.Aliases) > 0 {
+			c = candidate
+			break
+		}
+	}
+	if c.ID == uuid.Nil {
+		t.Fatal("seed fixture has no aliases")
+	}
 	c.DisplayName = "Edited name"
-	saved := decode[interview.Concept](t, f.request(f.user, "PUT", "/interview/concepts/"+c.Slug, c), 200)
+	conceptPath := "/interview/concepts/" + c.Slug
+	saved := decode[interview.Concept](t, f.request(f.user, "PUT", conceptPath, c), 200)
 	saved.DisplayName = "Edited twice"
-	twice := decode[interview.Concept](t, f.request(f.user, "PUT", "/interview/concepts/"+c.Slug, saved), 200)
+	saved.Aliases = nil
+	twice := decode[interview.Concept](t, f.request(f.user, "PUT", conceptPath, saved), 200)
 	if twice.Version != saved.Version+1 {
 		t.Fatal("concept version")
+	}
+	for range 2 {
+		decode[interview.ImportResult](t, f.request(f.user, "POST", "/interview/seed/import", map[string]any{"domains": []string{"go"}}), 200)
+		current := decode[interview.Catalog](t, f.request(f.user, "GET", "/interview/concepts", nil), 200)
+		var restored interview.Concept
+		for _, concept := range current.Concepts {
+			if concept.ID == c.ID {
+				restored = concept
+				break
+			}
+		}
+		if restored.Version != twice.Version+1 || restored.DisplayName != twice.DisplayName || len(restored.Aliases) == 0 {
+			t.Fatal("seed should advance the revision once when it restores aliases", restored)
+		}
+	}
+	decode[map[string]any](t, f.request(f.user, "PUT", conceptPath, twice), 409)
+}
+
+func TestInterviewConceptRequiresOneCurrentRevision(t *testing.T) {
+	f := newFixture(t)
+	group := f.router.Group("/api/v1")
+	group.Use(auth.AuthMiddleware(testParser{}))
+	interview.NewHandler(interview.NewService(interview.NewStore(f.db))).RegisterRoutes(group)
+	const path = "/interview/concepts/fixture"
+	for _, req := range []map[string]any{
+		{"display_name": "Missing revision"},
+		{"display_name": "Negative revision", "version": -1},
+		{"display_name": "Inconsistent aliases", "version": 0, "expected_version": 1},
+		{"display_name": "Body owner", "version": 0, "owner_id": f.user},
+	} {
+		decode[map[string]any](t, f.request(f.user, "PUT", path, req), 400)
+	}
+	decode[map[string]any](t, f.request(f.user, "PUT", path, map[string]any{"version": 1}), 409)
+	created := decode[interview.Concept](t, f.request(f.user, "PUT", path, map[string]any{
+		"expected_version": 0, "display_name": "Fixture", "domain": "go", "aliases": []interview.Alias{{Alias: "fixture alias"}},
+	}), 200)
+	decode[map[string]any](t, f.request(f.user, "PUT", path, map[string]any{"version": 0, "display_name": "Duplicate"}), 409)
+	decode[map[string]any](t, f.request(f.user, "PUT", path, map[string]any{
+		"version": created.Version, "expected_version": created.Version + 1, "display_name": "Mismatched aliases",
+	}), 400)
+	catalog := decode[interview.Catalog](t, f.request(f.user, "GET", "/interview/concepts", nil), 200)
+	if len(catalog.Concepts) != 1 || catalog.Concepts[0].DisplayName != created.DisplayName || len(catalog.Concepts[0].Aliases) != 1 {
+		t.Fatal("rejected requests changed the concept or aliases", catalog)
+	}
+	codes := make(chan int, 2)
+	for _, name := range []string{"First tab", "Second tab"} {
+		go func() {
+			codes <- f.request(f.user, "PUT", path, map[string]any{
+				"version": created.Version, "expected_version": created.Version,
+				"id": uuid.New(), "slug": "ignored-body-slug", "display_name": name,
+			}).Code
+		}()
+	}
+	a, b := <-codes, <-codes
+	if !(a == 200 && b == 409 || a == 409 && b == 200) {
+		t.Fatalf("competing revision saves returned %d and %d", a, b)
+	}
+	catalog = decode[interview.Catalog](t, f.request(f.user, "GET", "/interview/concepts", nil), 200)
+	if len(catalog.Concepts) != 1 || catalog.Concepts[0].ID != created.ID || catalog.Concepts[0].Slug != created.Slug || catalog.Concepts[0].Version != created.Version+1 {
+		t.Fatal("competing edits did not preserve the path identity and revision", catalog)
 	}
 }

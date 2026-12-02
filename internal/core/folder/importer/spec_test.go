@@ -73,6 +73,12 @@ func TestImportValidationErrors(t *testing.T) {
 		{"english missing translation", envelopeJSON(TemplateEnglishWords, "Folder", `{"word":"word"}`), "translation", 1},
 		{"unsupported version", []byte(`{"format_version":2,"folder":{"name":"Folder","template":"english_words"},"items":[{"word":"a","translation":"а"}]}`), "format_version", 0},
 		{"unknown item field", envelopeJSON(TemplateEnglishWords, "Folder", `{"word":"word","translation":"слово","front":"unexpected"}`), "$", 1},
+		{"wrong case in envelope", []byte(`{"FORMAT_VERSION":1,"folder":{"name":"English","template":"english_words"},"items":[{"word":"word","translation":"слово"}]}`), "$", 0},
+		{"duplicate field in folder", []byte(`{"format_version":1,"folder":{"name":"English","name":"English","template":"english_words"},"items":[{"word":"word","translation":"слово"}]}`), "$", 0},
+		{"duplicate field after unescaping", envelopeJSON(TemplateEnglishWords, "Folder", `{"word":"word","\u0077ord":"word","translation":"слово"}`), "$", 0},
+		{"wrong case in item", envelopeJSON(TemplateEnglishWords, "Folder", `{"WORD":"word","translation":"слово"}`), "$", 1},
+		{"unpaired Unicode in item", envelopeJSON(TemplateEnglishWords, "Folder", `{"word":"\ud800","translation":"слово"}`), "$", 0},
+		{"trailing value", append(envelopeJSON(TemplateEnglishWords, "Folder", `{"word":"word","translation":"слово"}`), []byte(` {}`)...), "$", 0},
 		{"invalid UTF-8", []byte{0xff, 0xfe}, "$", 0},
 	}
 	for _, test := range tests {

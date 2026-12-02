@@ -991,6 +991,84 @@ test("donor material drawer preserves every active schema and metadata field acr
   }
 });
 
+test("Interview concept dictionary saves and rejects a stale edit on the real server", async ({
+  page,
+}) => {
+  const { headers } = await seed(page);
+  const path = "/api/v1/interview/concepts/atlas_fixture";
+  const initial = {
+    display_name: "Fixture concept",
+    domain: "go",
+    topic: "",
+    aliases: [],
+  };
+  const created = await page.request.put(path, {
+    headers,
+    data: { ...initial, version: 0 },
+  });
+  expect(created.status()).toBe(200);
+  const { version } = await created.json();
+  await page.getByRole("link", { name: "Mock interview", exact: true }).click();
+
+  const dictionary = page.getByRole("dialog", { name: "Concept dictionary" });
+  const displayName = dictionary.getByLabel("Display name", { exact: true });
+  const save = dictionary.getByRole("button", {
+    name: "Save concept",
+    exact: true,
+  });
+  async function openConcept(name: string) {
+    await page
+      .getByRole("button", { name: "Concept dictionary", exact: true })
+      .click();
+    await dictionary.getByRole("combobox").click();
+    await dictionary
+      .getByRole("option", { name: `${name} · go`, exact: true })
+      .click();
+  }
+  function waitForSave() {
+    return page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === path &&
+        response.request().method() === "PUT",
+    );
+  }
+
+  await openConcept(initial.display_name);
+  await displayName.fill("Edited concept");
+  const accepted = waitForSave();
+  await save.click();
+  const saved = await accepted;
+  expect(saved.status()).toBe(200);
+  expect(saved.request().postDataJSON()).toEqual({
+    ...initial,
+    version,
+    display_name: "Edited concept",
+  });
+  await expect(dictionary.getByRole("status")).toHaveText("Concept saved");
+  const latest = await saved.json();
+  const competing = await page.request.put(path, {
+    headers,
+    data: {
+      ...initial,
+      version: latest.version,
+      display_name: "Saved in another tab",
+    },
+  });
+  expect(competing.status()).toBe(200);
+
+  await displayName.fill("Stale editor draft");
+  const stale = waitForSave();
+  await save.click();
+  expect((await stale).status()).toBe(409);
+  await expect(dictionary.getByRole("alert")).toBeVisible();
+  await expect(displayName).toHaveValue("Stale editor draft");
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  await openConcept("Saved in another tab");
+  await expect(displayName).toHaveValue("Saved in another tab");
+});
+
 test("Atlas bulk delete requires confirmation and the real server removes the selected folder", async ({
   page,
 }) => {

@@ -101,6 +101,7 @@ type logoutTokenManagerFake struct {
 func (f logoutTokenManagerFake) CreateAccessToken(
 	context.Context,
 	uuid.UUID,
+	uuid.UUID,
 	time.Time,
 ) (token.AccessToken, error) {
 	panic("not implemented")

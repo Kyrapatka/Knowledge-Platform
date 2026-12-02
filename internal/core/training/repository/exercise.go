@@ -24,3 +24,7 @@ func ExercisesIn(runtime RuntimeStore) ExerciseStore { return exerciseStore{runt
 func (s exerciseStore) TransactExercises(ctx context.Context, user uuid.UUID, fn func(ExerciseTx) error) error {
 	return s.runtime.Transact(ctx, user, func(tx Tx) error { return fn(tx) })
 }
+
+func (s exerciseStore) ReadExercises(ctx context.Context, user uuid.UUID, fn func(ExerciseTx) error) error {
+	return ReadRuntime(ctx, s.runtime, user, func(tx Tx) error { return fn(tx) })
+}

@@ -14,6 +14,7 @@ type CreateUserParams struct {
 	Nickname           string
 	NicknameNormalized string
 	PasswordHash       string
+	PasswordNFC        bool
 }
 
 type UserRepository interface {
@@ -34,14 +35,15 @@ type UserRepository interface {
 }
 
 type CreateSessionParams struct {
-	ID               uuid.UUID
-	UserID           uuid.UUID
-	RefreshTokenHash string
-	UserAgent        string
-	IPAddress        *netip.Addr
-	CreatedAt        time.Time
-	ExpiresAt        time.Time
-	LastUsedAt       time.Time
+	VerifiedCredentialEpoch int64
+	ID                      uuid.UUID
+	UserID                  uuid.UUID
+	RefreshTokenHash        string
+	UserAgent               string
+	IPAddress               *netip.Addr
+	CreatedAt               time.Time
+	ExpiresAt               time.Time
+	LastUsedAt              time.Time
 }
 
 type SessionRepository interface {

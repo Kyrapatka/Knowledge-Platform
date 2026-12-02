@@ -5,8 +5,10 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/gin-gonic/gin"
 )
@@ -49,12 +51,39 @@ func TestStaticRoutesKeepAPISeparate(t *testing.T) {
 	} {
 		t.Run(tc.method+tc.path, func(t *testing.T) {
 			recorder := httptest.NewRecorder()
-			router.ServeHTTP(recorder, httptest.NewRequest(tc.method, tc.path, nil))
+			request := httptest.NewRequest(tc.method, tc.path, nil)
+			html := tc.path == "/" || tc.path == "/library/folder-id" || tc.path == "/swagger/"
+			if html {
+				request.Header.Set("If-Modified-Since", time.Now().Add(time.Hour).UTC().Format(http.TimeFormat))
+			}
+			router.ServeHTTP(recorder, request)
 			if recorder.Code != tc.status || !strings.Contains(recorder.Body.String(), tc.contains) {
 				t.Fatalf("got %d %q; want %d containing %q", recorder.Code, recorder.Body.String(), tc.status, tc.contains)
 			}
 			if strings.Contains(recorder.Body.String(), "SECRET") {
 				t.Fatal("hidden file exposed")
+			}
+			if html && recorder.Header().Get("Cache-Control") != "no-store" {
+				t.Fatal("HTML used an unsafe cache policy")
+			}
+			if html {
+				csp := recorder.Header().Get("Content-Security-Policy")
+				directives := strings.Split(csp, "; ")
+				for _, required := range []string{
+					"script-src 'self'", "style-src 'self'", "img-src 'self' blob:",
+					"media-src 'self' blob:", "font-src 'self'", "frame-src 'none'", "base-uri 'none'",
+				} {
+					if !slices.Contains(directives, required) {
+						t.Errorf("missing CSP directive %s", required)
+					}
+				}
+				if strings.Contains(csp, "'unsafe-inline'") || strings.Contains(csp, "'unsafe-eval'") ||
+					strings.Contains(csp, "data:") || recorder.Header().Get("Content-Security-Policy-Report-Only") != "" {
+					t.Errorf("unexpected CSP: %s", csp)
+				}
+			}
+			if tc.path == "/assets/app.js" && recorder.Header().Get("Cache-Control") != "public, max-age=31536000, immutable" {
+				t.Fatal("static asset lost its existing cache policy")
 			}
 		})
 	}

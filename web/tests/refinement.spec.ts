@@ -19,6 +19,8 @@ test("refined training: direct answers, masked examples, tooltip and Moscow time
   await page.route("**/api/v1/**", async (route) => {
     const path = new URL(route.request().url()).pathname;
     let body: unknown;
+    if (path.endsWith("/auth/csrf"))
+      return route.fulfill({ json: { transport: "bearer" } });
     if (path.endsWith("/auth/browser/refresh"))
       body = {
         access_token: "preview",
@@ -247,6 +249,8 @@ test("folder fields control the material editor", async ({ page }) => {
   await page.route("**/api/v1/**", async (route) => {
     const path = new URL(route.request().url()).pathname;
     let body: unknown;
+    if (path.endsWith("/auth/csrf"))
+      return route.fulfill({ json: { transport: "bearer" } });
     if (path.endsWith("/auth/browser/refresh"))
       body = {
         access_token: "preview",

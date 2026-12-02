@@ -272,7 +272,7 @@ func (m *manager) deploy() error {
 	if err = m.writeOverride(m.image+":current", false); err != nil {
 		return err
 	}
-	// The image CMD runs migrate once and starts API only if migration succeeds.
+	// The local Compose command starts the API only after migration succeeds.
 	if _, err = m.compose(true, true, "up", "-d", "--no-build"); err != nil {
 		return err
 	}

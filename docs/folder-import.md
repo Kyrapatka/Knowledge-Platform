@@ -6,7 +6,7 @@ Knowledge Platform accepts a single versioned JSON envelope for user-created fol
 
 - `POST /api/v1/folders/import/validate` validates a multipart upload without writing to the database.
 - `POST /api/v1/folders/import` validates and imports the same multipart upload atomically.
-- Both endpoints expect one `.json` file in the `file` form field and require authentication.
+- Both endpoints require authentication and exactly one `.json` file in the `file` field of `multipart/form-data`. The file part may use `application/json` with optional UTF-8 charset, `application/octet-stream`, or omit its content type. Content and transfer encodings are rejected.
 
 A successful import returns `folder_id`, the final duplicate-safe `folder_name`, `template`, `items_created`, and `warnings`.
 
@@ -56,10 +56,10 @@ Complete example: [english_words.json](import/examples/english_words.json).
 
 ## Validation and limits
 
-- maximum file size: 10 MB;
-- maximum items: 5,000;
-- valid UTF-8 and exactly one JSON value are required;
-- unknown templates, unknown fields, empty item arrays, invalid ranges, excessive field lengths, and duplicate questions or words are rejected;
+- The file limit is 10 MiB. The total request limit is 10 MiB plus 64 KiB for multipart overhead.
+- A file may contain up to 5,000 items, 32 levels of nesting, and 200,000 JSON tokens.
+- Send one UTF-8 JSON object with exact field names. The parser rejects duplicate or unknown keys, unpaired Unicode escapes, and trailing data.
+- The importer rejects unknown templates, empty item arrays, invalid ranges, excessive field lengths, and duplicate questions or words.
 - item errors use one-based item numbers and field-specific messages;
 - any validation or persistence failure leaves both the folder and all materials uncommitted.
 

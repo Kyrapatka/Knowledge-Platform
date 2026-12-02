@@ -15,12 +15,18 @@ func (s *Service) Refresh(
 	ctx context.Context,
 	input RefreshInput,
 ) (AuthResult, error) {
+	if s.managed != nil {
+		return AuthResult{}, ErrInvalidRefreshToken
+	}
 	return s.refresh(ctx, input, false)
 }
 
 // RefreshBrowser rotates the browser's credential atomically while retaining
 // the session's original expiry. JSON API clients retain their existing contract.
 func (s *Service) RefreshBrowser(ctx context.Context, input RefreshInput) (AuthResult, error) {
+	if s.managed != nil {
+		return s.refreshManaged(ctx, input.RefreshToken)
+	}
 	return s.refresh(ctx, input, true)
 }
 
@@ -57,6 +63,9 @@ func (s *Service) refresh(ctx context.Context, input RefreshInput, rotate bool) 
 	if session.IsExpired(now) {
 		return AuthResult{}, ErrSessionExpired
 	}
+	if err := autherrors.CheckRefreshAdmission(ctx, session.UserID, session.ID); err != nil {
+		return AuthResult{}, err
+	}
 
 	user, err := s.users.GetByID(
 		ctx,
@@ -80,6 +89,7 @@ func (s *Service) refresh(ctx context.Context, input RefreshInput, rotate bool) 
 	accessToken, err := s.tokens.CreateAccessToken(
 		ctx,
 		user.ID,
+		session.ID,
 		now,
 	)
 	if err != nil {

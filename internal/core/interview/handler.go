@@ -1,16 +1,12 @@
 package interview
 
 import (
-	"bytes"
-	"encoding/json"
 	"errors"
 	auth "github.com/Kyrapatka/knowledge-platform/internal/auth/handler"
 	"github.com/Kyrapatka/knowledge-platform/internal/platform/analytics"
+	"github.com/Kyrapatka/knowledge-platform/internal/platform/httpmiddleware"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
-	"io"
-	"net/http"
-	"unicode/utf8"
 )
 
 type Handler struct {
@@ -78,6 +74,9 @@ func paramID(c *gin.Context, key string) (uuid.UUID, bool) {
 	return id, true
 }
 func write(c *gin.Context, v any, err error) {
+	if auth.WriteIdentityError(c, err) {
+		return
+	}
 	if err == nil {
 		c.JSON(200, v)
 		return
@@ -95,25 +94,7 @@ func write(c *gin.Context, v any, err error) {
 	}
 }
 func read(c *gin.Context, v any) bool {
-	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 2*1024*1024)
-	data, err := io.ReadAll(c.Request.Body)
-	if err != nil || !utf8.Valid(data) {
-		c.JSON(400, gin.H{"error": "invalid_request"})
-		return false
-	}
-	decoder := json.NewDecoder(bytes.NewReader(data))
-	decoder.DisallowUnknownFields()
-	if err = decoder.Decode(v); err != nil {
-		c.JSON(400, gin.H{"error": "invalid_request"})
-		return false
-	}
-	var extra any
-	if err = decoder.Decode(&extra); err != io.EOF {
-		c.JSON(400, gin.H{"error": "invalid_request"})
-		return false
-	}
-
-	return true
+	return httpmiddleware.BindJSON(c, v, httpmiddleware.CommandJSONBytes)
 }
 func (h *Handler) seedInfo(c *gin.Context) {
 	if _, ok := userID(c); !ok {
@@ -159,12 +140,17 @@ func (h *Handler) saveConcept(c *gin.Context) {
 	if !ok {
 		return
 	}
-	var req Concept
+	var req conceptEditRequest
 	if !read(c, &req) {
 		return
 	}
-	req.Slug = c.Param("slug")
-	v, e := h.service.SaveConcept(c.Request.Context(), u, req)
+	expected, ok := req.revision()
+	if !ok {
+		c.JSON(400, gin.H{"error": "invalid_request"})
+		return
+	}
+	concept := Concept{Slug: c.Param("slug"), DisplayName: req.DisplayName, Domain: req.Domain, Topic: req.Topic, Aliases: req.Aliases}
+	v, e := h.service.SaveConcept(c.Request.Context(), u, concept, expected)
 	write(c, v, e)
 }
 func (h *Handler) profile(c *gin.Context) {
@@ -196,11 +182,15 @@ func (h *Handler) saveProfile(c *gin.Context) {
 	if !ok {
 		return
 	}
-	var req ProfileRequest
+	var req profileEditRequest
 	if !read(c, &req) {
 		return
 	}
-	v, e := h.service.SaveProfile(c.Request.Context(), u, f, m, req)
+	if req.ExpectedVersion == nil || *req.ExpectedVersion < 0 {
+		c.JSON(400, gin.H{"error": "invalid_request"})
+		return
+	}
+	v, e := h.service.SaveProfile(c.Request.Context(), u, f, m, req.update())
 	write(c, v, e)
 }
 func (h *Handler) bulk(c *gin.Context) {

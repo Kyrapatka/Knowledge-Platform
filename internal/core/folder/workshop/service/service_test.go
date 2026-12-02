@@ -27,18 +27,18 @@ type fakeConfigRepository struct {
 	) (int64, error)
 }
 
-func (r *fakeConfigRepository) GetByID(
+func (r *fakeConfigRepository) GetByIDForOwner(
 	ctx context.Context,
 	id uuid.UUID,
+	owner uuid.UUID,
 ) (foldermodel.Folder, error) {
 	if r.getByIDFunc != nil {
-		return r.getByIDFunc(
-			ctx,
-			id,
-		)
+		value, err := r.getByIDFunc(ctx, id)
+		if err != nil || value.OwnerID == owner {
+			return value, err
+		}
 	}
-
-	return foldermodel.Folder{}, nil
+	return foldermodel.Folder{}, folder.ErrNotFound
 }
 
 func (r *fakeConfigRepository) UpdateConfig(

@@ -7,6 +7,7 @@ import (
 	"sort"
 	"time"
 
+	"github.com/Kyrapatka/knowledge-platform/internal/platform/resourceregistry"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
@@ -30,7 +31,15 @@ func findSeedMaterial(db *gorm.DB, user, id uuid.UUID) (seedMaterial, bool, erro
 		FolderActive     bool
 		Values, Metadata []byte
 	}
-	err := db.Table("materials m").Select("m.folder_id,m.deleted_at,m.values,m.metadata,f.owner_id,(f.id IS NOT NULL AND f.deleted_at IS NULL AND f.template_key='interview_questions') AS folder_active").Joins("LEFT JOIN folders f ON f.id=m.folder_id").Where("m.id=?", id).Take(&row).Error
+	query := db.Table("materials m").Joins("LEFT JOIN folders f ON f.id=m.folder_id").Where("m.id=?", id)
+	if resourceregistry.Enabled(db) {
+		query = query.Joins("JOIN resources mr ON mr.id=m.id AND mr.kind='material' AND mr.purged_at IS NULL").
+			Joins("JOIN resources fr ON fr.id=f.id AND fr.kind='folder' AND fr.purged_at IS NULL").
+			Select("m.folder_id,mr.deleted_at,m.values,m.metadata,mr.owner_id,(fr.deleted_at IS NULL AND f.template_key='interview_questions') AS folder_active")
+	} else {
+		query = query.Select("m.folder_id,m.deleted_at,m.values,m.metadata,f.owner_id,(f.id IS NOT NULL AND f.deleted_at IS NULL AND f.template_key='interview_questions') AS folder_active")
+	}
+	err := query.Take(&row).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return seedMaterial{}, false, nil
 	}

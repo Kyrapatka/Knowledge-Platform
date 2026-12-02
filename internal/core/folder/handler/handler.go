@@ -8,6 +8,7 @@ import (
 	authhandler "github.com/Kyrapatka/knowledge-platform/internal/auth/handler"
 	folder "github.com/Kyrapatka/knowledge-platform/internal/core/folder"
 	foldermodel "github.com/Kyrapatka/knowledge-platform/internal/core/folder/model"
+	"github.com/Kyrapatka/knowledge-platform/internal/platform/httpmiddleware"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -71,15 +72,7 @@ func (h *Handler) Create(
 
 	var request CreateFolderRequest
 
-	if err := c.ShouldBindJSON(
-		&request,
-	); err != nil {
-		c.JSON(
-			http.StatusBadRequest,
-			gin.H{
-				"error": "invalid_request",
-			},
-		)
+	if !httpmiddleware.BindJSON(c, &request, httpmiddleware.MetadataJSONBytes) {
 		return
 	}
 
@@ -91,6 +84,9 @@ func (h *Handler) Create(
 		request.TemplateKey,
 	)
 	if err != nil {
+		if authhandler.WriteIdentityError(c, err) {
+			return
+		}
 		switch {
 		case errors.Is(
 			err,
@@ -141,6 +137,9 @@ func (h *Handler) GetByID(
 		folderID,
 	)
 	if err != nil {
+		if authhandler.WriteIdentityError(c, err) {
+			return
+		}
 		if errors.Is(
 			err,
 			folder.ErrNotFound,
@@ -183,6 +182,9 @@ func (h *Handler) List(
 		ownerID,
 	)
 	if err != nil {
+		if authhandler.WriteIdentityError(c, err) {
+			return
+		}
 		c.JSON(
 			http.StatusInternalServerError,
 			gin.H{
@@ -227,15 +229,7 @@ func (h *Handler) Update(
 
 	var request UpdateFolderRequest
 
-	if err := c.ShouldBindJSON(
-		&request,
-	); err != nil {
-		c.JSON(
-			http.StatusBadRequest,
-			gin.H{
-				"error": "invalid_request",
-			},
-		)
+	if !httpmiddleware.BindJSON(c, &request, httpmiddleware.MetadataJSONBytes) {
 		return
 	}
 
@@ -247,6 +241,9 @@ func (h *Handler) Update(
 		request.Description,
 	)
 	if err != nil {
+		if authhandler.WriteIdentityError(c, err) {
+			return
+		}
 		if errors.Is(
 			err,
 			folder.ErrNotFound,
@@ -294,6 +291,9 @@ func (h *Handler) Delete(
 		ownerID,
 		folderID,
 	); err != nil {
+		if authhandler.WriteIdentityError(c, err) {
+			return
+		}
 		if errors.Is(
 			err,
 			folder.ErrNotFound,

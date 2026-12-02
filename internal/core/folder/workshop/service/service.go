@@ -41,10 +41,7 @@ func (s *Service) UpdateConfig(
 			)
 	}
 
-	currentFolder, err := s.folderRepository.GetByID(
-		ctx,
-		folderID,
-	)
+	currentFolder, err := s.folderRepository.GetByIDForOwner(ctx, folderID, ownerID)
 	if err != nil {
 		if errors.Is(
 			err,
@@ -59,11 +56,6 @@ func (s *Service) UpdateConfig(
 				"get folder for workshop: %w",
 				err,
 			)
-	}
-
-	if currentFolder.OwnerID != ownerID {
-		return foldermodel.Folder{},
-			folder.ErrNotFound
 	}
 
 	// This early check does not replace the database version guard against racing updates.

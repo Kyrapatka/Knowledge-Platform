@@ -11,7 +11,9 @@ import (
 	"testing"
 	"time"
 
+	authdomain "github.com/Kyrapatka/knowledge-platform/internal/auth"
 	auth "github.com/Kyrapatka/knowledge-platform/internal/auth/handler"
+	authpg "github.com/Kyrapatka/knowledge-platform/internal/auth/repository/postgres"
 	"github.com/Kyrapatka/knowledge-platform/internal/auth/token"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -133,6 +135,37 @@ func (f *fixture) plan(t *testing.T, track string, created time.Time) uuid.UUID 
 
 func queryDefaults() MaterialsQuery {
 	return MaterialsQuery{Sort: "created_at", Direction: "asc", Limit: 50}
+}
+
+func TestPrivateLibraryUsesCurrentSessionSnapshot(t *testing.T) {
+	f := newFixture(t)
+	f.material(t, "Private library fixture", `{}`)
+	session := uuid.New()
+	f.exec(t, `INSERT INTO auth_sessions(id,user_id,refresh_token_hash,expires_at,last_used_at)
+		VALUES(?,?,?,clock_timestamp()+interval '10 minutes',clock_timestamp())`, session, f.user, "fixture-hash")
+	ctx := authdomain.WithRequestSession(context.Background(), authdomain.RequestSession{UserID: f.user, SessionID: session})
+	if err := authpg.ReadRequest(ctx, f.db, f.user, func(tx *gorm.DB) error {
+		// A second connection commits revocation after the snapshot is fixed.
+		f.exec(t, `UPDATE auth_sessions SET revoked_at=clock_timestamp() WHERE id=?`, session)
+		view, err := NewStore(tx).Library(ctx, f.user)
+		if err != nil {
+			return err
+		}
+		if len(view.Folders) != 1 || view.Folders[0].ID != f.folder || view.Totals.MaterialCount != 1 {
+			t.Fatalf("in-flight projection lost its snapshot: %+v", view)
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	library, err := f.store.Library(ctx, f.user)
+	if !errors.Is(err, authdomain.ErrSessionInactive) || len(library.Folders) != 0 {
+		t.Fatalf("new library snapshot returned data after revocation: %v", err)
+	}
+	materials, err := f.store.FolderMaterials(ctx, f.user, f.folder, queryDefaults())
+	if !errors.Is(err, authdomain.ErrSessionInactive) || len(materials.Items) != 0 || materials.Total != 0 {
+		t.Fatalf("new folder snapshot returned data after revocation: %v", err)
+	}
 }
 
 func TestDefaultProgressFollowsSelectedAlgorithm(t *testing.T) {

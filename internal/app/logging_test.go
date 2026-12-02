@@ -73,7 +73,7 @@ func TestGinLoggingKeepsAccessAndRecoveryWithoutCredentials(t *testing.T) {
 		if path == "/_logging-panic" {
 			method = "POST"
 		}
-		req := httptest.NewRequest(method, path+"?password="+secret, strings.NewReader(secret))
+		req := appRequest(method, path+"?password="+secret, strings.NewReader(secret))
 		req.Header.Set("Authorization", "Bearer "+secret)
 		req.Header.Set("Cookie", "refresh_token="+secret)
 		w := httptest.NewRecorder()

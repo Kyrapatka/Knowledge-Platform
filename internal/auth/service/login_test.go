@@ -123,6 +123,7 @@ type loginTokenManagerFake struct{}
 func (loginTokenManagerFake) CreateAccessToken(
 	context.Context,
 	uuid.UUID,
+	uuid.UUID,
 	time.Time,
 ) (token.AccessToken, error) {
 	return token.AccessToken{
@@ -271,6 +272,7 @@ func TestService_Login_Success(t *testing.T) {
 }
 
 func TestService_Login_UserNotFound(t *testing.T) {
+	var comparisons int
 	service := New(
 		&loginUserRepositoryFake{
 			getByNicknameFunc: func(
@@ -282,11 +284,12 @@ func TestService_Login_UserNotFound(t *testing.T) {
 		},
 		emptySessionRepositoryFake(),
 		&loginPasswordHasherFake{
-			compareFunc: func(
-				string,
-				string,
-			) (bool, error) {
-				panic("compare must not be called")
+			compareFunc: func(value, phc string) (bool, error) {
+				comparisons++
+				if value != "password123" || phc != dummyLoginHash {
+					t.Fatal("unknown account did not take the synthetic password verification path")
+				}
+				return true, nil
 			},
 		},
 		loginTokenManagerFake{},
@@ -306,6 +309,9 @@ func TestService_Login_UserNotFound(t *testing.T) {
 			"expected ErrInvalidCredentials, got %v",
 			err,
 		)
+	}
+	if comparisons != 1 {
+		t.Fatalf("want one synthetic KDF, got %d", comparisons)
 	}
 }
 

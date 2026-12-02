@@ -41,7 +41,7 @@ func (s *Service) SkipRecovery(ctx context.Context, user, sessionID, materialID 
 			if receipt.RequestHash != hash {
 				return repository.ErrConflict
 			}
-			return json.Unmarshal(receipt.Response, &out)
+			return readReceipt(tx, receipt.Response, &out)
 		}
 		if !errors.Is(err, repository.ErrNotFound) {
 			return err

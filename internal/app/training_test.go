@@ -22,7 +22,7 @@ func TestTrainingRoutesAreWiredAndProtected(t *testing.T) {
 	defer a.Close()
 	for _, path := range []string{"/health", "/live", "/ready"} {
 		w := httptest.NewRecorder()
-		a.server.Handler.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
+		a.server.Handler.ServeHTTP(w, appRequest("GET", path, nil))
 		if w.Code != 200 || w.Body.String() != `{"status":"ok"}` {
 			t.Fatalf("%s: %d %s", path, w.Code, w.Body.String())
 		}
@@ -35,7 +35,7 @@ func TestTrainingRoutesAreWiredAndProtected(t *testing.T) {
 
 	id := uuid.New().String()
 	for _, path := range []string{"/api/v1/training/plans", "/api/v1/training/sessions/" + id, "/api/v1/folders/" + id + "/training-config", "/api/v1/materials/" + id + "/exercises"} {
-		r := httptest.NewRequest("GET", path, nil)
+		r := appRequest("GET", path, nil)
 		w := httptest.NewRecorder()
 		a.server.Handler.ServeHTTP(w, r)
 		if w.Code != 401 {

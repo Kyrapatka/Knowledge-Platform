@@ -30,8 +30,9 @@ func (t *runtimeTx) PlanProgress(p model.TrainingPlan) ([]model.UserMaterialProg
 		return nil, repository.ErrNotFound
 	}
 	rows := make([]model.UserMaterialProgress, 0)
-	q := t.db.Table("user_material_progress p").Select("p.*").Joins("JOIN materials m ON m.id=p.material_id").Joins("JOIN folders f ON f.id=m.folder_id").
-		Where("p.user_id=? AND p.track=? AND f.owner_id=? AND m.folder_id IN ? AND m.deleted_at IS NULL AND f.deleted_at IS NULL", t.user, p.Track, t.user, p.SourceFolderIDs)
+	q := activeTrainingMaterials(t.db.Table("user_material_progress p").Select("p.*").
+		Joins("JOIN materials m ON m.id=p.material_id"), t.user).
+		Where("p.user_id=? AND p.track=? AND m.folder_id IN ?", t.user, p.Track, p.SourceFolderIDs)
 	if p.Track == model.ProgressTrackCram {
 		q = q.Where("p.plan_id=?", p.ID)
 	} else {

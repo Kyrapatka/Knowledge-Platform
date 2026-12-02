@@ -1,0 +1,483 @@
+R00 — PostgreSQL public schema after all 26 committed migrations (synthetic, empty database)
+Commit: 668326d0157b90a76fc24cdb718bbd7178721083
+Tree: 3ed37923954dedc490c54e78fbb505119e628bbf
+PostgreSQL 16.16, compiled by Visual C++ build 1944, 64-bit
+Database migration: 26; available: 26; dirty: false.
+30 tables, 256 columns, 146 constraints ({'c': 62, 'f': 47, 'p': 29, 'u': 8}), 69 indexes, 0 user triggers
+
+TABLE/ORDINAL/COLUMN/TYPE/NULLABLE/DEFAULT (information_schema.columns)
+auth_sessions | 1 | id | uuid | NO | <no default>
+auth_sessions | 2 | user_id | uuid | NO | <no default>
+auth_sessions | 3 | refresh_token_hash | text | NO | <no default>
+auth_sessions | 4 | user_agent | text | YES | <no default>
+auth_sessions | 5 | ip_address | inet | YES | <no default>
+auth_sessions | 6 | created_at | timestamp with time zone | NO | now()
+auth_sessions | 7 | expires_at | timestamp with time zone | NO | <no default>
+auth_sessions | 8 | revoked_at | timestamp with time zone | YES | <no default>
+auth_sessions | 9 | last_used_at | timestamp with time zone | NO | <no default>
+folders | 1 | id | uuid | NO | <no default>
+folders | 2 | owner_id | uuid | NO | <no default>
+folders | 3 | title | text | NO | <no default>
+folders | 4 | description | text | NO | ''::text
+folders | 5 | template_key | text | NO | <no default>
+folders | 6 | created_at | timestamp with time zone | NO | now()
+folders | 7 | updated_at | timestamp with time zone | NO | now()
+folders | 8 | config | jsonb | NO | '{}'::jsonb
+folders | 9 | config_version | bigint | NO | 1
+folders | 10 | training_config | jsonb | NO | '{}'::jsonb
+folders | 11 | training_config_version | bigint | NO | 1
+folders | 12 | deleted_at | timestamp with time zone | YES | <no default>
+formula_exercises | 1 | id | uuid | NO | <no default>
+formula_exercises | 2 | material_id | uuid | NO | <no default>
+formula_exercises | 3 | problem | text | NO | <no default>
+formula_exercises | 4 | answer | text | NO | <no default>
+formula_exercises | 5 | solution | text | NO | <no default>
+formula_exercises | 6 | hint | text | NO | ''::text
+formula_exercises | 7 | version | integer | NO | <no default>
+formula_exercises | 8 | created_at | timestamp with time zone | NO | <no default>
+formula_exercises | 9 | updated_at | timestamp with time zone | NO | <no default>
+interview_bank_alias_policies | 1 | owner_id | uuid | NO | <no default>
+interview_bank_alias_policies | 2 | seed_revision | text | NO | <no default>
+interview_bank_alias_policies | 3 | scoped_aliases | jsonb | NO | <no default>
+interview_bank_alias_policies | 4 | ambiguous_aliases | jsonb | NO | <no default>
+interview_bank_alias_policies | 5 | updated_at | timestamp with time zone | NO | now()
+interview_bank_import_runs | 1 | id | uuid | NO | <no default>
+interview_bank_import_runs | 2 | user_id | uuid | NO | <no default>
+interview_bank_import_runs | 3 | seed_revision | text | NO | <no default>
+interview_bank_import_runs | 4 | questions_sha256 | text | NO | <no default>
+interview_bank_import_runs | 5 | concepts_sha256 | text | NO | <no default>
+interview_bank_import_runs | 6 | domains | jsonb | NO | <no default>
+interview_bank_import_runs | 7 | forced_content | boolean | NO | false
+interview_bank_import_runs | 8 | started_at | timestamp with time zone | NO | <no default>
+interview_bank_import_runs | 9 | finished_at | timestamp with time zone | NO | <no default>
+interview_bank_import_runs | 10 | status | text | NO | <no default>
+interview_bank_import_runs | 11 | created_count | integer | NO | <no default>
+interview_bank_import_runs | 12 | updated_count | integer | NO | <no default>
+interview_bank_import_runs | 13 | skipped_count | integer | NO | <no default>
+interview_concept_aliases | 1 | id | uuid | NO | <no default>
+interview_concept_aliases | 2 | concept_id | uuid | NO | <no default>
+interview_concept_aliases | 3 | alias | text | NO | <no default>
+interview_concept_aliases | 4 | normalized_alias | text | NO | <no default>
+interview_concept_aliases | 5 | language | text | NO | 'any'::text
+interview_concept_aliases | 6 | weight | double precision | NO | 1
+interview_concept_aliases | 7 | whole_word | boolean | NO | true
+interview_concept_aliases | 8 | constraints | jsonb | NO | '{}'::jsonb
+interview_concept_aliases | 9 | seed_managed | boolean | NO | false
+interview_concept_edges | 1 | from_concept_id | uuid | NO | <no default>
+interview_concept_edges | 2 | to_concept_id | uuid | NO | <no default>
+interview_concept_edges | 3 | relation | text | NO | <no default>
+interview_concept_edges | 4 | weight | double precision | NO | 1
+interview_concepts | 1 | id | uuid | NO | <no default>
+interview_concepts | 2 | owner_id | uuid | NO | <no default>
+interview_concepts | 3 | slug | text | NO | <no default>
+interview_concepts | 4 | display_name | text | NO | <no default>
+interview_concepts | 5 | domain | text | NO | <no default>
+interview_concepts | 6 | topic | text | NO | <no default>
+interview_concepts | 7 | version | integer | NO | 1
+interview_concepts | 8 | created_at | timestamp with time zone | NO | now()
+interview_concepts | 9 | updated_at | timestamp with time zone | NO | now()
+interview_graph_selection_events | 1 | id | uuid | NO | <no default>
+interview_graph_selection_events | 2 | session_id | uuid | NO | <no default>
+interview_graph_selection_events | 3 | from_material_id | uuid | YES | <no default>
+interview_graph_selection_events | 4 | to_material_id | uuid | NO | <no default>
+interview_graph_selection_events | 5 | root_index | integer | NO | <no default>
+interview_graph_selection_events | 6 | depth_before | integer | NO | <no default>
+interview_graph_selection_events | 7 | depth_after | integer | NO | <no default>
+interview_graph_selection_events | 8 | detected_concepts | jsonb | NO | <no default>
+interview_graph_selection_events | 9 | candidates | jsonb | NO | <no default>
+interview_graph_selection_events | 10 | selection_reason | text | NO | <no default>
+interview_graph_selection_events | 11 | review_credit | boolean | NO | <no default>
+interview_graph_selection_events | 12 | random_seed | bigint | NO | <no default>
+interview_graph_selection_events | 13 | raw_answer | text | YES | <no default>
+interview_graph_selection_events | 14 | snapshot | jsonb | NO | <no default>
+interview_graph_selection_events | 15 | created_at | timestamp with time zone | NO | now()
+interview_graph_selection_events | 16 | undone_at | timestamp with time zone | YES | <no default>
+interview_graph_selection_events | 17 | selection_order | integer | NO | 0
+interview_graph_session_state | 1 | session_id | uuid | NO | <no default>
+interview_graph_session_state | 2 | strategy_version | integer | NO | 1
+interview_graph_session_state | 3 | state | jsonb | NO | <no default>
+interview_graph_session_state | 4 | version | integer | NO | 1
+interview_graph_session_state | 5 | created_at | timestamp with time zone | NO | now()
+interview_graph_session_state | 6 | updated_at | timestamp with time zone | NO | now()
+interview_profiles | 1 | slug | text | NO | <no default>
+interview_profiles | 2 | label | text | NO | <no default>
+interview_question_concepts | 1 | material_id | uuid | NO | <no default>
+interview_question_concepts | 2 | concept_id | uuid | NO | <no default>
+interview_question_concepts | 3 | role | text | NO | <no default>
+interview_question_concepts | 4 | weight | double precision | NO | 1
+interview_question_concepts | 5 | ordinal | integer | NO | 0
+interview_question_memberships | 1 | material_id | uuid | NO | <no default>
+interview_question_memberships | 2 | profile_slug | text | NO | <no default>
+interview_question_profiles | 1 | material_id | uuid | NO | <no default>
+interview_question_profiles | 2 | folder_id | uuid | NO | <no default>
+interview_question_profiles | 3 | seed_key | text | YES | <no default>
+interview_question_profiles | 4 | domain | text | NO | ''::text
+interview_question_profiles | 5 | frequency | smallint | NO | <no default>
+interview_question_profiles | 6 | frequency_confidence | double precision | NO | 0.5
+interview_question_profiles | 7 | interview_difficulty | smallint | NO | <no default>
+interview_question_profiles | 8 | specificity | smallint | NO | <no default>
+interview_question_profiles | 9 | root_weight | smallint | NO | <no default>
+interview_question_profiles | 10 | status | text | NO | 'draft'::text
+interview_question_profiles | 11 | profile_version | integer | NO | 1
+interview_question_profiles | 12 | created_at | timestamp with time zone | NO | now()
+interview_question_profiles | 13 | updated_at | timestamp with time zone | NO | now()
+interview_question_profiles | 14 | owner_id | uuid | NO | <no default>
+interview_question_profiles | 15 | legacy_seed_key | text | YES | <no default>
+interview_question_profiles | 16 | followup_weight | smallint | NO | 5
+interview_question_profiles | 17 | level_min | smallint | NO | 1
+interview_question_profiles | 18 | level_max | smallint | NO | 5
+interview_question_profiles | 19 | topic | text | NO | ''::text
+interview_question_profiles | 20 | subtopic | text | NO | ''::text
+interview_question_profiles | 21 | seed_revision | text | NO | ''::text
+interview_seed_folders | 1 | user_id | uuid | NO | <no default>
+interview_seed_folders | 2 | domain | text | NO | <no default>
+interview_seed_folders | 3 | folder_id | uuid | NO | <no default>
+material_bulk_commands | 1 | user_id | uuid | NO | <no default>
+material_bulk_commands | 2 | command_id | uuid | NO | <no default>
+material_bulk_commands | 3 | request_hash | text | NO | <no default>
+material_bulk_commands | 4 | response | jsonb | NO | <no default>
+material_bulk_commands | 5 | created_at | timestamp with time zone | NO | now()
+material_import_commands | 1 | user_id | uuid | NO | <no default>
+material_import_commands | 2 | command_id | uuid | NO | <no default>
+material_import_commands | 3 | request_hash | text | NO | <no default>
+material_import_commands | 4 | response | jsonb | NO | <no default>
+material_import_commands | 5 | created_at | timestamp with time zone | NO | now()
+materials | 1 | id | uuid | NO | <no default>
+materials | 2 | folder_id | uuid | NO | <no default>
+materials | 3 | values | jsonb | NO | '{}'::jsonb
+materials | 4 | metadata | jsonb | NO | '{}'::jsonb
+materials | 5 | created_at | timestamp with time zone | NO | now()
+materials | 6 | updated_at | timestamp with time zone | NO | now()
+materials | 7 | difficulty | text | NO | 'medium'::text
+materials | 8 | deleted_at | timestamp with time zone | YES | <no default>
+mock_presets | 1 | id | uuid | NO | <no default>
+mock_presets | 2 | user_id | uuid | NO | <no default>
+mock_presets | 3 | name | text | NO | <no default>
+mock_presets | 4 | folder_ids | jsonb | NO | '[]'::jsonb
+mock_presets | 5 | settings | jsonb | YES | <no default>
+mock_presets | 6 | version | integer | NO | 1
+mock_presets | 7 | created_at | timestamp with time zone | NO | <no default>
+mock_presets | 8 | updated_at | timestamp with time zone | NO | <no default>
+mock_presets | 9 | last_used_at | timestamp with time zone | YES | <no default>
+schema_migrations | 1 | version | bigint | NO | <no default>
+schema_migrations | 2 | dirty | boolean | NO | <no default>
+training_commands | 1 | user_id | uuid | NO | <no default>
+training_commands | 2 | command_id | uuid | NO | <no default>
+training_commands | 3 | request_hash | text | NO | <no default>
+training_commands | 4 | response | jsonb | NO | <no default>
+training_events | 1 | id | uuid | NO | <no default>
+training_events | 2 | command_id | uuid | NO | <no default>
+training_events | 3 | user_id | uuid | NO | <no default>
+training_events | 4 | plan_id | uuid | YES | <no default>
+training_events | 5 | session_id | uuid | NO | <no default>
+training_events | 6 | material_id | uuid | NO | <no default>
+training_events | 7 | presentation_id | uuid | YES | <no default>
+training_events | 8 | action | text | NO | <no default>
+training_events | 9 | kind | text | NO | <no default>
+training_events | 10 | algorithm_key | text | NO | <no default>
+training_events | 11 | algorithm_version | integer | NO | <no default>
+training_events | 12 | stage_before | integer | NO | <no default>
+training_events | 13 | stage_after | integer | NO | <no default>
+training_events | 14 | progress_version_before | integer | NO | <no default>
+training_events | 15 | progress_version_after | integer | NO | <no default>
+training_events | 16 | created_at | timestamp with time zone | NO | <no default>
+training_events | 17 | exercise_id | uuid | YES | <no default>
+training_events | 18 | practice_mode | text | YES | <no default>
+training_events | 19 | direction | text | NO | ''::text
+training_events | 20 | undone_at | timestamp with time zone | YES | <no default>
+training_events | 21 | review_credit | boolean | NO | true
+training_events | 22 | event_mode | text | NO | 'scheduled'::text
+training_events | 23 | graph_selection_event_id | uuid | YES | <no default>
+training_plan_changes | 1 | id | uuid | NO | <no default>
+training_plan_changes | 2 | user_id | uuid | NO | <no default>
+training_plan_changes | 3 | plan_id | uuid | NO | <no default>
+training_plan_changes | 4 | command_id | uuid | NO | <no default>
+training_plan_changes | 5 | details | jsonb | NO | <no default>
+training_plan_changes | 6 | created_at | timestamp with time zone | NO | <no default>
+training_plan_sources | 1 | plan_id | uuid | NO | <no default>
+training_plan_sources | 2 | folder_id | uuid | NO | <no default>
+training_plans | 1 | id | uuid | NO | <no default>
+training_plans | 2 | user_id | uuid | NO | <no default>
+training_plans | 3 | track | text | NO | <no default>
+training_plans | 4 | algorithm_key | text | NO | <no default>
+training_plans | 5 | algorithm_version | integer | NO | <no default>
+training_plans | 6 | status | text | NO | <no default>
+training_plans | 7 | config | jsonb | NO | <no default>
+training_plans | 8 | started_at | timestamp with time zone | NO | <no default>
+training_plans | 9 | created_at | timestamp with time zone | NO | <no default>
+training_plans | 10 | updated_at | timestamp with time zone | NO | <no default>
+training_plans | 11 | version | integer | NO | 1
+training_session_items | 1 | session_id | uuid | NO | <no default>
+training_session_items | 2 | material_id | uuid | NO | <no default>
+training_session_items | 3 | position | bigint | NO | <no default>
+training_session_items | 4 | state | text | NO | <no default>
+training_session_items | 5 | presentation | jsonb | YES | <no default>
+training_sessions | 1 | id | uuid | NO | <no default>
+training_sessions | 2 | plan_id | uuid | YES | <no default>
+training_sessions | 3 | user_id | uuid | NO | <no default>
+training_sessions | 4 | status | text | NO | <no default>
+training_sessions | 5 | started_at | timestamp with time zone | NO | <no default>
+training_sessions | 6 | finished_at | timestamp with time zone | YES | <no default>
+training_sessions | 7 | created_at | timestamp with time zone | NO | <no default>
+training_sessions | 8 | combined | boolean | NO | false
+training_sessions | 9 | selection | jsonb | NO | '[]'::jsonb
+training_sessions | 10 | selection_strategy | text | NO | 'random'::text
+training_undo | 1 | id | bigint | NO | nextval('training_undo_id_seq'::regclass)
+training_undo | 2 | event_id | uuid | NO | <no default>
+training_undo | 3 | user_id | uuid | NO | <no default>
+training_undo | 4 | plan_id | uuid | YES | <no default>
+training_undo | 5 | session_id | uuid | NO | <no default>
+training_undo | 6 | material_id | uuid | NO | <no default>
+training_undo | 7 | expected_version | integer | NO | <no default>
+training_undo | 8 | snapshot | jsonb | NO | <no default>
+user_material_progress | 1 | user_id | uuid | NO | <no default>
+user_material_progress | 2 | material_id | uuid | NO | <no default>
+user_material_progress | 3 | track | text | NO | <no default>
+user_material_progress | 4 | plan_id | uuid | YES | <no default>
+user_material_progress | 5 | algorithm_key | text | NO | <no default>
+user_material_progress | 6 | algorithm_version | integer | NO | <no default>
+user_material_progress | 7 | stage | integer | NO | <no default>
+user_material_progress | 8 | correct_count | integer | NO | 0
+user_material_progress | 9 | wrong_count | integer | NO | 0
+user_material_progress | 10 | consecutive_correct | integer | NO | 0
+user_material_progress | 11 | consecutive_wrong | integer | NO | 0
+user_material_progress | 12 | difficulty_override | text | YES | <no default>
+user_material_progress | 13 | learning_started_at | timestamp with time zone | NO | <no default>
+user_material_progress | 14 | target_at | timestamp with time zone | YES | <no default>
+user_material_progress | 15 | completed_at | timestamp with time zone | YES | <no default>
+user_material_progress | 16 | stage_last_review_at | timestamp with time zone | YES | <no default>
+user_material_progress | 17 | stage_review_at | timestamp with time zone | YES | <no default>
+user_material_progress | 18 | rehab_active | boolean | NO | false
+user_material_progress | 19 | rehab_review_at | timestamp with time zone | YES | <no default>
+user_material_progress | 20 | rehab_step | integer | NO | 0
+user_material_progress | 21 | rehab_consecutive_correct | integer | NO | 0
+user_material_progress | 22 | extra_review_at | timestamp with time zone | YES | <no default>
+user_material_progress | 23 | next_review_at | timestamp with time zone | YES | <no default>
+user_material_progress | 24 | version | integer | NO | <no default>
+user_material_progress | 25 | created_at | timestamp with time zone | NO | <no default>
+user_material_progress | 26 | updated_at | timestamp with time zone | NO | <no default>
+users | 1 | id | uuid | NO | <no default>
+users | 2 | nickname | character varying | NO | <no default>
+users | 3 | nickname_normalized | character varying | NO | <no default>
+users | 4 | password_hash | text | NO | <no default>
+users | 5 | status | character varying | NO | 'active'::character varying
+users | 6 | created_at | timestamp with time zone | NO | now()
+
+TABLE/CONSTRAINT/TYPE/DEFINITION (pg_constraint, pg_get_constraintdef)
+auth_sessions | auth_sessions_expiration_check | c | CHECK ((expires_at > created_at))
+auth_sessions | auth_sessions_last_used_at_check | c | CHECK ((last_used_at >= created_at))
+auth_sessions | auth_sessions_refresh_token_hash_not_empty_check | c | CHECK ((refresh_token_hash <> ''::text))
+auth_sessions | auth_sessions_revoked_at_check | c | CHECK (((revoked_at IS NULL) OR (revoked_at >= created_at)))
+auth_sessions | fk_auth_sessions_user | f | FOREIGN KEY (user_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE CASCADE
+auth_sessions | auth_sessions_pkey | p | PRIMARY KEY (id)
+folders | folders_training_config_version_check | c | CHECK ((training_config_version > 0))
+folders | fk_folders_owner | f | FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE
+folders | folders_pkey | p | PRIMARY KEY (id)
+formula_exercises | formula_exercises_answer_check | c | CHECK ((btrim(answer) <> ''::text))
+formula_exercises | formula_exercises_problem_check | c | CHECK ((btrim(problem) <> ''::text))
+formula_exercises | formula_exercises_solution_check | c | CHECK ((btrim(solution) <> ''::text))
+formula_exercises | formula_exercises_version_check | c | CHECK ((version > 0))
+formula_exercises | formula_exercises_material_id_fkey | f | FOREIGN KEY (material_id) REFERENCES materials(id) ON DELETE CASCADE
+formula_exercises | formula_exercises_pkey | p | PRIMARY KEY (id)
+interview_bank_alias_policies | interview_bank_alias_policies_owner_id_fkey | f | FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE
+interview_bank_alias_policies | interview_bank_alias_policies_pkey | p | PRIMARY KEY (owner_id)
+interview_bank_import_runs | interview_bank_import_runs_status_check | c | CHECK ((status = 'completed'::text))
+interview_bank_import_runs | interview_bank_import_runs_user_id_fkey | f | FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+interview_bank_import_runs | interview_bank_import_runs_pkey | p | PRIMARY KEY (id)
+interview_concept_aliases | interview_concept_aliases_weight_check | c | CHECK (((weight > (0)::double precision) AND (weight <= (2)::double precision)))
+interview_concept_aliases | interview_concept_aliases_concept_id_fkey | f | FOREIGN KEY (concept_id) REFERENCES interview_concepts(id) ON DELETE CASCADE
+interview_concept_aliases | interview_concept_aliases_pkey | p | PRIMARY KEY (id)
+interview_concept_aliases | interview_concept_aliases_concept_id_normalized_alias_langu_key | u | UNIQUE (concept_id, normalized_alias, language)
+interview_concept_edges | interview_concept_edges_weight_check | c | CHECK (((weight > (0)::double precision) AND (weight <= (2)::double precision)))
+interview_concept_edges | interview_concept_edges_from_concept_id_fkey | f | FOREIGN KEY (from_concept_id) REFERENCES interview_concepts(id) ON DELETE CASCADE
+interview_concept_edges | interview_concept_edges_to_concept_id_fkey | f | FOREIGN KEY (to_concept_id) REFERENCES interview_concepts(id) ON DELETE CASCADE
+interview_concept_edges | interview_concept_edges_pkey | p | PRIMARY KEY (from_concept_id, to_concept_id, relation)
+interview_concepts | interview_concepts_owner_id_fkey | f | FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE
+interview_concepts | interview_concepts_pkey | p | PRIMARY KEY (id)
+interview_concepts | interview_concepts_owner_id_slug_key | u | UNIQUE (owner_id, slug)
+interview_graph_selection_events | interview_graph_selection_events_session_id_fkey | f | FOREIGN KEY (session_id) REFERENCES training_sessions(id) ON DELETE CASCADE
+interview_graph_selection_events | interview_graph_selection_events_pkey | p | PRIMARY KEY (id)
+interview_graph_session_state | interview_graph_session_state_session_id_fkey | f | FOREIGN KEY (session_id) REFERENCES training_sessions(id) ON DELETE CASCADE
+interview_graph_session_state | interview_graph_session_state_pkey | p | PRIMARY KEY (session_id)
+interview_profiles | interview_profiles_pkey | p | PRIMARY KEY (slug)
+interview_question_concepts | interview_question_concepts_ordinal_check | c | CHECK ((ordinal >= 0))
+interview_question_concepts | interview_question_concepts_role_check | c | CHECK ((role = ANY (ARRAY['primary'::text, 'tested'::text, 'answer'::text, 'hook'::text, 'prerequisite'::text, 'wrong_fallback'::text])))
+interview_question_concepts | interview_question_concepts_weight_check | c | CHECK (((weight > (0)::double precision) AND (weight <= (2)::double precision)))
+interview_question_concepts | interview_question_concepts_concept_id_fkey | f | FOREIGN KEY (concept_id) REFERENCES interview_concepts(id) ON DELETE CASCADE
+interview_question_concepts | interview_question_concepts_material_id_fkey | f | FOREIGN KEY (material_id) REFERENCES materials(id) ON DELETE CASCADE
+interview_question_concepts | interview_question_concepts_pkey | p | PRIMARY KEY (material_id, concept_id, role)
+interview_question_memberships | interview_question_memberships_material_id_fkey | f | FOREIGN KEY (material_id) REFERENCES interview_question_profiles(material_id) ON DELETE CASCADE
+interview_question_memberships | interview_question_memberships_profile_slug_fkey | f | FOREIGN KEY (profile_slug) REFERENCES interview_profiles(slug) ON DELETE RESTRICT
+interview_question_memberships | interview_question_memberships_pkey | p | PRIMARY KEY (material_id, profile_slug)
+interview_question_profiles | interview_question_levels | c | CHECK ((level_min <= level_max))
+interview_question_profiles | interview_question_profiles_followup_weight_check | c | CHECK (((followup_weight >= 0) AND (followup_weight <= 10)))
+interview_question_profiles | interview_question_profiles_frequency_check | c | CHECK (((frequency >= 1) AND (frequency <= 10)))
+interview_question_profiles | interview_question_profiles_frequency_confidence_check | c | CHECK (((frequency_confidence >= (0)::double precision) AND (frequency_confidence <= (1)::double precision)))
+interview_question_profiles | interview_question_profiles_interview_difficulty_check | c | CHECK (((interview_difficulty >= 1) AND (interview_difficulty <= 5)))
+interview_question_profiles | interview_question_profiles_level_max_check | c | CHECK (((level_max >= 1) AND (level_max <= 5)))
+interview_question_profiles | interview_question_profiles_level_min_check | c | CHECK (((level_min >= 1) AND (level_min <= 5)))
+interview_question_profiles | interview_question_profiles_profile_version_check | c | CHECK ((profile_version > 0))
+interview_question_profiles | interview_question_profiles_root_weight_check | c | CHECK (((root_weight >= 0) AND (root_weight <= 10)))
+interview_question_profiles | interview_question_profiles_specificity_check | c | CHECK (((specificity >= 1) AND (specificity <= 5)))
+interview_question_profiles | interview_question_profiles_status_check | c | CHECK ((status = ANY (ARRAY['draft'::text, 'ready'::text, 'archived'::text])))
+interview_question_profiles | interview_question_profiles_folder_id_fkey | f | FOREIGN KEY (folder_id) REFERENCES folders(id) ON DELETE CASCADE
+interview_question_profiles | interview_question_profiles_material_id_fkey | f | FOREIGN KEY (material_id) REFERENCES materials(id) ON DELETE CASCADE
+interview_question_profiles | interview_question_profiles_owner_id_fkey | f | FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE
+interview_question_profiles | interview_question_profiles_pkey | p | PRIMARY KEY (material_id)
+interview_question_profiles | interview_question_profiles_folder_id_seed_key_key | u | UNIQUE (folder_id, seed_key)
+interview_seed_folders | interview_seed_folders_folder_id_fkey | f | FOREIGN KEY (folder_id) REFERENCES folders(id) ON DELETE CASCADE
+interview_seed_folders | interview_seed_folders_user_id_fkey | f | FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+interview_seed_folders | interview_seed_folders_pkey | p | PRIMARY KEY (user_id, domain)
+material_bulk_commands | material_bulk_commands_user_id_fkey | f | FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+material_bulk_commands | material_bulk_commands_pkey | p | PRIMARY KEY (user_id, command_id)
+material_import_commands | material_import_commands_user_id_fkey | f | FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+material_import_commands | material_import_commands_pkey | p | PRIMARY KEY (user_id, command_id)
+materials | materials_difficulty_check | c | CHECK ((difficulty = ANY (ARRAY['easy'::text, 'medium'::text, 'hard'::text])))
+materials | fk_materials_folder | f | FOREIGN KEY (folder_id) REFERENCES folders(id) ON DELETE CASCADE
+materials | materials_pkey | p | PRIMARY KEY (id)
+mock_presets | mock_presets_folder_ids_check | c | CHECK ((jsonb_typeof(folder_ids) = 'array'::text))
+mock_presets | mock_presets_name_check | c | CHECK (((length(btrim(name)) >= 1) AND (length(btrim(name)) <= 120)))
+mock_presets | mock_presets_user_id_fkey | f | FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+mock_presets | mock_presets_pkey | p | PRIMARY KEY (id)
+schema_migrations | schema_migrations_pkey | p | PRIMARY KEY (version)
+training_commands | training_commands_user_id_fkey | f | FOREIGN KEY (user_id) REFERENCES users(id)
+training_commands | training_commands_pkey | p | PRIMARY KEY (user_id, command_id)
+training_events | mock_event_practice_only | c | CHECK (((plan_id IS NOT NULL) OR ((NOT review_credit) AND (event_mode = ANY (ARRAY['graph_probe'::text, 'graph_navigation'::text])) AND (progress_version_before = 0) AND (progress_version_after = 0))))
+training_events | training_events_action_check | c | CHECK ((action = ANY (ARRAY['correct'::text, 'wrong'::text, 'advance'::text, 'rollback'::text, 'skip_rehab'::text, 'start_final'::text, 'review_early'::text, 'next_route'::text])))
+training_events | training_events_check | c | CHECK (((action = ANY (ARRAY['skip_rehab'::text, 'start_final'::text, 'review_early'::text])) OR (presentation_id IS NOT NULL)))
+training_events | training_events_direction_check | c | CHECK ((direction = ANY (ARRAY[''::text, 'foreign'::text, 'native'::text])))
+training_events | training_events_event_mode_check | c | CHECK ((event_mode = ANY (ARRAY['scheduled'::text, 'graph_probe'::text, 'graph_navigation'::text])))
+training_events | training_events_kind_check | c | CHECK ((kind = ANY (ARRAY['stage'::text, 'rehab'::text, 'extra'::text])))
+training_events | training_events_practice_mode_check | c | CHECK ((practice_mode = ANY (ARRAY['worked'::text, 'faded'::text, 'independent'::text, 'mixed'::text, 'maintenance'::text])))
+training_events | training_events_graph_selection_event_id_fkey | f | FOREIGN KEY (graph_selection_event_id) REFERENCES interview_graph_selection_events(id)
+training_events | training_events_material_id_fkey | f | FOREIGN KEY (material_id) REFERENCES materials(id)
+training_events | training_events_plan_id_fkey | f | FOREIGN KEY (plan_id) REFERENCES training_plans(id)
+training_events | training_events_session_id_fkey | f | FOREIGN KEY (session_id) REFERENCES training_sessions(id)
+training_events | training_events_user_id_fkey | f | FOREIGN KEY (user_id) REFERENCES users(id)
+training_events | training_events_pkey | p | PRIMARY KEY (id)
+training_events | training_events_presentation_id_key | u | UNIQUE (presentation_id)
+training_events | training_events_user_id_command_id_key | u | UNIQUE (user_id, command_id)
+training_plan_changes | training_plan_changes_plan_id_fkey | f | FOREIGN KEY (plan_id) REFERENCES training_plans(id)
+training_plan_changes | training_plan_changes_user_id_fkey | f | FOREIGN KEY (user_id) REFERENCES users(id)
+training_plan_changes | training_plan_changes_pkey | p | PRIMARY KEY (id)
+training_plan_changes | training_plan_changes_user_id_command_id_key | u | UNIQUE (user_id, command_id)
+training_plan_sources | training_plan_sources_folder_id_fkey | f | FOREIGN KEY (folder_id) REFERENCES folders(id)
+training_plan_sources | training_plan_sources_plan_id_fkey | f | FOREIGN KEY (plan_id) REFERENCES training_plans(id)
+training_plan_sources | training_plan_sources_pkey | p | PRIMARY KEY (plan_id, folder_id)
+training_plans | training_plans_algorithm_key_check | c | CHECK ((algorithm_key <> ''::text))
+training_plans | training_plans_algorithm_version_check | c | CHECK ((algorithm_version > 0))
+training_plans | training_plans_status_check | c | CHECK ((status = ANY (ARRAY['active'::text, 'completed'::text, 'cancelled'::text])))
+training_plans | training_plans_track_check | c | CHECK ((track = ANY (ARRAY['default'::text, 'long_term'::text, 'cram'::text])))
+training_plans | training_plans_version_check | c | CHECK ((version > 0))
+training_plans | training_plans_user_id_fkey | f | FOREIGN KEY (user_id) REFERENCES users(id)
+training_plans | training_plans_pkey | p | PRIMARY KEY (id)
+training_plans | training_plans_id_user_id_track_key | u | UNIQUE (id, user_id, track)
+training_session_items | training_session_items_position_check | c | CHECK (("position" >= 0))
+training_session_items | training_session_items_state_check | c | CHECK ((state = ANY (ARRAY['active'::text, 'completed'::text])))
+training_session_items | training_session_items_material_id_fkey | f | FOREIGN KEY (material_id) REFERENCES materials(id)
+training_session_items | training_session_items_session_id_fkey | f | FOREIGN KEY (session_id) REFERENCES training_sessions(id)
+training_session_items | training_session_items_pkey | p | PRIMARY KEY (session_id, material_id)
+training_sessions | mock_session_graph_only | c | CHECK (((plan_id IS NOT NULL) OR ((selection_strategy = 'interview_graph_v1'::text) AND (NOT combined))))
+training_sessions | training_sessions_check | c | CHECK (((status = 'active'::text) = (finished_at IS NULL)))
+training_sessions | training_sessions_selection_check | c | CHECK ((jsonb_typeof(selection) = 'array'::text))
+training_sessions | training_sessions_selection_strategy_check | c | CHECK ((selection_strategy = ANY (ARRAY['random'::text, 'interview_graph_v1'::text])))
+training_sessions | training_sessions_status_check | c | CHECK ((status = ANY (ARRAY['active'::text, 'completed'::text, 'cancelled'::text])))
+training_sessions | training_sessions_plan_id_fkey | f | FOREIGN KEY (plan_id) REFERENCES training_plans(id)
+training_sessions | training_sessions_user_id_fkey | f | FOREIGN KEY (user_id) REFERENCES users(id)
+training_sessions | training_sessions_pkey | p | PRIMARY KEY (id)
+training_undo | training_undo_event_id_fkey | f | FOREIGN KEY (event_id) REFERENCES training_events(id)
+training_undo | training_undo_material_id_fkey | f | FOREIGN KEY (material_id) REFERENCES materials(id)
+training_undo | training_undo_plan_id_fkey | f | FOREIGN KEY (plan_id) REFERENCES training_plans(id)
+training_undo | training_undo_session_id_fkey | f | FOREIGN KEY (session_id) REFERENCES training_sessions(id)
+training_undo | training_undo_user_id_fkey | f | FOREIGN KEY (user_id) REFERENCES users(id)
+training_undo | training_undo_pkey | p | PRIMARY KEY (id)
+training_undo | training_undo_event_id_key | u | UNIQUE (event_id)
+user_material_progress | user_material_progress_algorithm_key_check | c | CHECK ((algorithm_key <> ''::text))
+user_material_progress | user_material_progress_algorithm_version_check | c | CHECK ((algorithm_version > 0))
+user_material_progress | user_material_progress_check | c | CHECK (((track = 'cram'::text) = (plan_id IS NOT NULL)))
+user_material_progress | user_material_progress_check1 | c | CHECK (((target_at IS NULL) OR (target_at > learning_started_at)))
+user_material_progress | user_material_progress_check2 | c | CHECK (((rehab_active AND (rehab_step = ANY (ARRAY[1, 2])) AND (rehab_review_at IS NOT NULL) AND (extra_review_at IS NULL)) OR ((NOT rehab_active) AND (rehab_step = 0) AND (rehab_review_at IS NULL) AND (rehab_consecutive_correct = 0))))
+user_material_progress | user_material_progress_consecutive_correct_check | c | CHECK ((consecutive_correct >= 0))
+user_material_progress | user_material_progress_consecutive_wrong_check | c | CHECK ((consecutive_wrong >= 0))
+user_material_progress | user_material_progress_correct_count_check | c | CHECK ((correct_count >= 0))
+user_material_progress | user_material_progress_difficulty_override_check | c | CHECK ((difficulty_override = ANY (ARRAY['easy'::text, 'medium'::text, 'hard'::text])))
+user_material_progress | user_material_progress_rehab_consecutive_correct_check | c | CHECK ((rehab_consecutive_correct >= 0))
+user_material_progress | user_material_progress_stage_check | c | CHECK ((stage > 0))
+user_material_progress | user_material_progress_track_check | c | CHECK ((track = ANY (ARRAY['default'::text, 'long_term'::text, 'cram'::text])))
+user_material_progress | user_material_progress_version_check | c | CHECK ((version > 0))
+user_material_progress | user_material_progress_wrong_count_check | c | CHECK ((wrong_count >= 0))
+user_material_progress | user_material_progress_material_id_fkey | f | FOREIGN KEY (material_id) REFERENCES materials(id)
+user_material_progress | user_material_progress_plan_id_user_id_track_fkey | f | FOREIGN KEY (plan_id, user_id, track) REFERENCES training_plans(id, user_id, track)
+user_material_progress | user_material_progress_user_id_fkey | f | FOREIGN KEY (user_id) REFERENCES users(id)
+users | users_pkey | p | PRIMARY KEY (id)
+
+TABLE/INDEX/DEFINITION (pg_indexes)
+auth_sessions | auth_sessions_pkey | CREATE UNIQUE INDEX auth_sessions_pkey ON public.auth_sessions USING btree (id)
+auth_sessions | ix_auth_sessions_expires_at | CREATE INDEX ix_auth_sessions_expires_at ON public.auth_sessions USING btree (expires_at)
+auth_sessions | ix_auth_sessions_user_id | CREATE INDEX ix_auth_sessions_user_id ON public.auth_sessions USING btree (user_id)
+auth_sessions | ux_auth_sessions_refresh_token_hash | CREATE UNIQUE INDEX ux_auth_sessions_refresh_token_hash ON public.auth_sessions USING btree (refresh_token_hash)
+folders | active_folders_by_owner | CREATE INDEX active_folders_by_owner ON public.folders USING btree (owner_id, created_at, id) WHERE (deleted_at IS NULL)
+folders | folders_pkey | CREATE UNIQUE INDEX folders_pkey ON public.folders USING btree (id)
+folders | idx_folders_owner_id | CREATE INDEX idx_folders_owner_id ON public.folders USING btree (owner_id)
+formula_exercises | formula_exercises_material | CREATE INDEX formula_exercises_material ON public.formula_exercises USING btree (material_id, created_at, id)
+formula_exercises | formula_exercises_pkey | CREATE UNIQUE INDEX formula_exercises_pkey ON public.formula_exercises USING btree (id)
+interview_bank_alias_policies | interview_bank_alias_policies_pkey | CREATE UNIQUE INDEX interview_bank_alias_policies_pkey ON public.interview_bank_alias_policies USING btree (owner_id)
+interview_bank_import_runs | interview_bank_import_runs_pkey | CREATE UNIQUE INDEX interview_bank_import_runs_pkey ON public.interview_bank_import_runs USING btree (id)
+interview_concept_aliases | interview_aliases_concept | CREATE INDEX interview_aliases_concept ON public.interview_concept_aliases USING btree (concept_id)
+interview_concept_aliases | interview_concept_aliases_concept_id_normalized_alias_langu_key | CREATE UNIQUE INDEX interview_concept_aliases_concept_id_normalized_alias_langu_key ON public.interview_concept_aliases USING btree (concept_id, normalized_alias, language)
+interview_concept_aliases | interview_concept_aliases_pkey | CREATE UNIQUE INDEX interview_concept_aliases_pkey ON public.interview_concept_aliases USING btree (id)
+interview_concept_edges | interview_concept_edges_pkey | CREATE UNIQUE INDEX interview_concept_edges_pkey ON public.interview_concept_edges USING btree (from_concept_id, to_concept_id, relation)
+interview_concepts | interview_concepts_owner_id_slug_key | CREATE UNIQUE INDEX interview_concepts_owner_id_slug_key ON public.interview_concepts USING btree (owner_id, slug)
+interview_concepts | interview_concepts_pkey | CREATE UNIQUE INDEX interview_concepts_pkey ON public.interview_concepts USING btree (id)
+interview_graph_selection_events | interview_graph_events_current | CREATE INDEX interview_graph_events_current ON public.interview_graph_selection_events USING btree (session_id, selection_order DESC, id) WHERE (undone_at IS NULL)
+interview_graph_selection_events | interview_graph_selection_events_pkey | CREATE UNIQUE INDEX interview_graph_selection_events_pkey ON public.interview_graph_selection_events USING btree (id)
+interview_graph_selection_events | interview_graph_selections_session | CREATE INDEX interview_graph_selections_session ON public.interview_graph_selection_events USING btree (session_id, created_at)
+interview_graph_session_state | interview_graph_session_state_pkey | CREATE UNIQUE INDEX interview_graph_session_state_pkey ON public.interview_graph_session_state USING btree (session_id)
+interview_profiles | interview_profiles_pkey | CREATE UNIQUE INDEX interview_profiles_pkey ON public.interview_profiles USING btree (slug)
+interview_question_concepts | interview_question_concepts_lookup | CREATE INDEX interview_question_concepts_lookup ON public.interview_question_concepts USING btree (concept_id, role)
+interview_question_concepts | interview_question_concepts_ordered | CREATE INDEX interview_question_concepts_ordered ON public.interview_question_concepts USING btree (material_id, role, ordinal)
+interview_question_concepts | interview_question_concepts_pkey | CREATE UNIQUE INDEX interview_question_concepts_pkey ON public.interview_question_concepts USING btree (material_id, concept_id, role)
+interview_question_memberships | interview_memberships_lookup | CREATE INDEX interview_memberships_lookup ON public.interview_question_memberships USING btree (profile_slug, material_id)
+interview_question_memberships | interview_question_memberships_pkey | CREATE UNIQUE INDEX interview_question_memberships_pkey ON public.interview_question_memberships USING btree (material_id, profile_slug)
+interview_question_profiles | interview_profiles_ready_folder | CREATE INDEX interview_profiles_ready_folder ON public.interview_question_profiles USING btree (folder_id, material_id) WHERE (status = 'ready'::text)
+interview_question_profiles | interview_question_bank_filter | CREATE INDEX interview_question_bank_filter ON public.interview_question_profiles USING btree (owner_id, status, domain, topic, level_min, level_max)
+interview_question_profiles | interview_question_bank_seed_key | CREATE UNIQUE INDEX interview_question_bank_seed_key ON public.interview_question_profiles USING btree (owner_id, seed_key) WHERE (seed_key IS NOT NULL)
+interview_question_profiles | interview_question_profiles_folder_id_seed_key_key | CREATE UNIQUE INDEX interview_question_profiles_folder_id_seed_key_key ON public.interview_question_profiles USING btree (folder_id, seed_key)
+interview_question_profiles | interview_question_profiles_pkey | CREATE UNIQUE INDEX interview_question_profiles_pkey ON public.interview_question_profiles USING btree (material_id)
+interview_seed_folders | interview_seed_folders_pkey | CREATE UNIQUE INDEX interview_seed_folders_pkey ON public.interview_seed_folders USING btree (user_id, domain)
+material_bulk_commands | material_bulk_commands_pkey | CREATE UNIQUE INDEX material_bulk_commands_pkey ON public.material_bulk_commands USING btree (user_id, command_id)
+material_import_commands | material_import_commands_pkey | CREATE UNIQUE INDEX material_import_commands_pkey ON public.material_import_commands USING btree (user_id, command_id)
+materials | active_materials_by_folder | CREATE INDEX active_materials_by_folder ON public.materials USING btree (folder_id, created_at, id) WHERE (deleted_at IS NULL)
+materials | idx_materials_folder_id | CREATE INDEX idx_materials_folder_id ON public.materials USING btree (folder_id)
+materials | materials_pkey | CREATE UNIQUE INDEX materials_pkey ON public.materials USING btree (id)
+mock_presets | mock_presets_owner | CREATE INDEX mock_presets_owner ON public.mock_presets USING btree (user_id, created_at DESC)
+mock_presets | mock_presets_pkey | CREATE UNIQUE INDEX mock_presets_pkey ON public.mock_presets USING btree (id)
+schema_migrations | schema_migrations_pkey | CREATE UNIQUE INDEX schema_migrations_pkey ON public.schema_migrations USING btree (version)
+training_commands | training_commands_pkey | CREATE UNIQUE INDEX training_commands_pkey ON public.training_commands USING btree (user_id, command_id)
+training_events | events_by_session | CREATE INDEX events_by_session ON public.training_events USING btree (session_id, created_at, id)
+training_events | interview_graph_training_events | CREATE INDEX interview_graph_training_events ON public.training_events USING btree (session_id, presentation_id) WHERE (undone_at IS NULL)
+training_events | training_answer_activity | CREATE INDEX training_answer_activity ON public.training_events USING btree (user_id, created_at) WHERE (action = ANY (ARRAY['correct'::text, 'wrong'::text]))
+training_events | training_events_direction_idx | CREATE INDEX training_events_direction_idx ON public.training_events USING btree (user_id, material_id, progress_version_after DESC) WHERE (direction <> ''::text)
+training_events | training_events_pkey | CREATE UNIQUE INDEX training_events_pkey ON public.training_events USING btree (id)
+training_events | training_events_presentation_id_key | CREATE UNIQUE INDEX training_events_presentation_id_key ON public.training_events USING btree (presentation_id)
+training_events | training_events_user_id_command_id_key | CREATE UNIQUE INDEX training_events_user_id_command_id_key ON public.training_events USING btree (user_id, command_id)
+training_plan_changes | changes_by_plan | CREATE INDEX changes_by_plan ON public.training_plan_changes USING btree (plan_id, created_at, id)
+training_plan_changes | training_plan_changes_pkey | CREATE UNIQUE INDEX training_plan_changes_pkey ON public.training_plan_changes USING btree (id)
+training_plan_changes | training_plan_changes_user_id_command_id_key | CREATE UNIQUE INDEX training_plan_changes_user_id_command_id_key ON public.training_plan_changes USING btree (user_id, command_id)
+training_plan_sources | training_plan_sources_pkey | CREATE UNIQUE INDEX training_plan_sources_pkey ON public.training_plan_sources USING btree (plan_id, folder_id)
+training_plans | training_plans_id_user_id_track_key | CREATE UNIQUE INDEX training_plans_id_user_id_track_key ON public.training_plans USING btree (id, user_id, track)
+training_plans | training_plans_pkey | CREATE UNIQUE INDEX training_plans_pkey ON public.training_plans USING btree (id)
+training_session_items | session_pool | CREATE INDEX session_pool ON public.training_session_items USING btree (session_id, "position") WHERE (state = 'active'::text)
+training_session_items | training_session_items_pkey | CREATE UNIQUE INDEX training_session_items_pkey ON public.training_session_items USING btree (session_id, material_id)
+training_sessions | one_active_mock_per_user | CREATE UNIQUE INDEX one_active_mock_per_user ON public.training_sessions USING btree (user_id) WHERE ((plan_id IS NULL) AND (status = 'active'::text))
+training_sessions | one_active_session_per_plan | CREATE UNIQUE INDEX one_active_session_per_plan ON public.training_sessions USING btree (plan_id) WHERE (status = 'active'::text)
+training_sessions | sessions_by_user | CREATE INDEX sessions_by_user ON public.training_sessions USING btree (user_id, created_at DESC)
+training_sessions | training_sessions_pkey | CREATE UNIQUE INDEX training_sessions_pkey ON public.training_sessions USING btree (id)
+training_undo | training_undo_event_id_key | CREATE UNIQUE INDEX training_undo_event_id_key ON public.training_undo USING btree (event_id)
+training_undo | training_undo_pkey | CREATE UNIQUE INDEX training_undo_pkey ON public.training_undo USING btree (id)
+training_undo | training_undo_user_idx | CREATE INDEX training_undo_user_idx ON public.training_undo USING btree (user_id, id DESC)
+user_material_progress | progress_cram_identity | CREATE UNIQUE INDEX progress_cram_identity ON public.user_material_progress USING btree (user_id, material_id, plan_id) WHERE (plan_id IS NOT NULL)
+user_material_progress | progress_due | CREATE INDEX progress_due ON public.user_material_progress USING btree (user_id, track, next_review_at, material_id) WHERE (next_review_at IS NOT NULL)
+user_material_progress | progress_persistent_identity | CREATE UNIQUE INDEX progress_persistent_identity ON public.user_material_progress USING btree (user_id, material_id, track) WHERE (plan_id IS NULL)
+users | users_pkey | CREATE UNIQUE INDEX users_pkey ON public.users USING btree (id)
+users | ux_users_nickname_normalized | CREATE UNIQUE INDEX ux_users_nickname_normalized ON public.users USING btree (nickname_normalized)

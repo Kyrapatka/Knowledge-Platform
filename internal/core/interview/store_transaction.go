@@ -3,8 +3,11 @@ package interview
 import (
 	"context"
 	"errors"
+	authpg "github.com/Kyrapatka/knowledge-platform/internal/auth/repository/postgres"
 	folderconfig "github.com/Kyrapatka/knowledge-platform/internal/core/folder/config"
 	foldertemplate "github.com/Kyrapatka/knowledge-platform/internal/core/folder/template"
+	"github.com/Kyrapatka/knowledge-platform/internal/platform/resourceid"
+	"github.com/Kyrapatka/knowledge-platform/internal/platform/resourceregistry"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -20,6 +23,13 @@ type storeTx struct {
 
 func (s *Store) Transact(ctx context.Context, user uuid.UUID, fn func(Transaction) error) error {
 	return s.transact(ctx, user, func(db *gorm.DB) error { return fn(&storeTx{db, user}) })
+}
+
+func (s *Store) Read(ctx context.Context, user uuid.UUID, fn func(Transaction) error) error {
+	if user == uuid.Nil {
+		return ErrNotFound
+	}
+	return authpg.ReadRequest(ctx, s.db, user, func(db *gorm.DB) error { return fn(&storeTx{db, user}) })
 }
 
 // TransactionStore joins an existing transaction whose caller holds the user row lock.
@@ -38,7 +48,9 @@ func (t *storeTx) MaterialValues(folder, id uuid.UUID) (map[string]*string, erro
 }
 func (t *storeTx) Profile(id uuid.UUID) (Profile, error) { return loadProfile(t.db, id) }
 func (t *storeTx) Catalog() (Catalog, error)             { return LoadCatalog(t.db, t.user) }
-func (t *storeTx) PutConcept(c Concept) error            { return saveConcept(t.db, t.user, c, true) }
+func (t *storeTx) PutConcept(c Concept, expectedVersion int) error {
+	return saveConcept(t.db, t.user, c, expectedVersion)
+}
 func (t *storeTx) SeedProfile(key string) (Profile, error) {
 	var p Profile
 	err := t.db.Table("interview_question_profiles").Where("owner_id=? AND seed_key=?", t.user, key).Take(&p).Error
@@ -49,6 +61,28 @@ func (t *storeTx) SeedMaterial(id uuid.UUID) (seedMaterial, bool, error) {
 }
 func (t *storeTx) PutSeedMaterial(id, actualFolder uuid.UUID, values map[string]*string, metadata map[string]string, now time.Time, materialExists bool) error {
 	db := t.db
+	if resourceregistry.Enabled(db) {
+		if err := resourceregistry.LockOwner(db, t.user, "UPDATE"); err != nil {
+			return err
+		}
+		if err := resourceregistry.LockActive(db, resourceregistry.Folder, actualFolder, t.user); err != nil {
+			return err
+		}
+		if materialExists {
+			result := db.Table("resources").Where("id=? AND kind='material' AND owner_id=? AND purged_at IS NULL", id, t.user).
+				Update("deleted_at", nil)
+			if result.Error != nil {
+				return result.Error
+			}
+			if result.RowsAffected == 0 {
+				return ErrConflict
+			}
+		} else if err := resourceregistry.Insert(db, []resourceregistry.Entry{{
+			ID: id, Kind: resourceregistry.Material, OwnerID: t.user, CreatedAt: now,
+		}}); err != nil {
+			return err
+		}
+	}
 	var err error
 	if materialExists {
 		err = db.Exec(`UPDATE materials SET folder_id=?,deleted_at=NULL,values=values || ?::jsonb, metadata=metadata || ?::jsonb,updated_at=? WHERE id=?`, actualFolder, jsonBytes(values), jsonBytes(metadata), now, id).Error
@@ -62,6 +96,11 @@ func (t *storeTx) PutSeedMaterial(id, actualFolder uuid.UUID, values map[string]
 }
 func (t *storeTx) SyncBank(bank SeedBank) error {
 	db, user := t.db, t.user
+	if resourceregistry.Enabled(db) {
+		if err := resourceregistry.LockOwner(db, user, "UPDATE"); err != nil {
+			return err
+		}
+	}
 	if err := syncBankConcepts(db, user, bank.Source); err != nil {
 		return err
 	}
@@ -98,14 +137,36 @@ func (t *storeTx) SyncBank(bank SeedBank) error {
 func (t *storeTx) SeedFolder(d SeedDomain) (uuid.UUID, error) {
 	db, user := t.db, t.user
 	var row struct{ FolderID uuid.UUID }
-	err := db.Table("interview_seed_folders s").Select("s.folder_id").Joins("JOIN folders f ON f.id=s.folder_id AND f.deleted_at IS NULL AND f.owner_id=? AND f.template_key='interview_questions'", user).Where("s.user_id=? AND s.domain=?", user, d.Slug).Take(&row).Error
+	query := db.Table("interview_seed_folders s").Select("s.folder_id").
+		Joins("JOIN folders f ON f.id=s.folder_id AND f.deleted_at IS NULL AND f.template_key='interview_questions'").
+		Where("s.user_id=? AND s.domain=?", user, d.Slug)
+	if resourceregistry.Enabled(db) {
+		query = query.Joins("JOIN resources r ON r.id=f.id AND r.kind='folder' AND r.deleted_at IS NULL AND r.purged_at IS NULL").
+			Where("r.owner_id=?", user)
+	} else {
+		query = query.Where("f.owner_id=?", user)
+	}
+	err := query.Take(&row).Error
 	if errors.Is(err, ErrNotFound) {
 		tmpl, err := foldertemplate.NewRegistry(foldertemplate.DefaultTemplates()).Get("interview_questions")
 		if err != nil {
 			return uuid.Nil, err
 		}
-		row.FolderID = uuid.New()
+		row.FolderID, err = resourceid.New()
+		if err != nil {
+			return uuid.Nil, err
+		}
 		now := time.Now().UTC()
+		if resourceregistry.Enabled(db) {
+			if err := resourceregistry.LockOwner(db, user, "UPDATE"); err != nil {
+				return uuid.Nil, err
+			}
+			if err := resourceregistry.Insert(db, []resourceregistry.Entry{{
+				ID: row.FolderID, Kind: resourceregistry.Folder, OwnerID: user, CreatedAt: now,
+			}}); err != nil {
+				return uuid.Nil, err
+			}
+		}
 		err = db.Table("folders").Create(map[string]any{"id": row.FolderID, "owner_id": user, "title": "Interview / " + d.Name, "description": "Interview question bank · " + d.Name, "template_key": "interview_questions", "config": jsonBytes(tmpl.Config), "config_version": 1, "training_config": jsonBytes(folderconfig.DefaultTrainingConfig("interview_questions")), "training_config_version": 1, "created_at": now, "updated_at": now}).Error
 		if err != nil {
 			return uuid.Nil, err

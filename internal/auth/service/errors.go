@@ -16,4 +16,6 @@ var (
 	ErrInvalidNickname = errors.New("invalid nickname")
 
 	ErrInvalidPassword = errors.New("invalid password")
+
+	ErrPasswordBlocklisted = errors.New("choose another password")
 )

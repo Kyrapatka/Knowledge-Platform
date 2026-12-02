@@ -81,6 +81,8 @@ async function fixture(page: Page) {
     const path = new URL(route.request().url()).pathname;
     const method = route.request().method();
     const body = route.request().postDataJSON();
+    if (path.endsWith("/auth/csrf"))
+      return route.fulfill({ json: { transport: "bearer" } });
     if (path.endsWith("/auth/browser/refresh"))
       return route.fulfill({
         json: {

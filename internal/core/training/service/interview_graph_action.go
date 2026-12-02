@@ -33,8 +33,11 @@ func (s *Service) graphAction(ctx context.Context, tx repository.Tx, p model.Tra
 		return out, repository.ErrConflict
 	}
 	material, err := tx.Material(item.MaterialID)
-	if err != nil {
+	if errors.Is(err, repository.ErrNotFound) || (err == nil && shown.FolderID != material.FolderID) {
 		return out, repository.ErrConflict
+	}
+	if err != nil {
+		return out, err
 	}
 	gr := tx.InterviewGraph()
 	state, err := gr.State(session.ID)

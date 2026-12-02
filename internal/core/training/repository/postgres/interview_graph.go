@@ -2,13 +2,16 @@ package postgres
 
 import (
 	"encoding/json"
+	"sort"
+	"time"
+
 	"github.com/Kyrapatka/knowledge-platform/internal/core/interview"
 	"github.com/Kyrapatka/knowledge-platform/internal/core/interview/graph"
 	"github.com/Kyrapatka/knowledge-platform/internal/core/training/model"
 	"github.com/Kyrapatka/knowledge-platform/internal/core/training/repository"
+	"github.com/Kyrapatka/knowledge-platform/internal/platform/access"
+	"github.com/Kyrapatka/knowledge-platform/internal/platform/resourceregistry"
 	"github.com/google/uuid"
-	"sort"
-	"time"
 )
 
 type graphTx struct{ t *runtimeTx }
@@ -25,17 +28,17 @@ func (g *graphTx) candidates(p model.TrainingPlan, s model.TrainingSession, now 
 	if p.UserID != g.t.user || s.UserID != g.t.user {
 		return out, repository.ErrNotFound
 	}
-	query := g.t.db.Table("materials m").Joins("JOIN folders f ON f.id=m.folder_id").Joins("JOIN interview_question_profiles q ON q.material_id=m.id AND q.folder_id=m.folder_id").
+	query := activeTrainingMaterials(g.t.db.Table("materials m"), g.t.user).Joins("JOIN interview_question_profiles q ON q.material_id=m.id AND q.folder_id=m.folder_id").
 		Joins("LEFT JOIN user_material_progress p ON p.material_id=m.id AND p.user_id=? AND p.track=? AND ((p.track='cram' AND p.plan_id=?) OR (p.track<>'cram' AND p.plan_id IS NULL))", g.t.user, p.Track, p.ID).
-		Where("f.owner_id=? AND f.deleted_at IS NULL AND m.deleted_at IS NULL AND f.template_key='interview_questions' AND m.folder_id IN ? AND q.status IN ('ready','draft')", g.t.user, p.SourceFolderIDs).
+		Where("f.template_key='interview_questions' AND m.folder_id IN ? AND q.status IN ('ready','draft')", p.SourceFolderIDs).
 		Where("COALESCE(btrim(m.values->>'question'),'') NOT IN ('','.')").
 		Where("(p.material_id IS NULL OR (p.algorithm_key=? AND p.algorithm_version=?))", p.AlgorithmKey, p.AlgorithmVersion)
 	query = selectedMaterials(query, s.Selection)
 	if p.ID == uuid.Nil {
 		// No progress join: existing schedules/algorithm versions cannot hide mock
 		// candidates or create progress. Profile-less ordinary imports use metadata.
-		query = g.t.db.Table("materials m").Joins("JOIN folders f ON f.id=m.folder_id").Joins("LEFT JOIN interview_question_profiles q ON q.material_id=m.id AND q.folder_id=m.folder_id").
-			Where("f.owner_id=? AND f.deleted_at IS NULL AND m.deleted_at IS NULL AND f.template_key='interview_questions' AND m.folder_id IN ? AND COALESCE(q.status,'ready') IN ('ready','draft')", g.t.user, p.SourceFolderIDs).
+		query = activeTrainingMaterials(g.t.db.Table("materials m"), g.t.user).Joins("LEFT JOIN interview_question_profiles q ON q.material_id=m.id AND q.folder_id=m.folder_id").
+			Where("f.template_key='interview_questions' AND m.folder_id IN ? AND COALESCE(q.status,'ready') IN ('ready','draft')", p.SourceFolderIDs).
 			Where("COALESCE(btrim(m.values->>'question'),'') NOT IN ('','.')")
 		query = selectedMaterials(query, s.Selection)
 		// Mock planning includes fallback-only questions and all selected content.
@@ -125,7 +128,13 @@ func (g *graphTx) Catalog() (graph.Catalog, error) {
 		out.DocumentFrequency[c.Slug] = c.Count
 	}
 	var n int64
-	err = g.t.db.Table("interview_question_profiles q").Joins("JOIN folders f ON f.id=q.folder_id").Where("f.owner_id=?", g.t.user).Count(&n).Error
+	query := g.t.db.Table("interview_question_profiles q")
+	if resourceregistry.Enabled(g.t.db) {
+		query = query.Joins("JOIN resources fr ON fr.id=q.folder_id AND fr.kind='folder'").Where("fr.owner_id=?", g.t.user)
+	} else {
+		query = query.Joins("JOIN folders f ON f.id=q.folder_id").Where("f.owner_id=?", g.t.user)
+	}
+	err = query.Count(&n).Error
 	out.QuestionCount = int(n)
 	return out, err
 }
@@ -216,11 +225,14 @@ func (g *graphTx) Statistics(session uuid.UUID) (model.GraphStatistics, error) {
 		DepthAfter     int
 		Snapshot       []byte
 		FromMaterialID *uuid.UUID
+		VisibleFolder  *uuid.UUID
 	}
-	// Join via the exact displayed snapshot, so edits/deletion cannot rewrite coverage.
-	err := g.t.db.Raw(`SELECT e.action,e.review_credit,s.depth_after,s.snapshot,s.from_material_id FROM training_events e
+	// Retain the learner's historical totals and expose concept labels only for visible cards.
+	visible := access.PrivateMaterials(g.t.db, access.PrivateFolders(g.t.db, g.t.user)).Select("m.id,m.folder_id")
+	err := g.t.db.Raw(`SELECT e.action,e.review_credit,s.depth_after,s.snapshot,s.from_material_id,v.folder_id AS visible_folder FROM training_events e
  JOIN LATERAL (SELECT x.* FROM interview_graph_selection_events x WHERE x.session_id=e.session_id AND x.to_material_id=e.material_id AND x.undone_at IS NULL AND ((e.graph_selection_event_id IS NOT NULL AND x.id=e.graph_selection_event_id) OR (e.graph_selection_event_id IS NULL AND x.created_at<=e.created_at)) ORDER BY x.selection_order DESC,x.id LIMIT 1) s ON TRUE
- WHERE e.user_id=? AND e.session_id=? AND e.undone_at IS NULL AND s.undone_at IS NULL AND e.action IN ('correct','wrong') ORDER BY s.selection_order,e.id`, g.t.user, session).Scan(&rows).Error
+ LEFT JOIN (?) v ON v.id=e.material_id
+ WHERE e.user_id=? AND e.session_id=? AND e.undone_at IS NULL AND s.undone_at IS NULL AND e.action IN ('correct','wrong') ORDER BY s.selection_order,e.id`, visible, g.t.user, session).Scan(&rows).Error
 	if err != nil {
 		return out, err
 	}
@@ -247,6 +259,9 @@ func (g *graphTx) Statistics(session uuid.UUID) (model.GraphStatistics, error) {
 		totalDepth += r.DepthAfter
 		if r.FromMaterialID != nil && domains[*r.FromMaterialID] != "" && domains[*r.FromMaterialID] != c.Domain {
 			out.CrossDomainTransitions++
+		}
+		if r.VisibleFolder == nil || (c.FolderID != uuid.Nil && *r.VisibleFolder != c.FolderID) {
+			continue
 		}
 		seen := map[string]bool{}
 		for _, l := range c.Concepts {

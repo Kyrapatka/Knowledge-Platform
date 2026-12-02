@@ -34,7 +34,7 @@ func (s *Service) UndoGraph(ctx context.Context, user, sessionID uuid.UUID, req 
 			if receipt.RequestHash != hash {
 				return repository.ErrConflict
 			}
-			return json.Unmarshal(receipt.Response, &out)
+			return readReceipt(tx, receipt.Response, &out)
 		}
 		if !errors.Is(err, repository.ErrNotFound) {
 			return err
@@ -64,7 +64,7 @@ func (s *Service) UndoGraph(ctx context.Context, user, sessionID uuid.UUID, req 
 		if p.Status != model.StatusActive || p.Version != snapshot.PlanVersion || latest.ID != sessionID {
 			return repository.ErrConflict
 		}
-		if _, err = tx.Material(snapshot.MaterialID); err != nil {
+		if err = requireUndoSource(tx, snapshot); err != nil {
 			return err
 		}
 		progress := model.UserMaterialProgress{}

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	folderconfig "github.com/Kyrapatka/knowledge-platform/internal/core/folder/config"
 	"github.com/Kyrapatka/knowledge-platform/internal/platform/analytics"
+	"github.com/Kyrapatka/knowledge-platform/internal/platform/resourceid"
 	"time"
 
 	folder "github.com/Kyrapatka/knowledge-platform/internal/core/folder"
@@ -58,10 +59,14 @@ func (s *Service) Create(
 			)
 	}
 
+	id, err := resourceid.New()
+	if err != nil {
+		return foldermodel.Folder{}, fmt.Errorf("generate folder ID: %w", err)
+	}
 	now := time.Now().UTC()
 
 	f := foldermodel.Folder{
-		ID:                    uuid.New(),
+		ID:                    id,
 		OwnerID:               ownerID,
 		Title:                 title,
 		Description:           description,
@@ -96,20 +101,7 @@ func (s *Service) GetByID(
 	ownerID uuid.UUID,
 	folderID uuid.UUID,
 ) (foldermodel.Folder, error) {
-	f, err := s.repository.GetByID(
-		ctx,
-		folderID,
-	)
-	if err != nil {
-		return foldermodel.Folder{}, err
-	}
-
-	if f.OwnerID != ownerID {
-		return foldermodel.Folder{},
-			folder.ErrNotFound
-	}
-
-	return f, nil
+	return s.repository.GetByIDForOwner(ctx, folderID, ownerID)
 }
 
 func (s *Service) List(
@@ -137,17 +129,9 @@ func (s *Service) Update(
 	title string,
 	description string,
 ) (foldermodel.Folder, error) {
-	f, err := s.repository.GetByID(
-		ctx,
-		folderID,
-	)
+	f, err := s.repository.GetByIDForOwner(ctx, folderID, ownerID)
 	if err != nil {
 		return foldermodel.Folder{}, err
-	}
-
-	if f.OwnerID != ownerID {
-		return foldermodel.Folder{},
-			folder.ErrNotFound
 	}
 
 	f.Title = title
@@ -181,16 +165,9 @@ func (s *Service) Delete(
 	ownerID uuid.UUID,
 	folderID uuid.UUID,
 ) error {
-	f, err := s.repository.GetByID(
-		ctx,
-		folderID,
-	)
+	f, err := s.repository.GetByIDForOwner(ctx, folderID, ownerID)
 	if err != nil {
 		return err
-	}
-
-	if f.OwnerID != ownerID {
-		return folder.ErrNotFound
 	}
 
 	if err := s.repository.Delete(

@@ -17,7 +17,7 @@ type Transaction interface {
 	Profile(uuid.UUID) (Profile, error)
 	PutProfile(Profile) error
 	Catalog() (Catalog, error)
-	PutConcept(Concept) error
+	PutConcept(Concept, int) error
 	SeedProfile(string) (Profile, error)
 	SeedMaterial(uuid.UUID) (seedMaterial, bool, error)
 	PutSeedMaterial(uuid.UUID, uuid.UUID, map[string]*string, map[string]string, time.Time, bool) error

@@ -39,7 +39,8 @@ func (s *Service) Act(ctx context.Context, user, sessionID uuid.UUID, req Action
 	}{sessionID, req})
 	sum := sha256.Sum256(b)
 	hash := hex.EncodeToString(sum[:])
-	err := s.transact(ctx, user, func(tx repository.Tx) error {
+	err := s.transactRetryable(ctx, user, func(tx repository.Tx) error {
+		out = model.ActionResult{}
 		session, err := tx.Session(sessionID)
 		if err != nil {
 			return err
@@ -49,7 +50,7 @@ func (s *Service) Act(ctx context.Context, user, sessionID uuid.UUID, req Action
 			if receipt.RequestHash != hash {
 				return repository.ErrConflict
 			}
-			return json.Unmarshal(receipt.Response, &out)
+			return readReceipt(tx, receipt.Response, &out)
 		}
 		if !errors.Is(err, repository.ErrNotFound) {
 			return err
@@ -99,7 +100,7 @@ func (s *Service) Act(ctx context.Context, user, sessionID uuid.UUID, req Action
 			return err
 		}
 		shown := i.Presentation
-		if shown.CarouselPreview && !selectedMaterial(material, session.Selection) {
+		if shown.FolderID != material.FolderID || (shown.CarouselPreview && !selectedMaterial(material, session.Selection)) {
 			return repository.ErrConflict
 		}
 		if shown.ID != req.PresentationID || shown.ProgressVersion != req.ExpectedVersion {

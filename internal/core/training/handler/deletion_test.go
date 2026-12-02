@@ -55,7 +55,10 @@ func TestSoftDeletePreservesTrainingHistory(t *testing.T) {
 	}
 	decode[map[string]any](t, f.request(f.user, "GET", materialPath, nil), 404)
 	decode[map[string]any](t, f.request(f.user, "POST", path+"/actions", actionFor(answered.Session.Current, algorithm.Correct)), 409)
-	decode[model.ActionResult](t, f.request(f.user, "POST", path+"/actions", req), 200)
+	replay := decode[model.ActionResult](t, f.request(f.user, "POST", path+"/actions", req), 200)
+	if replay.Event.ID != answered.Event.ID || replay.Event.MaterialID != uuid.Nil || replay.Event.ExerciseID != nil || replay.Session.Current != nil {
+		t.Fatalf("historical reply exposed unavailable resources or lost its event: %+v", replay)
+	}
 	view = decode[model.SessionView](t, f.request(f.user, "GET", path, nil), 200)
 	if view.Current != nil || view.Summary.Correct != 1 {
 		t.Fatal(view)

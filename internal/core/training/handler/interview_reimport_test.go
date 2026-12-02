@@ -24,6 +24,14 @@ func TestSeedMissingMaterialIsRecreated(t *testing.T) {
 			f := bankHTTPFixture(t)
 			first := importDomain(t, f, f.user, "algorithms")
 			ids := assertBankCount(t, f, f.user, first.FolderIDs[0], "algorithms", 8)
+			if first.FolderIDs[0].Version() != 7 {
+				t.Fatal("new seed folder must use UUIDv7")
+			}
+			for _, id := range ids {
+				if id.Version() != 7 {
+					t.Fatal("new seed material must use UUIDv7")
+				}
+			}
 			var id uuid.UUID
 			var key string
 			for k, v := range ids {

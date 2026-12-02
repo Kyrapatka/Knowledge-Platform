@@ -2,15 +2,22 @@ param(
     [string]$Grep,
     [ValidateNotNullOrEmpty()][string]$Spec = 'mvp.spec.ts',
     [switch]$RequireApiEvidence,
-    [switch]$Interactive
+    [switch]$Interactive,
+    [switch]$ResourceRegistry,
+    [switch]$CookieAuth,
+    [switch]$BrowserMatrix
 )
 
 $ErrorActionPreference = 'Stop'
+if ($CookieAuth) { $ResourceRegistry = $true }
+$authVariables = 'AUTH_TRANSPORT', 'AUTH_REFRESH_KEY_FILE', 'AUTH_CSRF_KEY_FILE', 'HTTP_PUBLIC_ORIGIN', 'HTTP_TRUSTED_PROXIES', 'ATLAS_SMOKE_BROWSER_MATRIX', 'ATLAS_CAPACITY_SNAPSHOT_FILE'
+$previousAuthEnvironment = @{}
+foreach ($name in $authVariables) { $previousAuthEnvironment[$name] = [Environment]::GetEnvironmentVariable($name, 'Process') }
 if ($PSVersionTable.PSVersion.Major -lt 7) { throw 'Run this script with PowerShell 7 (pwsh).' }
 $repo = (Resolve-Path "$PSScriptRoot/../..").Path
 $browserCLI = "$repo/tmp/atlas-playwright-cli/node_modules/@playwright/cli/playwright-cli.js"
 if ($Interactive) {
-    if ($PSBoundParameters.ContainsKey('Spec') -or $PSBoundParameters.ContainsKey('Grep') -or $RequireApiEvidence) {
+    if ($PSBoundParameters.ContainsKey('Spec') -or $PSBoundParameters.ContainsKey('Grep') -or $RequireApiEvidence -or $BrowserMatrix) {
         throw '-Interactive starts an inspection session. Run spec selection separately.'
     }
     $cliManifest = Split-Path -Parent $browserCLI
@@ -172,6 +179,8 @@ function Confirm-SmokeEvidence($Work, $Artifacts) {
         origin = $env:ATLAS_SMOKE_MANAGED_URL
         spec = $specFile
         grep = $Grep
+        resource_registry = [bool]$ResourceRegistry
+        cookie_auth = [bool]$CookieAuth
         assets = $assets.records
         requests = $matchedRequests
     } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath "$Artifacts/evidence.json"
@@ -246,12 +255,31 @@ export default function () {
         $env:AUTH_LOGIN_LIMIT = '1000'
         $env:AUTH_REFRESH_LIMIT = '1000'
         $env:PLAYWRIGHT_CHANNEL = 'msedge'
+        if ($BrowserMatrix) { $env:ATLAS_SMOKE_BROWSER_MATRIX = '1' } else { $env:ATLAS_SMOKE_BROWSER_MATRIX = $null }
         $env:NO_COLOR = '1'
         $apiPort = Get-LoopbackPort
         $env:HTTP_ADDRESS = "127.0.0.1:$apiPort"
         $env:ATLAS_SMOKE_MANAGED_URL = "http://$env:HTTP_ADDRESS"
         $env:E2E_BASE_URL = $env:ATLAS_SMOKE_MANAGED_URL
+        $env:AUTH_TRANSPORT = 'legacy'
+        $env:ATLAS_CAPACITY_SNAPSHOT_FILE = $null
+        $env:HTTP_PUBLIC_ORIGIN = $null
+        $env:HTTP_TRUSTED_PROXIES = $null
+        if ($CookieAuth) {
+            $env:AUTH_TRANSPORT = 'cookie-local'
+            $env:HTTP_PUBLIC_ORIGIN = $env:ATLAS_SMOKE_MANAGED_URL
+            $env:AUTH_REFRESH_KEY_FILE = "$work/refresh-key"
+            $env:AUTH_CSRF_KEY_FILE = "$work/csrf-key"
+            foreach ($file in $env:AUTH_REFRESH_KEY_FILE, $env:AUTH_CSRF_KEY_FILE) {
+                [IO.File]::WriteAllText($file, [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32)))
+            }
+        }
         Invoke-Checked "$work/migrate.exe" @('up')
+        if ($ResourceRegistry) {
+            Invoke-Checked "$work/migrate.exe" @('resource-switch')
+            Invoke-Checked "$work/migrate.exe" @('up')
+            Invoke-Checked "$work/migrate.exe" @('verify')
+        }
         if ($Interactive) {
             Invoke-InteractiveBrowserRun $work $artifacts
         } else {
@@ -295,5 +323,10 @@ export default function () {
         } finally { [IO.Directory]::Delete($work, $true) }
         if ($apiStillListening) { throw "A listener remains on smoke port $apiPort. No external process was stopped." }
         Write-Host 'Private database, API process and working copy cleaned up.'
-    } finally { Pop-Location }
+    } finally {
+        foreach ($name in $authVariables) {
+            [Environment]::SetEnvironmentVariable($name, $previousAuthEnvironment[$name], 'Process')
+        }
+        Pop-Location
+    }
 }

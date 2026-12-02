@@ -35,7 +35,7 @@ func (t *runtimeTx) CompletePlanIfReady(p model.TrainingPlan, now time.Time) (bo
 		joinArgs = append(joinArgs, p.ID)
 	}
 	var counts struct{ Total, Pending int64 }
-	err := t.db.Table("materials m").Joins("JOIN folders f ON f.id=m.folder_id").Joins(join, joinArgs...).Where("f.owner_id=? AND m.deleted_at IS NULL AND f.deleted_at IS NULL", t.user).
+	err := activeTrainingMaterials(t.db.Table("materials m"), t.user).Joins(join, joinArgs...).
 		Where("("+strings.Join(alternatives, " OR ")+")", args...).Select("COUNT(*) AS total, COUNT(*) FILTER (WHERE p.completed_at IS NULL) AS pending").Scan(&counts).Error
 	if err != nil || counts.Total == 0 || counts.Pending != 0 {
 		return false, err

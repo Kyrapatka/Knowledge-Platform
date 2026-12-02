@@ -31,7 +31,7 @@ type Concept = {
   domain: string;
   topic: string;
   aliases: Alias[];
-  version?: number;
+  version: number;
 };
 type SeedInfo = {
   version: string;
@@ -495,8 +495,11 @@ function ConceptDictionary({ onClose }: { onClose: () => void }) {
         {
           method: "PUT",
           body: {
-            ...draft,
-            ...(draft.version ? { expected_version: draft.version } : {}),
+            version: draft.version,
+            display_name: draft.display_name,
+            domain: draft.domain,
+            topic: draft.topic,
+            aliases: draft.aliases,
           },
         },
       );

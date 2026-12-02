@@ -77,8 +77,7 @@ func (t *runtimeTx) Availability(plan model.TrainingPlan, selection []model.Sess
 		join = "LEFT JOIN user_material_progress p ON p.material_id=m.id AND p.user_id=? AND p.track=? AND p.plan_id=?"
 		joinArgs = append(joinArgs, plan.ID)
 	}
-	query := t.db.Table("materials m").Joins("JOIN folders f ON f.id=m.folder_id").Joins(join, joinArgs...).
-		Where("f.owner_id=? AND m.deleted_at IS NULL AND f.deleted_at IS NULL", t.user).
+	query := activeTrainingMaterials(t.db.Table("materials m"), t.user).Joins(join, joinArgs...).
 		Where("("+strings.Join(alternatives, " OR ")+")", args...)
 	if plan.AlgorithmKey == "formula_adaptive" {
 		query = query.Where("EXISTS (SELECT 1 FROM formula_exercises e WHERE e.material_id=m.id)")

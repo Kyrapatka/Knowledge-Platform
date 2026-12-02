@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"mime"
 	"mime/multipart"
 	"net/http"
 	"path/filepath"
@@ -55,6 +56,9 @@ func (h *Handler) Import(c *gin.Context) {
 	}
 	result, err := h.service.Import(c.Request.Context(), ownerID, data)
 	if err != nil {
+		if authhandler.WriteIdentityError(c, err) {
+			return
+		}
 		var invalid *InvalidImportError
 		if errors.As(err, &invalid) {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid_folder_import", "message": firstError(invalid.Preview), "validation": invalid.Preview, "errors": invalid.Preview.Errors})
@@ -77,54 +81,79 @@ func authenticatedUser(c *gin.Context) (uuid.UUID, bool) {
 }
 
 func readUpload(c *gin.Context) ([]byte, bool) {
-	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, MaxFileSize+64*1024)
-	if err := c.Request.ParseMultipartForm(64 * 1024); err != nil {
-		status := http.StatusBadRequest
-		message := "Choose a JSON file to import."
-		var tooLarge *http.MaxBytesError
-		if errors.As(err, &tooLarge) {
-			status = http.StatusRequestEntityTooLarge
-			message = fmt.Sprintf("The file is larger than %d MB.", MaxFileSize/(1024*1024))
-		}
-		c.JSON(status, uploadError(message))
+	const maxBody = MaxFileSize + 64*1024
+	request := c.Request
+	if request.ContentLength > maxBody {
+		return rejectUploadRead(c, &http.MaxBytesError{Limit: maxBody})
+	}
+	mediaType, params, err := mime.ParseMediaType(request.Header.Get("Content-Type"))
+	if err != nil || mediaType != "multipart/form-data" || len(params) != 1 || params["boundary"] == "" ||
+		len(request.Header.Values("Content-Type")) != 1 || len(request.Header.Values("Content-Encoding")) != 0 {
+		c.JSON(http.StatusUnsupportedMediaType, gin.H{"error": "unsupported_media_type"})
 		return nil, false
 	}
-	file, header, err := c.Request.FormFile("file")
+	request.Body = http.MaxBytesReader(c.Writer, request.Body, maxBody)
+	reader := multipart.NewReader(request.Body, params["boundary"])
+	part, err := reader.NextRawPart()
 	if err != nil {
-		c.JSON(http.StatusBadRequest, uploadError("Choose a JSON file to import."))
+		return rejectUploadRead(c, err)
+	}
+	if len(part.Header.Values("Content-Disposition")) != 1 || part.FormName() != "file" || part.FileName() == "" {
+		c.JSON(http.StatusBadRequest, uploadError("Choose one JSON file to import."))
 		return nil, false
 	}
-	defer file.Close()
-	if strings.ToLower(filepath.Ext(header.Filename)) != ".json" {
+	if !strings.EqualFold(filepath.Ext(part.FileName()), ".json") {
 		c.JSON(http.StatusBadRequest, uploadError("Only .json files are supported."))
 		return nil, false
 	}
-	data, err := readLimited(file, header)
-	if err != nil {
-		if errors.Is(err, errFileTooLarge) {
-			c.JSON(http.StatusRequestEntityTooLarge, uploadError(fmt.Sprintf("The file is larger than %d MB.", MaxFileSize/(1024*1024))))
-		} else {
-			c.JSON(http.StatusBadRequest, uploadError("The file could not be read."))
-		}
+	if !validFileMediaType(part) {
+		c.JSON(http.StatusUnsupportedMediaType, gin.H{"error": "unsupported_media_type"})
 		return nil, false
+	}
+	data, err := io.ReadAll(io.LimitReader(part, MaxFileSize+1))
+	if err != nil {
+		return rejectUploadRead(c, err)
+	}
+	if len(data) > MaxFileSize {
+		return rejectUploadRead(c, &http.MaxBytesError{Limit: MaxFileSize})
+	}
+	if _, err = reader.NextRawPart(); err == nil {
+		c.JSON(http.StatusBadRequest, uploadError("Choose one JSON file to import."))
+		return nil, false
+	}
+	if err != io.EOF {
+		return rejectUploadRead(c, err)
+	}
+	// The multipart reader stops at the closing boundary. Count any remaining
+	// bytes toward the request cap even when Content-Length was unavailable.
+	if _, err = io.Copy(io.Discard, request.Body); err != nil {
+		return rejectUploadRead(c, err)
 	}
 	return data, true
 }
 
-var errFileTooLarge = errors.New("file too large")
+func validFileMediaType(part *multipart.Part) bool {
+	if len(part.Header.Values("Content-Encoding")) != 0 || len(part.Header.Values("Content-Transfer-Encoding")) != 0 {
+		return false
+	}
+	values := part.Header.Values("Content-Type")
+	if len(values) == 0 {
+		return true
+	}
+	mediaType, params, err := mime.ParseMediaType(values[0])
+	return len(values) == 1 && err == nil &&
+		(mediaType == "application/octet-stream" && len(params) == 0 ||
+			mediaType == "application/json" && (len(params) == 0 || len(params) == 1 && strings.EqualFold(params["charset"], "utf-8")))
+}
 
-func readLimited(file multipart.File, header *multipart.FileHeader) ([]byte, error) {
-	if header.Size > MaxFileSize {
-		return nil, errFileTooLarge
+func rejectUploadRead(c *gin.Context, err error) ([]byte, bool) {
+	var tooLarge *http.MaxBytesError
+	if errors.As(err, &tooLarge) || errors.Is(err, multipart.ErrMessageTooLarge) {
+		c.JSON(http.StatusRequestEntityTooLarge, uploadError("The upload exceeds the size limit (10 MiB per file)."))
+	} else {
+		c.JSON(http.StatusBadRequest, uploadError("The file could not be read. Choose one JSON file to import."))
 	}
-	data, err := io.ReadAll(io.LimitReader(file, MaxFileSize+1))
-	if err != nil {
-		return nil, err
-	}
-	if len(data) > MaxFileSize {
-		return nil, errFileTooLarge
-	}
-	return data, nil
+	return nil, false
 }
 
 func uploadError(message string) gin.H {

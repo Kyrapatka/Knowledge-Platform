@@ -37,8 +37,7 @@ func (h *Handler) SaveMockPreset(c *gin.Context) {
 		id = uuid.Nil
 	}
 	var req service.SaveMockPresetRequest
-	if c.ShouldBindJSON(&req) != nil {
-		respond(c, 400, nil, service.ErrInvalid)
+	if !bind(c, &req) {
 		return
 	}
 	v, e := h.service.SaveMockPreset(c.Request.Context(), u, id, req)

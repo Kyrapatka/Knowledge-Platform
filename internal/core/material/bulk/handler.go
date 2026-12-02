@@ -1,17 +1,15 @@
 package bulk
 
 import (
-	"encoding/json"
 	"errors"
 	auth "github.com/Kyrapatka/knowledge-platform/internal/auth/handler"
 	folder "github.com/Kyrapatka/knowledge-platform/internal/core/folder"
 	"github.com/Kyrapatka/knowledge-platform/internal/core/interview"
 	material "github.com/Kyrapatka/knowledge-platform/internal/core/material"
+	"github.com/Kyrapatka/knowledge-platform/internal/platform/httpmiddleware"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
-	"io"
-	"net/http"
 )
 
 type Handler struct{ service *Service }
@@ -32,17 +30,13 @@ func (h *Handler) apply(c *gin.Context) {
 		return
 	}
 	var req Request
-	decoder := json.NewDecoder(http.MaxBytesReader(c.Writer, c.Request.Body, 1024*1024))
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(&req); err != nil {
-		c.JSON(400, gin.H{"error": "invalid_request"})
-		return
-	}
-	if err := decoder.Decode(&struct{}{}); err != io.EOF {
-		c.JSON(400, gin.H{"error": "invalid_request"})
+	if !httpmiddleware.BindJSON(c, &req, httpmiddleware.CommandJSONBytes) {
 		return
 	}
 	result, err := h.service.Apply(c.Request.Context(), user, id, req)
+	if auth.WriteIdentityError(c, err) {
+		return
+	}
 	var duplicate *interview.DuplicateQuestion
 	switch {
 	case err == nil:

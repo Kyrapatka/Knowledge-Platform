@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Kyrapatka/knowledge-platform/internal/auth"
 	"github.com/Kyrapatka/knowledge-platform/internal/auth/service"
 	"github.com/Kyrapatka/knowledge-platform/internal/platform/httpmiddleware"
 	"github.com/gin-gonic/gin"
@@ -30,12 +31,16 @@ func (h *Handler) registerBrowserRoutes(router *gin.RouterGroup) {
 	group := router.Group("/browser")
 
 	group.Use(func(c *gin.Context) {
-		c.Header("Cache-Control", "no-store")
+		c.Header("Cache-Control", httpmiddleware.PrivateNoStore)
 		c.Header("Pragma", "no-cache")
+		if h.browser != nil {
+			c.Next()
+			return
+		}
 
 		origin, err := url.Parse(c.GetHeader("Origin"))
 
-		scheme, host := httpmiddleware.RequestOrigin(c)
+		scheme, host := httpmiddleware.ActualOrigin(c)
 
 		if err != nil ||
 			origin.Scheme != scheme ||
@@ -66,13 +71,11 @@ func (h *Handler) registerBrowserRoutes(router *gin.RouterGroup) {
 
 func (h *Handler) BrowserLogin(c *gin.Context) {
 	var request loginRequest
+	if h.browser != nil && !h.browser.authorizeAuthAction(c, purposeLogin) {
+		return
+	}
 
-	if err := c.ShouldBindJSON(&request); err != nil {
-		c.JSON(
-			http.StatusBadRequest,
-			errorResponse{Error: "invalid_request"},
-		)
-
+	if !bindCredentials(c, &request) {
 		return
 	}
 
@@ -91,7 +94,7 @@ func (h *Handler) BrowserLogin(c *gin.Context) {
 		return
 	}
 
-	writeBrowserAuth(
+	h.writeBrowserAuth(
 		c,
 		http.StatusOK,
 		result,
@@ -100,13 +103,11 @@ func (h *Handler) BrowserLogin(c *gin.Context) {
 
 func (h *Handler) BrowserRegister(c *gin.Context) {
 	var request registerRequest
+	if h.browser != nil && !h.browser.authorizeAuthAction(c, purposeRegister) {
+		return
+	}
 
-	if err := c.ShouldBindJSON(&request); err != nil {
-		c.JSON(
-			http.StatusBadRequest,
-			errorResponse{Error: "invalid_request"},
-		)
-
+	if !bindCredentials(c, &request) {
 		return
 	}
 
@@ -125,7 +126,7 @@ func (h *Handler) BrowserRegister(c *gin.Context) {
 		return
 	}
 
-	writeBrowserAuth(
+	h.writeBrowserAuth(
 		c,
 		http.StatusCreated,
 		result,
@@ -133,7 +134,10 @@ func (h *Handler) BrowserRegister(c *gin.Context) {
 }
 
 func (h *Handler) BrowserRefresh(c *gin.Context) {
-	value, err := c.Cookie(browserRefreshCookie)
+	if h.browser != nil && !h.browser.authorizeAuthAction(c, purposeRefresh) {
+		return
+	}
+	value, err := c.Cookie(h.refreshCookieName())
 
 	if err != nil || value == "" {
 		c.JSON(
@@ -167,7 +171,7 @@ func (h *Handler) BrowserRefresh(c *gin.Context) {
 		return
 	}
 
-	writeBrowserAuth(
+	h.writeBrowserAuth(
 		c,
 		http.StatusOK,
 		result,
@@ -175,7 +179,10 @@ func (h *Handler) BrowserRefresh(c *gin.Context) {
 }
 
 func (h *Handler) BrowserLogout(c *gin.Context) {
-	value, err := c.Cookie(browserRefreshCookie)
+	if h.browser != nil && !h.browser.authorizeAuthAction(c, purposeLogout) {
+		return
+	}
+	value, err := c.Cookie(h.refreshCookieName())
 
 	if err == nil && value != "" {
 		err = h.service.Logout(
@@ -193,6 +200,11 @@ func (h *Handler) BrowserLogout(c *gin.Context) {
 		}
 	}
 
+	if h.browser != nil {
+		h.browser.clearCookies(c)
+		c.Status(http.StatusNoContent)
+		return
+	}
 	http.SetCookie(
 		c.Writer,
 		&http.Cookie{
@@ -210,11 +222,32 @@ func (h *Handler) BrowserLogout(c *gin.Context) {
 	c.Status(http.StatusNoContent)
 }
 
-func writeBrowserAuth(
+func (h *Handler) refreshCookieName() string {
+	if h.browser != nil {
+		return h.browser.refreshCookie
+	}
+	return browserRefreshCookie
+}
+
+func (h *Handler) writeBrowserAuth(
 	c *gin.Context,
 	status int,
 	result service.AuthResult,
 ) {
+	if b := h.browser; b != nil {
+		browserNoStore(c)
+		b.setCookie(c, b.accessCookie, result.AccessToken, result.ExpiresAt)
+		b.setCookie(c, b.refreshCookie, result.RefreshToken, result.RefreshExpiresAt)
+		response := gin.H{
+			"user":       userResponse{ID: result.User.ID, Nickname: result.User.Nickname, Status: string(result.User.Status)},
+			"expires_at": result.ExpiresAt,
+		}
+		if result.PasswordUpdateRecommended {
+			response["password_update_recommended"] = true
+		}
+		c.JSON(status, response)
+		return
+	}
 	cookie := &http.Cookie{
 		Name:     browserRefreshCookie,
 		Value:    result.RefreshToken,
@@ -253,15 +286,25 @@ func writeBrowserAuth(
 }
 
 func requestIsHTTPS(c *gin.Context) bool {
-	scheme, _ := httpmiddleware.RequestOrigin(c)
+	scheme, _ := httpmiddleware.ActualOrigin(c)
 	return scheme == "https"
 }
 
 func browserError(c *gin.Context, err error) {
+	if WriteIdentityError(c, err) {
+		return
+	}
 	status := http.StatusInternalServerError
 	code := "internal_error"
 
 	switch {
+	case errors.Is(err, auth.ErrRefreshConflict):
+		status = http.StatusConflict
+		code = "refresh_conflict"
+	case errors.Is(err, auth.ErrSessionLimit):
+		status = http.StatusConflict
+		code = "session_limit"
+
 	case errors.Is(err, service.ErrInvalidCredentials):
 		status = http.StatusUnauthorized
 		code = "invalid_credentials"
@@ -285,6 +328,10 @@ func browserError(c *gin.Context, err error) {
 	case errors.Is(err, service.ErrInvalidPassword):
 		status = http.StatusBadRequest
 		code = "invalid_password"
+
+	case errors.Is(err, service.ErrPasswordBlocklisted):
+		status = http.StatusBadRequest
+		code = "password_blocklisted"
 
 	case errors.Is(err, service.ErrNicknameTaken):
 		status = http.StatusConflict

@@ -2,6 +2,7 @@ package token
 
 import (
 	"context"
+	"encoding/base64"
 	"errors"
 	"testing"
 	"time"
@@ -18,12 +19,13 @@ const (
 func TestJWTManager_CreateAndParseAccessToken(t *testing.T) {
 	manager := newTestJWTManager(t)
 
-	userID := uuid.New()
+	userID, sessionID := uuid.New(), uuid.New()
 	issuedAt := time.Now().UTC().Add(-time.Minute)
 
 	accessToken, err := manager.CreateAccessToken(
 		context.Background(),
 		userID,
+		sessionID,
 		issuedAt,
 	)
 	if err != nil {
@@ -34,7 +36,7 @@ func TestJWTManager_CreateAndParseAccessToken(t *testing.T) {
 		t.Fatal("access token value must not be empty")
 	}
 
-	expectedExpiresAt := issuedAt.Add(15 * time.Minute)
+	expectedExpiresAt := issuedAt.Add(15 * time.Minute).Truncate(time.Second)
 
 	if !accessToken.ExpiresAt.Equal(expectedExpiresAt) {
 		t.Fatalf(
@@ -59,6 +61,9 @@ func TestJWTManager_CreateAndParseAccessToken(t *testing.T) {
 			userID,
 		)
 	}
+	if claims.SessionID != sessionID {
+		t.Fatalf("unexpected session ID: got %s, want %s", claims.SessionID, sessionID)
+	}
 }
 
 func TestJWTManager_CreateAccessTokenEmptyUserID(t *testing.T) {
@@ -67,6 +72,7 @@ func TestJWTManager_CreateAccessTokenEmptyUserID(t *testing.T) {
 	_, err := manager.CreateAccessToken(
 		context.Background(),
 		uuid.Nil,
+		uuid.New(),
 		time.Now().UTC(),
 	)
 	if !errors.Is(err, ErrInvalidAccessToken) {
@@ -91,6 +97,7 @@ func TestJWTManager_ParseExpiredAccessToken(t *testing.T) {
 
 	accessToken, err := manager.CreateAccessToken(
 		context.Background(),
+		uuid.New(),
 		uuid.New(),
 		issuedAt,
 	)
@@ -125,6 +132,7 @@ func TestJWTManager_ParseAccessTokenWithWrongSecret(t *testing.T) {
 	accessToken, err := creator.CreateAccessToken(
 		context.Background(),
 		uuid.New(),
+		uuid.New(),
 		time.Now().UTC().Add(-time.Minute),
 	)
 	if err != nil {
@@ -158,6 +166,7 @@ func TestJWTManager_ParseAccessTokenWithWrongIssuer(t *testing.T) {
 	accessToken, err := creator.CreateAccessToken(
 		context.Background(),
 		uuid.New(),
+		uuid.New(),
 		time.Now().UTC().Add(-time.Minute),
 	)
 	if err != nil {
@@ -182,11 +191,12 @@ func TestJWTManager_ParseAccessTokenWithWrongAlgorithm(t *testing.T) {
 	now := time.Now().UTC()
 
 	claims := accessTokenClaims{
-		TokenType: tokenTypeAccess,
+		SessionID: uuid.NewString(),
 		RegisteredClaims: jwt.RegisteredClaims{
 			Issuer:    testIssuer,
+			Audience:  jwt.ClaimStrings{accessAudience},
 			Subject:   uuid.NewString(),
-			ExpiresAt: jwt.NewNumericDate(now.Add(15 * time.Minute)),
+			ExpiresAt: jwt.NewNumericDate(now.Add(14 * time.Minute)),
 			IssuedAt:  jwt.NewNumericDate(now.Add(-time.Minute)),
 			NotBefore: jwt.NewNumericDate(now.Add(-time.Minute)),
 			ID:        uuid.NewString(),
@@ -197,6 +207,8 @@ func TestJWTManager_ParseAccessTokenWithWrongAlgorithm(t *testing.T) {
 		jwt.SigningMethodHS384,
 		claims,
 	)
+	jwtToken.Header["typ"] = tokenTypeAccess
+	jwtToken.Header["kid"] = accessKeyID
 
 	tokenValue, err := jwtToken.SignedString([]byte(testSecret))
 	if err != nil {
@@ -227,6 +239,56 @@ func TestJWTManager_ParseEmptyAccessToken(t *testing.T) {
 			"expected ErrInvalidAccessToken, got %v",
 			err,
 		)
+	}
+}
+
+func TestJWTManager_RejectsUnboundAccessEnvelope(t *testing.T) {
+	manager := newTestJWTManager(t)
+	now := time.Now().UTC().Truncate(time.Second)
+	for _, test := range []struct {
+		name   string
+		modify func(*jwt.Token, jwt.MapClaims)
+	}{
+		{"legacy without session", func(_ *jwt.Token, claims jwt.MapClaims) { delete(claims, "sid") }},
+		{"wrong audience", func(_ *jwt.Token, claims jwt.MapClaims) { claims["aud"] = []string{"another-api"} }},
+		{"extra audience", func(_ *jwt.Token, claims jwt.MapClaims) { claims["aud"] = []string{accessAudience, "another-api"} }},
+		{"wrong type", func(tok *jwt.Token, _ jwt.MapClaims) { tok.Header["typ"] = "JWT" }},
+		{"unknown key ID", func(tok *jwt.Token, _ jwt.MapClaims) { tok.Header["kid"] = "unknown-key" }},
+		{"unknown protected header", func(tok *jwt.Token, _ jwt.MapClaims) { tok.Header["crit"] = []string{"unknown"} }},
+		{"incorrect claim name case", func(_ *jwt.Token, claims jwt.MapClaims) {
+			claims["SID"] = claims["sid"]
+			delete(claims, "sid")
+		}},
+		{"noninteger expiry", func(_ *jwt.Token, claims jwt.MapClaims) { claims["exp"] = float64(now.Add(time.Minute).Unix()) + 0.5 }},
+		{"unexpected role claim", func(_ *jwt.Token, claims jwt.MapClaims) { claims["role"] = "fixture" }},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			claims := jwt.MapClaims{
+				"sub": uuid.NewString(), "sid": uuid.NewString(), "jti": uuid.NewString(),
+				"iss": testIssuer, "aud": []string{accessAudience},
+				"iat": now.Unix(), "nbf": now.Unix(), "exp": now.Add(time.Minute).Unix(),
+			}
+			signed := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
+			signed.Header["typ"], signed.Header["kid"] = tokenTypeAccess, accessKeyID
+			test.modify(signed, claims)
+			value, err := signed.SignedString([]byte(testSecret))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := manager.ParseAccessToken(context.Background(), value); !errors.Is(err, ErrInvalidAccessToken) {
+				t.Fatalf("expected invalid access token, got %v", err)
+			}
+		})
+	}
+}
+
+func TestUniqueTokenObjectRejectsAmbiguousJSON(t *testing.T) {
+	invalidUTF8 := `{"sid":"` + string([]byte{0xff}) + `"}`
+	for _, input := range []string{`{"sid":"fixture","s\u0069d":"other"}`, invalidUTF8, `{"sid":"fixture"} {}`} {
+		encoded := base64.RawURLEncoding.EncodeToString([]byte(input))
+		if uniqueTokenObject(encoded) != nil {
+			t.Fatal("token JSON accepted ambiguous or invalid bytes")
+		}
 	}
 }
 

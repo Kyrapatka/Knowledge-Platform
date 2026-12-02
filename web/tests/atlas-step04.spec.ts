@@ -332,6 +332,8 @@ async function fixture(page: Page, trained = 0, timezone = "Europe/Moscow") {
   await page.route("**/api/v1/**", async (route) => {
     const url = new URL(route.request().url()),
       path = url.pathname;
+    if (path.endsWith("/auth/csrf"))
+      return route.fulfill({ json: { transport: "bearer" } });
     if (path.endsWith("/auth/browser/refresh"))
       return route.fulfill({
         json: {

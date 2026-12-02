@@ -126,3 +126,30 @@ func TestUndoEnglishPreservesDirectionAndIgnoresOldAnswerRetry(t *testing.T) {
 		t.Fatal("re-answer must alternate exactly once", view)
 	}
 }
+
+func TestActionReceiptConcealsUnavailableNextPresentation(t *testing.T) {
+	f := newFixture(t)
+	for _, name := range []string{"First question", "Second question", "Third question"} {
+		f.material(t, name)
+	}
+	plan := f.plan(t)
+	view := decode[model.SessionView](t, f.request(f.user, "POST", "/training/plans/"+plan.ID.String()+"/sessions", nil), 200)
+	if view.Current == nil {
+		t.Fatal("session fixture did not present a card")
+	}
+	req := actionFor(view.Current, algorithm.Correct)
+	path := "/training/sessions/" + view.Session.ID.String() + "/actions"
+	answer := decode[model.ActionResult](t, f.request(f.user, "POST", path, req), 200)
+	if answer.Session.Current == nil || answer.Session.Current.MaterialID == answer.Event.MaterialID {
+		t.Fatal("answer fixture did not return a different next card")
+	}
+	f.exec(t, `UPDATE materials SET deleted_at=clock_timestamp() WHERE id=?`, answer.Session.Current.MaterialID)
+	replay := decode[model.ActionResult](t, f.request(f.user, "POST", path, req), 200)
+	if replay.Event.ID != answer.Event.ID || replay.Event.MaterialID != answer.Event.MaterialID || replay.Session.Current != nil {
+		t.Fatalf("historical reply exposed the next card or changed the committed event: %+v", replay)
+	}
+	var effects int64
+	if err := f.db.Table("training_events").Where("command_id=?", req.CommandID).Count(&effects).Error; err != nil || effects != 1 {
+		t.Fatalf("receipt replay changed the committed effect: %d (%v)", effects, err)
+	}
+}

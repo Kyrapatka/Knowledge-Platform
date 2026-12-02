@@ -26,13 +26,14 @@ func (s *Service) Undo(ctx context.Context, user uuid.UUID, req UndoRequest) (mo
 	raw, _ := json.Marshal(req)
 	sum := sha256.Sum256(append([]byte("undo:"), raw...))
 	hash := hex.EncodeToString(sum[:])
-	err := s.transact(ctx, user, func(tx repository.Tx) error {
+	err := s.transactRetryable(ctx, user, func(tx repository.Tx) error {
+		out = model.CombinedView{}
 		receipt, err := tx.Receipt(req.CommandID)
 		if err == nil {
 			if receipt.RequestHash != hash {
 				return repository.ErrConflict
 			}
-			return json.Unmarshal(receipt.Response, &out)
+			return readReceipt(tx, receipt.Response, &out)
 		}
 		if !errors.Is(err, repository.ErrNotFound) {
 			return err
@@ -76,7 +77,7 @@ func (s *Service) Undo(ctx context.Context, user uuid.UUID, req UndoRequest) (mo
 		if plan.Status == model.StatusCancelled || plan.Version != snapshot.PlanVersion || latest.ID != snapshot.SessionID {
 			return repository.ErrConflict
 		}
-		if _, err = tx.Material(snapshot.MaterialID); err != nil {
+		if err = requireUndoSource(tx, snapshot); err != nil {
 			return err
 		}
 		current, err := tx.Progress().Get(ctx, keyFor(plan, snapshot.MaterialID))
@@ -141,6 +142,19 @@ func (s *Service) Undo(ctx context.Context, user uuid.UUID, req UndoRequest) (mo
 	return out, err
 }
 
+func requireUndoSource(tx repository.Tx, snapshot model.UndoSnapshot) error {
+	card, err := tx.Material(snapshot.MaterialID)
+	if err != nil {
+		return err
+	}
+	for _, item := range snapshot.Items {
+		if item.MaterialID == card.ID && item.Presentation != nil && item.Presentation.FolderID != card.FolderID {
+			return repository.ErrNotFound
+		}
+	}
+	return nil
+}
+
 func availableUndos(ctx context.Context, tx repository.Tx, sessions []model.TrainingSession) ([]uuid.UUID, error) {
 	result := []uuid.UUID{}
 	history, err := tx.UndoHistory()
@@ -152,7 +166,7 @@ func availableUndos(ctx context.Context, tx repository.Tx, sessions []model.Trai
 		allowed[s.ID] = true
 	}
 	for i, entry := range history {
-		if _, err := tx.Material(entry.MaterialID); errors.Is(err, repository.ErrNotFound) {
+		if err := requireUndoSource(tx, entry); errors.Is(err, repository.ErrNotFound) {
 			break
 		} else if err != nil {
 			return nil, err

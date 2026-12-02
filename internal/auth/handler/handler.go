@@ -2,6 +2,7 @@ package handler
 
 import (
 	"context"
+	"net/http"
 
 	"github.com/Kyrapatka/knowledge-platform/internal/auth/service"
 	"github.com/gin-gonic/gin"
@@ -36,7 +37,20 @@ type AuthService interface {
 }
 
 type Handler struct {
-	service AuthService
+	service              AuthService
+	browser              *BrowserSecurity
+	passkeys             passkeyService
+	passkeyLimits        gin.HandlerFunc
+	recovery             passwordRecoveryService
+	recoveryLimits       gin.HandlerFunc
+	passwordChange       passwordChangeService
+	passwordChangeLimits gin.HandlerFunc
+}
+
+func (h *Handler) UseBrowserSecurity(browser *BrowserSecurity) { h.browser = browser }
+
+func (h *Handler) UsePasskeys(service passkeyService, limit gin.HandlerFunc) {
+	h.passkeys, h.passkeyLimits = service, limit
 }
 
 func New(service AuthService) *Handler {
@@ -52,15 +66,37 @@ func New(service AuthService) *Handler {
 func (h *Handler) RegisterPublicRoutes(
 	router *gin.RouterGroup,
 ) {
-	router.POST("/register", h.Register)
-	router.POST("/login", h.Login)
-	router.POST("/refresh", h.Refresh)
-	router.POST("/logout", h.Logout)
+	if h.browser == nil {
+		router.GET("/csrf", func(c *gin.Context) {
+			browserNoStore(c)
+			c.JSON(http.StatusOK, gin.H{"transport": "bearer"})
+		})
+		router.POST("/register", h.Register)
+		router.POST("/login", h.Login)
+		router.POST("/refresh", h.Refresh)
+		router.POST("/logout", h.Logout)
+	} else {
+		router.GET("/csrf", h.browser.csrf)
+	}
 	h.registerBrowserRoutes(router)
+	if h.recovery != nil {
+		router.POST("/browser/password-reset", h.resetPassword)
+	}
 }
 
 func (h *Handler) RegisterProtectedRoutes(
 	router *gin.RouterGroup,
 ) {
 	router.POST("/logout-all", h.LogoutAll)
+	router.GET("/browser/session", h.BrowserSession)
+	router.GET("/capabilities", h.Capabilities)
+	if h.browser != nil && h.passkeys != nil {
+		h.registerPasskeyRoutes(router.Group("/passkeys", h.passkeyLimits))
+	}
+	if h.recovery != nil {
+		router.POST("/browser/recovery-codes", h.recoveryLimits, h.generateRecoveryCodes)
+	}
+	if h.passwordChange != nil {
+		router.POST("/browser/password-change", h.passwordChangeLimits, h.changePassword)
+	}
 }

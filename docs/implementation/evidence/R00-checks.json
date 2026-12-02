@@ -1,0 +1,694 @@
+{
+  "commit": "668326d0157b90a76fc24cdb718bbd7178721083",
+  "tree": "3ed37923954dedc490c54e78fbb505119e628bbf",
+  "go": [
+    {
+      "command": "make fmt-check",
+      "exit": 0,
+      "output": [
+        "go run ./cmd/fmt-check",
+        "Go formatting: PASS"
+      ]
+    },
+    {
+      "command": "go vet ./...",
+      "exit": 0
+    },
+    {
+      "command": "go test -count=1 -json ./...",
+      "exit": 0,
+      "scope": "without DB URLs",
+      "test_events": {
+        "pass": 484,
+        "skip": 97
+      },
+      "test_packages_passed": 33
+    },
+    {
+      "command": "go test -race -count=1 -json ./...",
+      "exit": 0,
+      "scope": "without DB URLs",
+      "test_events": {
+        "pass": 484,
+        "skip": 97
+      },
+      "test_packages_passed": 33
+    }
+  ],
+  "frontend": [
+    {
+      "command": "npm --prefix web ci --prefer-offline --no-audit --no-fund",
+      "exit": 0
+    },
+    {
+      "command": "npm --prefix web run check",
+      "exit": 0,
+      "openapi": "OpenAPI valid: 63 paths, 77 unique operations; references resolved.",
+      "prettier": "All matched files use Prettier code style!",
+      "vite_build": "✓ built in 21.17s",
+      "vite_warning": "Some chunks are larger than 500 kB after minification."
+    },
+    {
+      "command": "npm --prefix web run test:quick-import",
+      "exit": 0,
+      "node_summary": [
+        "# tests 84",
+        "# pass 84",
+        "# fail 0",
+        "# skipped 0"
+      ]
+    }
+  ],
+  "postgresql": {
+    "version": "PostgreSQL 16.16, compiled by Visual C++ build 1944, 64-bit",
+    "commands": {
+      "go run ./cmd/migrate up": {
+        "exit": 0,
+        "seconds": 10.82
+      },
+      "go run ./cmd/migrate status": {
+        "exit": 0,
+        "seconds": 1.81,
+        "output": "Database migration: 26; available: 26; dirty: false."
+      },
+      "go run ./cmd/migrate smoke": {
+        "exit": 0,
+        "seconds": 3.59,
+        "tail": [
+          "Applied 000026_material_import_commands.down.sql",
+          "Applied 000026_material_import_commands.up.sql",
+          "Database is ready at migration 26.",
+          "Migration smoke passed in an isolated empty schema."
+        ]
+      },
+      "go run ./cmd/test-integration": {
+        "exit": 0,
+        "seconds": 161.39,
+        "qualified_passes": 144,
+        "skipped": 0,
+        "pass_records": [
+          {
+            "test": "TestUserRepository",
+            "seconds": 0.22
+          },
+          {
+            "test": "TestSessionRepository_Lifecycle",
+            "seconds": 0.27
+          },
+          {
+            "test": "TestSessionRepository_RevokeAllAndDeleteExpired",
+            "seconds": 0.23
+          },
+          {
+            "test": "TestPostgresRefreshRotationHasOneWinner",
+            "seconds": 0.36
+          },
+          {
+            "test": "TestProgressPostgres",
+            "seconds": 2.92
+          },
+          {
+            "test": "TestAnalyticsAfterRealCommitAndNeverAfterRollback",
+            "seconds": 2.78
+          },
+          {
+            "test": "TestDefaultProgressFollowsSelectedAlgorithm",
+            "seconds": 1.5
+          },
+          {
+            "test": "TestChangeAlgorithmHTTP",
+            "seconds": 2.59
+          },
+          {
+            "test": "TestAnalyticsCleanupBeforePostgresEvenOnFailure",
+            "seconds": 0.1
+          },
+          {
+            "test": "TestOptionalAnalyticsAndMetricsWiring",
+            "seconds": 0.7
+          },
+          {
+            "test": "TestReadinessState",
+            "seconds": 0.0
+          },
+          {
+            "test": "TestHealthContractsWithoutDependencies",
+            "seconds": 0.0
+          },
+          {
+            "test": "TestConcurrentHealthReadsAndReadinessWrites",
+            "seconds": 0.16
+          },
+          {
+            "test": "TestStartupDatabaseFailureDoesNotPublishApp",
+            "seconds": 0.0
+          },
+          {
+            "test": "TestCleanupDisablesReadinessBeforeResources",
+            "seconds": 0.0
+          },
+          {
+            "test": "TestShutdownBeforeRunNeverEnablesReadiness",
+            "seconds": 0.0
+          },
+          {
+            "test": "TestGracefulDrain",
+            "seconds": 0.02
+          },
+          {
+            "test": "TestDrainDeadlineAndForceClose",
+            "seconds": 0.01
+          },
+          {
+            "test": "TestRunOccupiedPort",
+            "seconds": 0.0
+          },
+          {
+            "test": "TestReadinessProbes",
+            "seconds": 0.0
+          },
+          {
+            "test": "TestNewRequiresLoggerBeforeOpeningDatabase",
+            "seconds": 0.0
+          },
+          {
+            "test": "TestInfrastructureLogsAndErrorOwnership",
+            "seconds": 0.0
+          },
+          {
+            "test": "TestGinLoggingKeepsAccessAndRecoveryWithoutCredentials",
+            "seconds": 0.08
+          },
+          {
+            "test": "TestMigrationPairs",
+            "seconds": 0.0
+          },
+          {
+            "test": "TestOpenAPICoversRegisteredRoutes",
+            "seconds": 0.94
+          },
+          {
+            "test": "TestOpenAPIPathMetadataIsNotAnOperation",
+            "seconds": 0.0
+          },
+          {
+            "test": "TestChangeAlgorithmAtomicFailureAndBounds",
+            "seconds": 2.97
+          },
+          {
+            "test": "TestTrainingRoutesAreWiredAndProtected",
+            "seconds": 0.27
+          },
+          {
+            "test": "TestProjectionSelectsPlanWithoutStartingLearning",
+            "seconds": 3.91
+          },
+          {
+            "test": "TestMigrationsRefuseLossyRollback",
+            "seconds": 3.03
+          },
+          {
+            "test": "TestStatisticsCountsOnlyAnswersAndUsesLocalDays",
+            "seconds": 2.08
+          },
+          {
+            "test": "TestInvalidQueriesAndUnauthenticatedRoutes",
+            "seconds": 0.0
+          },
+          {
+            "test": "TestChangeHorizonKeepsIndividualStartAndOwnership",
+            "seconds": 2.73
+          },
+          {
+            "test": "TestHandlerAuthStrictJSONAndLimits/auth",
+            "seconds": 0.0
+          },
+          {
+            "test": "TestHandlerAuthStrictJSONAndLimits/duplicate",
+            "seconds": 0.0
+          },
+          {
+            "test": "TestHandlerAuthStrictJSONAndLimits/utf8",
+            "seconds": 0.0
+          },
+          {
+            "test": "TestHandlerAuthStrictJSONAndLimits/unknown",
+            "seconds": 0.0
+          },
+          {
+            "test": "TestHandlerAuthStrictJSONAndLimits/trailing",
+            "seconds": 0.0
+          },
+          {
+            "test": "TestHandlerAuthStrictJSONAndLimits/large",
+            "seconds": 0.04
+          },
+          {
+            "test": "TestHandlerAuthStrictJSONAndLimits",
+            "seconds": 0.25
+          },
+          {
+            "test": "TestValidateIsReadOnlyAndLargeImportIsNotShadowed",
+            "seconds": 0.03
+          },
+          {
+            "test": "TestHandlerErrorContracts",
+            "seconds": 0.0
+          },
+          {
+            "test": "TestHTTPValidationAndSerialization",
+            "seconds": 2.01
+          },
+          {
+            "test": "TestCombinedMixedAlgorithmsTopicSelectionAndResume",
+            "seconds": 3.84
+          },
+          {
+            "test": "TestCombinedCarouselGradesAndRestoresExactSnapshot",
+            "seconds": 8.19
+          },
+          {
+            "test": "TestPostgresImportAtomicityReplayRaceAndProfiles",
+            "seconds": 10.27
+          },
+          {
+            "test": "TestImportValidation/required",
+            "seconds": 0.0
+          },
+          {
+            "test": "TestImportValidation/inactive",
+            "seconds": 0.0
+          },
+          {
+            "test": "TestImportValidation/pronunciation",
+            "seconds": 0.0
+          },
+          {
+            "test": "TestImportValidation/empty",
+            "seconds": 0.0
+          },
+          {
+            "test": "TestImportValidation/unknown",
+            "seconds": 0.0
+          },
+          {
+            "test": "TestImportValidation/difficulty",
+            "seconds": 0.0
+          },
+          {
+            "test": "TestImportValidation/identity",
+            "seconds": 0.0
+          },
+          {
+            "test": "TestImportValidation/command",
+            "seconds": 0.0
+          },
+          {
+            "test": "TestImportValidation",
+            "seconds": 0.0
+          },
+          {
+            "test": "TestDuplicatePolicies/skip",
+            "seconds": 0.0
+          },
+          {
+            "test": "TestDuplicatePolicies/conflict",
+            "seconds": 0.0
+          },
+          {
+            "test": "TestDuplicatePolicies/allow",
+            "seconds": 0.0
+          },
+          {
+            "test": "TestDuplicatePolicies",
+            "seconds": 0.0
+          },
+          {
+            "test": "TestBoundsAndProfiles",
+            "seconds": 0.0
+          },
+          {
+            "test": "TestCommandHashBindsOperationFolderAndPayload",
+            "seconds": 0.0
+          },
+          {
+            "test": "TestCombinedSelectionReplacementOwnershipAndAtomicity",
+            "seconds": 2.31
+          },
+          {
+            "test": "TestCombinedMainReviewPriorityAndSettingsPreserveRecovery",
+            "seconds": 1.29
+          },
+          {
+            "test": "TestSoftDeletePreservesTrainingHistory",
+            "seconds": 1.97
+          },
+          {
+            "test": "TestDeleteFolderAndAnswerRace",
+            "seconds": 1.69
+          },
+          {
+            "test": "TestDeleteFolderAndCreateMaterialRace",
+            "seconds": 1.33
+          },
+          {
+            "test": "TestEnglishDirectionAlternatesAfterAnswersAndSurvivesReload",
+            "seconds": 1.43
+          },
+          {
+            "test": "TestEarlyReviewWindowRetryAndAnswer",
+            "seconds": 1.08
+          },
+          {
+            "test": "TestEarlyRehabPreservesStageTimer",
+            "seconds": 0.91
+          },
+          {
+            "test": "TestExactMockHTTPPreviewTraversalResumeAndOwnership/real",
+            "seconds": 0.91
+          },
+          {
+            "test": "TestExactMockHTTPPreviewTraversalResumeAndOwnership/deep",
+            "seconds": 0.92
+          },
+          {
+            "test": "TestExactMockHTTPPreviewTraversalResumeAndOwnership",
+            "seconds": 1.83
+          },
+          {
+            "test": "TestFormulaHTTPModesAndExerciseRotation",
+            "seconds": 1.32
+          },
+          {
+            "test": "TestFormulaExerciseCRUDSnapshotsAndEmptyPool",
+            "seconds": 0.95
+          },
+          {
+            "test": "TestFormulaExercisesOwnershipAndValidation",
+            "seconds": 0.71
+          },
+          {
+            "test": "TestFormulaLateRecoveryHTTP",
+            "seconds": 0.87
+          },
+          {
+            "test": "TestBankImportPreservesCanonicalIdentityAndProgress",
+            "seconds": 7.02
+          },
+          {
+            "test": "TestBankTestingNextRouteUndoResumeWithoutSRS",
+            "seconds": 1.09
+          },
+          {
+            "test": "TestInterviewCopyContentProfileAndNoProgress",
+            "seconds": 1.47
+          },
+          {
+            "test": "TestInterviewCopyDuplicateConcurrentAndForced",
+            "seconds": 1.39
+          },
+          {
+            "test": "TestInterviewCopyPermissionsValidationAndAtomicRollback",
+            "seconds": 1.45
+          },
+          {
+            "test": "TestGraphStartEndpointAndResume",
+            "seconds": 0.87
+          },
+          {
+            "test": "TestGraphProbeUndoCompletionAndPrivacy",
+            "seconds": 0.87
+          },
+          {
+            "test": "TestGraphDueFollowUpAndFrontierUndo",
+            "seconds": 0.86
+          },
+          {
+            "test": "TestGraphConcurrentActionsAndAtomicSelection",
+            "seconds": 0.87
+          },
+          {
+            "test": "TestGraphDeletedFolderAndSourceValidation",
+            "seconds": 0.9
+          },
+          {
+            "test": "TestSeedImportImportsEdgesAndProfileLifecycle",
+            "seconds": 3.57
+          },
+          {
+            "test": "TestBankDraftNormalTrainingAndIndependentMock",
+            "seconds": 2.75
+          },
+          {
+            "test": "TestBankNormalMixedSourcesAndCram/long_term",
+            "seconds": 2.9
+          },
+          {
+            "test": "TestBankNormalMixedSourcesAndCram/cram",
+            "seconds": 3.18
+          },
+          {
+            "test": "TestBankNormalMixedSourcesAndCram",
+            "seconds": 6.08
+          },
+          {
+            "test": "TestLegacyInterviewShortAnswerIsTrainableWithoutReimport",
+            "seconds": 2.56
+          },
+          {
+            "test": "TestNormalInterviewAnswerAnalytics",
+            "seconds": 2.74
+          },
+          {
+            "test": "TestSeedMissingMaterialIsRecreated/hard_delete_cascades_profile",
+            "seconds": 1.79
+          },
+          {
+            "test": "TestSeedMissingMaterialIsRecreated/legacy_orphan_profile",
+            "seconds": 2.05
+          },
+          {
+            "test": "TestSeedMissingMaterialIsRecreated",
+            "seconds": 3.84
+          },
+          {
+            "test": "TestSeedConcurrentRestoreDoesNotDuplicate",
+            "seconds": 2.12
+          },
+          {
+            "test": "TestSeedDeleteFolderAndReimport/algorithms",
+            "seconds": 2.66
+          },
+          {
+            "test": "TestSeedDeleteFolderAndReimport/go",
+            "seconds": 5.61
+          },
+          {
+            "test": "TestSeedDeleteFolderAndReimport",
+            "seconds": 8.28
+          },
+          {
+            "test": "TestSeedPartialDeletionIsolationAndMetadataUpdates",
+            "seconds": 3.46
+          },
+          {
+            "test": "TestSeedRestoreRollsBackAtomically",
+            "seconds": 2.16
+          },
+          {
+            "test": "TestCramHTTPFinalAndIsolation",
+            "seconds": 1.92
+          },
+          {
+            "test": "TestLongTermRecoveryHTTP",
+            "seconds": 3.27
+          },
+          {
+            "test": "TestInterviewDynamicHorizonsAndOverdueFinal",
+            "seconds": 1.6
+          },
+          {
+            "test": "TestInterviewHorizonValidation",
+            "seconds": 0.87
+          },
+          {
+            "test": "TestMockFallbackHTTPCompletionAndIndependentProgress/real-limit2-onlyFallbackfalse",
+            "seconds": 1.13
+          },
+          {
+            "test": "TestMockFallbackHTTPCompletionAndIndependentProgress/real-limit2-onlyFallbacktrue",
+            "seconds": 1.07
+          },
+          {
+            "test": "TestMockFallbackHTTPCompletionAndIndependentProgress/real-limit24-onlyFallbackfalse",
+            "seconds": 0.87
+          },
+          {
+            "test": "TestMockFallbackHTTPCompletionAndIndependentProgress/real-limit24-onlyFallbacktrue",
+            "seconds": 0.99
+          },
+          {
+            "test": "TestMockFallbackHTTPCompletionAndIndependentProgress/deep-limit2-onlyFallbackfalse",
+            "seconds": 1.01
+          },
+          {
+            "test": "TestMockFallbackHTTPCompletionAndIndependentProgress/deep-limit2-onlyFallbacktrue",
+            "seconds": 1.06
+          },
+          {
+            "test": "TestMockFallbackHTTPCompletionAndIndependentProgress/deep-limit24-onlyFallbackfalse",
+            "seconds": 1.09
+          },
+          {
+            "test": "TestMockFallbackHTTPCompletionAndIndependentProgress/deep-limit24-onlyFallbacktrue",
+            "seconds": 0.99
+          },
+          {
+            "test": "TestMockFallbackHTTPCompletionAndIndependentProgress",
+            "seconds": 8.21
+          },
+          {
+            "test": "TestMockMultiFolderPracticeOnlyAllModes/real",
+            "seconds": 1.54
+          },
+          {
+            "test": "TestMockMultiFolderPracticeOnlyAllModes/balanced",
+            "seconds": 1.42
+          },
+          {
+            "test": "TestMockMultiFolderPracticeOnlyAllModes/custom",
+            "seconds": 1.22
+          },
+          {
+            "test": "TestMockMultiFolderPracticeOnlyAllModes/deep",
+            "seconds": 1.3
+          },
+          {
+            "test": "TestMockMultiFolderPracticeOnlyAllModes",
+            "seconds": 5.49
+          },
+          {
+            "test": "TestMockValidationIsolationAndActiveConflict",
+            "seconds": 0.82
+          },
+          {
+            "test": "TestMockPresetHTTPPersistenceOwnershipAndLastUsed",
+            "seconds": 0.99
+          },
+          {
+            "test": "TestTrainingPoolThresholdAndEligibility/interview_long_term-extra1",
+            "seconds": 0.86
+          },
+          {
+            "test": "TestTrainingPoolThresholdAndEligibility/interview_long_term-extra6",
+            "seconds": 1.07
+          },
+          {
+            "test": "TestTrainingPoolThresholdAndEligibility/interview_cram-extra1",
+            "seconds": 1.21
+          },
+          {
+            "test": "TestTrainingPoolThresholdAndEligibility/interview_cram-extra6",
+            "seconds": 1.09
+          },
+          {
+            "test": "TestTrainingPoolThresholdAndEligibility/english_basic-extra1",
+            "seconds": 1.12
+          },
+          {
+            "test": "TestTrainingPoolThresholdAndEligibility/english_basic-extra6",
+            "seconds": 1.11
+          },
+          {
+            "test": "TestTrainingPoolThresholdAndEligibility/english_adaptive-extra1",
+            "seconds": 1.43
+          },
+          {
+            "test": "TestTrainingPoolThresholdAndEligibility/english_adaptive-extra6",
+            "seconds": 1.11
+          },
+          {
+            "test": "TestTrainingPoolThresholdAndEligibility",
+            "seconds": 9.0
+          },
+          {
+            "test": "TestEnglishHTTPFlow",
+            "seconds": 0.89
+          },
+          {
+            "test": "TestConcurrentActionsAndAtomicRollback",
+            "seconds": 1.0
+          },
+          {
+            "test": "TestStageCancelsRecoveryHTTP",
+            "seconds": 0.87
+          },
+          {
+            "test": "TestCancellationEmptyCardsAndDefaults",
+            "seconds": 0.77
+          },
+          {
+            "test": "TestStaleRecoveryPresentationAndManualStatistics",
+            "seconds": 0.77
+          },
+          {
+            "test": "TestConflictingDefaultsRequireExplicitChoice",
+            "seconds": 0.73
+          },
+          {
+            "test": "TestSkipBetweenRehabDaysPreservesStageTimer",
+            "seconds": 0.8
+          },
+          {
+            "test": "TestAdaptiveHTTPMastery",
+            "seconds": 1.01
+          },
+          {
+            "test": "TestUndoAcrossCombinedSessionsRestoresAnsweredCard",
+            "seconds": 0.95
+          },
+          {
+            "test": "TestUndoCompletedFinalRestoresProgressAndReopensPlan",
+            "seconds": 1.1
+          },
+          {
+            "test": "TestUndoEnglishPreservesDirectionAndIgnoresOldAnswerRetry",
+            "seconds": 1.13
+          },
+          {
+            "test": "TestUndoThreeAnswersRestoresProgressAndStatistics",
+            "seconds": 1.02
+          },
+          {
+            "test": "TestUndoRejectsStaleOrForeignRequests",
+            "seconds": 0.77
+          }
+        ],
+        "packaged_passes": [
+          "github.com/Kyrapatka/knowledge-platform/internal/auth/repository/postgres",
+          "github.com/Kyrapatka/knowledge-platform/internal/core/training/repository/postgres",
+          "github.com/Kyrapatka/knowledge-platform/internal/app",
+          "github.com/Kyrapatka/knowledge-platform/cmd/migrate",
+          "github.com/Kyrapatka/knowledge-platform/internal/core/dashboard",
+          "github.com/Kyrapatka/knowledge-platform/internal/core/importing/material",
+          "github.com/Kyrapatka/knowledge-platform/internal/core/training/handler"
+        ]
+      }
+    },
+    "cleanup": {
+      "pg16-drop-r00_catalog": {
+        "exit": 0,
+        "seconds": 6.8
+      },
+      "pg16-drop-r00_integration": {
+        "exit": 0,
+        "seconds": 0.23
+      },
+      "pg16-stop": {
+        "exit": 0,
+        "seconds": 0.27
+      }
+    }
+  },
+  "browser_result": "R00-browser.json"
+}

@@ -1,0 +1,177 @@
+{
+  "commit": "668326d0157b90a76fc24cdb718bbd7178721083",
+  "tree": "3ed37923954dedc490c54e78fbb505119e628bbf",
+  "command": "pwsh -NoProfile -File scripts/atlas-test-env/smoke.ps1 -Spec mvp.spec.ts -Grep \"desktop: real auth|mobile: formula exercise\" -RequireApiEvidence",
+  "environment": {
+    "postgresql": "16.16",
+    "edge": "158.0.4370.45",
+    "playwright": "1.63.0"
+  },
+  "playwright": {
+    "spec": "mvp.spec.ts",
+    "tests": [
+      {
+        "title": "desktop: real auth, CRUD, topic filtering, recall, persistence and statistics",
+        "seconds": 34.6
+      },
+      {
+        "title": "mobile: formula exercise, no layout overflow, login survives reload",
+        "seconds": 8.8
+      }
+    ],
+    "passed": 2,
+    "failed": 0,
+    "seconds": 53.0,
+    "exit": 0
+  },
+  "source_artifact_directory": "tmp/atlas-smoke-461e4271d0e94963868c6c8340fcc9f2",
+  "matched_assets": [
+    {
+      "url": "/assets/index-BOn3aoIC.js",
+      "status": 200,
+      "built": "79eeed70da7e342109a4d05b198faa2586a9e3a55a289abcaf7f7d8ddbbbf3ff",
+      "served": "79eeed70da7e342109a4d05b198faa2586a9e3a55a289abcaf7f7d8ddbbbf3ff",
+      "match": true
+    },
+    {
+      "url": "/assets/markdown-C1ujwWlH.js",
+      "status": 200,
+      "built": "eebb4c3b47f7cd49010be161b121a300dea327ea4e358e78a53d2fff88cc53f0",
+      "served": "eebb4c3b47f7cd49010be161b121a300dea327ea4e358e78a53d2fff88cc53f0",
+      "match": true
+    },
+    {
+      "url": "/assets/math-2RVCcbwA.js",
+      "status": 200,
+      "built": "d9df30004ffc52bac81ecc29f852265c73908bf975762f0619bb94a260a70a33",
+      "served": "d9df30004ffc52bac81ecc29f852265c73908bf975762f0619bb94a260a70a33",
+      "match": true
+    },
+    {
+      "url": "/assets/index-DGVHF0Ei.css",
+      "status": 200,
+      "built": "54c5f5816c5be43eec7b7ac70d5b419af1ba66926e5a35b5bb213e67da7a2b2f",
+      "served": "54c5f5816c5be43eec7b7ac70d5b419af1ba66926e5a35b5bb213e67da7a2b2f",
+      "match": true
+    },
+    {
+      "url": "/assets/worker-pvoUQ8Cj.js",
+      "status": 200,
+      "built": "31e6a51517aca8286d23eb8a83f60575b392e8f67eb2f862732821dfb1a327c6",
+      "served": "31e6a51517aca8286d23eb8a83f60575b392e8f67eb2f862732821dfb1a327c6",
+      "match": true
+    }
+  ],
+  "matched_request_count": 88,
+  "matched_requests_by_route_status": [
+    {
+      "method": "GET",
+      "route": "/api/v1/folders/:folderID/materials/:materialID",
+      "status": 200,
+      "count": 10
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/interview/concepts",
+      "status": 200,
+      "count": 1
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/library",
+      "status": 200,
+      "count": 16
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/library/folders/:folderID/materials",
+      "status": 200,
+      "count": 14
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/materials/:materialID/exercises",
+      "status": 200,
+      "count": 2
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/statistics",
+      "status": 200,
+      "count": 2
+    },
+    {
+      "method": "PATCH",
+      "route": "/api/v1/folders/:folderID/materials/:materialID",
+      "status": 200,
+      "count": 1
+    },
+    {
+      "method": "PATCH",
+      "route": "/api/v1/folders/:folderID/workshop",
+      "status": 200,
+      "count": 3
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/auth/browser/refresh",
+      "status": 200,
+      "count": 2
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/auth/browser/refresh",
+      "status": 401,
+      "count": 2
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/auth/browser/register",
+      "status": 201,
+      "count": 2
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/folders",
+      "status": 201,
+      "count": 3
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/folders/:folderID/materials",
+      "status": 201,
+      "count": 4
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/materials/:materialID/exercises",
+      "status": 201,
+      "count": 1
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/training/combined",
+      "status": 200,
+      "count": 3
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/training/combined/current",
+      "status": 200,
+      "count": 13
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/training/sessions/:sessionID/actions",
+      "status": 200,
+      "count": 8
+    },
+    {
+      "method": "PUT",
+      "route": "/api/v1/folders/:folderID/interview/questions/:materialID/profile",
+      "status": 200,
+      "count": 1
+    }
+  ],
+  "cleanup": "The harness reported disposable database dropped, owned PostgreSQL stopped, API and working copy cleaned up."
+}

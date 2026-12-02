@@ -13,6 +13,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
+import { ExternalMarkdownLink } from "./external-markdown-link";
 
 export function Logo({ compact = false }: { compact?: boolean }) {
   return (
@@ -269,11 +270,7 @@ export function Markdown({ value, field }: { value: string; field?: string }) {
         rehypePlugins={[[rehypeKatex, { trust: false, strict: "ignore" }]]}
         skipHtml
         components={{
-          a: ({ children, ...props }) => (
-            <a {...props} target="_blank" rel="noopener noreferrer">
-              {children}
-            </a>
-          ),
+          a: ExternalMarkdownLink,
           img: ({ alt }) => (
             <span className="muted">[Image: {alt || "external image"}]</span>
           ),

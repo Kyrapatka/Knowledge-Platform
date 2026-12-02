@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/Kyrapatka/knowledge-platform/internal/core/interview/seed"
+	"github.com/Kyrapatka/knowledge-platform/internal/platform/resourceid"
 	"github.com/google/uuid"
 )
 
@@ -145,7 +146,10 @@ func importQuestions(tx Transaction, user, folder uuid.UUID, questions []BulkQue
 				actualFolder = oldMaterial.FolderID
 			}
 		} else {
-			id = uuid.New()
+			id, err = resourceid.New()
+			if err != nil {
+				return out, fmt.Errorf("generate seed material ID: %w", err)
+			}
 		}
 		now := time.Now().UTC()
 		values := map[string]*string{"question": &q.Question}

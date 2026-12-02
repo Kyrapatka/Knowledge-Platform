@@ -41,6 +41,13 @@ type ChangeResult struct {
 	Changes []ProgressChange   `json:"changes"`
 }
 
+type planChangeDetails struct {
+	Request         ChangeRequest `json:"request"`
+	PreviousKey     string        `json:"previous_algorithm_key"`
+	PreviousVersion int           `json:"previous_algorithm_version"`
+	Result          ChangeResult  `json:"result"`
+}
+
 func (s *Service) ChangeAlgorithm(ctx context.Context, user, planID uuid.UUID, req ChangeRequest) (ChangeResult, error) {
 	var out ChangeResult
 	if req.CommandID == uuid.Nil || req.ExpectedVersion < 1 {
@@ -79,7 +86,7 @@ func (s *Service) ChangeAlgorithm(ctx context.Context, user, planID uuid.UUID, r
 			if receipt.RequestHash != hash {
 				return repository.ErrConflict
 			}
-			return json.Unmarshal(receipt.Response, &out)
+			return readReceipt(tx, receipt.Response, &out)
 		}
 		if !errors.Is(err, repository.ErrNotFound) {
 			return err
@@ -162,12 +169,7 @@ func (s *Service) ChangeAlgorithm(ctx context.Context, user, planID uuid.UUID, r
 			return err
 		}
 		out.Plan = plan
-		details, err := json.Marshal(struct {
-			Request         ChangeRequest `json:"request"`
-			PreviousKey     string        `json:"previous_algorithm_key"`
-			PreviousVersion int           `json:"previous_algorithm_version"`
-			Result          ChangeResult  `json:"result"`
-		}{req, previousKey, previousVersion, out})
+		details, err := json.Marshal(planChangeDetails{req, previousKey, previousVersion, out})
 		if err != nil {
 			return err
 		}
@@ -178,7 +180,11 @@ func (s *Service) ChangeAlgorithm(ctx context.Context, user, planID uuid.UUID, r
 		if err != nil {
 			return err
 		}
-		return tx.SaveReceipt(model.CommandReceipt{UserID: user, CommandID: req.CommandID, RequestHash: hash, Response: response})
+		if err := tx.SaveReceipt(model.CommandReceipt{UserID: user, CommandID: req.CommandID, RequestHash: hash, Response: response}); err != nil {
+			return err
+		}
+		out.Plan, err = projectPlan(tx, plan)
+		return err
 	})
 	return out, err
 }
@@ -187,10 +193,13 @@ func (s *Service) PlanChanges(ctx context.Context, user, planID uuid.UUID, limit
 		return nil, ErrInvalid
 	}
 	var out []model.PlanChange
-	err := s.transact(ctx, user, func(tx repository.Tx) error {
+	err := s.read(ctx, user, func(tx repository.Tx) error {
 		var err error
 		out, err = tx.PlanChanges(planID, limit, offset)
-		return err
+		if err != nil {
+			return err
+		}
+		return projectPlanChanges(tx, out)
 	})
 	return out, err
 }

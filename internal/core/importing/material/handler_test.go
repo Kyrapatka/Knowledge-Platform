@@ -46,7 +46,16 @@ func TestHandlerAuthStrictJSONAndLimits(t *testing.T) {
 		auth   bool
 		status int
 	}{
-		{"auth", []byte(`{}`), false, 401}, {"duplicate", []byte(`{"items":[],"items":[]}`), true, 400}, {"utf8", []byte{'{', '"', 'x', '"', ':', '"', 0xff, '"', '}'}, true, 400}, {"unknown", []byte(`{"unknown":1}`), true, 400}, {"trailing", []byte(`{} {}`), true, 400}, {"large", []byte(strings.Repeat(" ", MaxBody+1)), true, 413},
+		{"auth", []byte(`{}`), false, 401},
+		{"duplicate", []byte(`{"items":[],"items":[]}`), true, 400},
+		{"field spelling", []byte(`{"items":[],"Items":[]}`), true, 400},
+		{"nested duplicate", []byte(`{"items":[{"values":{"question":"one","questi\u006fn":"two"}}]}`), true, 400},
+		{"invalid surrogate", []byte(`{"items":[{"client_id":"\ud800"}]}`), true, 400},
+		{"utf8", []byte{'{', '"', 'x', '"', ':', '"', 0xff, '"', '}'}, true, 400},
+		{"unknown", []byte(`{"unknown":1}`), true, 400},
+		{"trailing", []byte(`{} {}`), true, 400},
+		{"null", []byte(`null`), true, 400},
+		{"large", []byte(strings.Repeat(" ", MaxBody+1)), true, 413},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			s := &fakeService{}
@@ -57,6 +66,7 @@ func TestHandlerAuthStrictJSONAndLimits(t *testing.T) {
 			r := routerFor(s, u)
 			w := httptest.NewRecorder()
 			request := httptest.NewRequest("POST", "/api/v1/folders/"+uuid.NewString()+"/materials/import", bytes.NewReader(tc.data))
+			request.Header.Set("Content-Type", "application/json")
 			request.ContentLength = -1
 			r.ServeHTTP(w, request)
 			if w.Code != tc.status || s.commits != 0 {
@@ -73,7 +83,9 @@ func TestValidateIsReadOnlyAndLargeImportIsNotShadowed(t *testing.T) {
 	b, _ := json.Marshal(body)
 	b = append([]byte(strings.Repeat(" ", 2<<20)), b...)
 	w := httptest.NewRecorder()
-	r.ServeHTTP(w, httptest.NewRequest("POST", "/api/v1/folders/"+uuid.NewString()+"/materials/import/validate", bytes.NewReader(b)))
+	request := httptest.NewRequest("POST", "/api/v1/folders/"+uuid.NewString()+"/materials/import/validate", bytes.NewReader(b))
+	request.Header.Set("Content-Type", "application/json")
+	r.ServeHTTP(w, request)
 	if w.Code != 200 || s.commits != 0 || s.validations != 1 || s.user != user {
 		t.Fatal(w.Code, s)
 	}
@@ -87,7 +99,9 @@ func TestHandlerErrorContracts(t *testing.T) {
 		r := routerFor(s, uuid.New())
 		b, _ := json.Marshal(Request{CommandID: uuid.New(), Items: []Item{item("a", "run")}})
 		w := httptest.NewRecorder()
-		r.ServeHTTP(w, httptest.NewRequest("POST", "/api/v1/folders/"+uuid.NewString()+"/materials/import", bytes.NewReader(b)))
+		request := httptest.NewRequest("POST", "/api/v1/folders/"+uuid.NewString()+"/materials/import", bytes.NewReader(b))
+		request.Header.Set("Content-Type", "application/json")
+		r.ServeHTTP(w, request)
 		if w.Code != tc.status {
 			t.Fatal(w.Code, w.Body.String())
 		}

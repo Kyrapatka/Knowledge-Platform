@@ -7,6 +7,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
+	"time"
+
+	authpg "github.com/Kyrapatka/knowledge-platform/internal/auth/repository/postgres"
 	folderpg "github.com/Kyrapatka/knowledge-platform/internal/core/folder/repository/postgres"
 	"github.com/Kyrapatka/knowledge-platform/internal/core/interview"
 	material "github.com/Kyrapatka/knowledge-platform/internal/core/material"
@@ -14,11 +18,11 @@ import (
 	materialpg "github.com/Kyrapatka/knowledge-platform/internal/core/material/repository/postgres"
 	materialservice "github.com/Kyrapatka/knowledge-platform/internal/core/material/service"
 	trainingmodel "github.com/Kyrapatka/knowledge-platform/internal/core/training/model"
+	"github.com/Kyrapatka/knowledge-platform/internal/platform/access"
 	"github.com/Kyrapatka/knowledge-platform/internal/platform/analytics"
+	"github.com/Kyrapatka/knowledge-platform/internal/platform/resourceregistry"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
-	"time"
 )
 
 var ErrInvalid = errors.New("invalid bulk material request")
@@ -108,48 +112,78 @@ func (s *Service) Apply(ctx context.Context, user, folder uuid.UUID, req Request
 	sum := sha256.Sum256(raw)
 	hash := hex.EncodeToString(sum[:])
 	events := []analytics.Event{}
-	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		var identity struct{ ID uuid.UUID }
-		if err := tx.Table("users").Clauses(clause.Locking{Strength: "UPDATE"}).Where("id=?", user).Take(&identity).Error; err != nil {
-			return err
-		}
-		var receipt struct {
-			RequestHash string
-			Response    []byte
-		}
-		err := tx.Table("material_bulk_commands").Where("user_id=? AND command_id=?", user, req.CommandID).Take(&receipt).Error
-		if err == nil {
-			if receipt.RequestHash != hash {
-				return ErrConflict
-			}
-			return json.Unmarshal(receipt.Response, &out)
-		}
-		if !errors.Is(err, gorm.ErrRecordNotFound) {
+	err := resourceregistry.Transact(ctx, s.db, resourceregistry.ImportRetry, func(tx *gorm.DB) error {
+		out = Result{MaterialIDs: []uuid.UUID{}, FolderID: folder}
+		events = events[:0]
+		if err := authpg.LockRequestAccount(tx, user); err != nil {
 			return err
 		}
 		folders := folderpg.NewRepository(tx)
-		source, err := folders.GetByID(ctx, folder)
+		source, err := folders.GetByIDForOwner(ctx, folder, user)
 		if err != nil {
 			return err
-		}
-		if source.OwnerID != user {
-			return gorm.ErrRecordNotFound
 		}
 		repo := materialpg.NewRepository(tx)
 		materials := materialservice.NewService(repo, folders)
 		profiles := interview.NewService(interview.NewTransactionStore(tx))
+		folderIDs := []uuid.UUID{folder}
 		if req.Action == "copy" {
-			target, err := folders.GetByID(ctx, req.TargetFolderID)
+			target, err := folders.GetByIDForOwner(ctx, req.TargetFolderID, user)
 			if err != nil {
 				return err
-			}
-			if target.OwnerID != user {
-				return gorm.ErrRecordNotFound
 			}
 			if target.TemplateKey != source.TemplateKey || target.ID == source.ID {
 				return fmt.Errorf("%w: choose a different folder of the same material type", ErrInvalid)
 			}
 			out.FolderID = target.ID
+			folderIDs = append(folderIDs, target.ID)
+		}
+		registered := resourceregistry.Enabled(tx)
+		if registered {
+			if err := resourceregistry.LockOwner(tx, user, "UPDATE"); err != nil {
+				return err
+			}
+			if err := resourceregistry.LockActiveSet(tx, resourceregistry.Folder, folderIDs, user); err != nil {
+				return err
+			}
+		}
+		// A receipt is visible only while the current source and destination are accessible.
+		var receipt struct {
+			RequestHash string
+			Response    []byte
+		}
+		err = tx.Table("material_bulk_commands").Where("user_id=? AND command_id=?", user, req.CommandID).Take(&receipt).Error
+		if err == nil {
+			if receipt.RequestHash != hash {
+				return ErrConflict
+			}
+			resultFolder := out.FolderID
+			if err := json.Unmarshal(receipt.Response, &out); err != nil {
+				return err
+			}
+			if out.FolderID != resultFolder {
+				return material.ErrNotFound
+			}
+			visible, err := access.VisibleMaterialFolders(tx, user, resultFolder, out.MaterialIDs)
+			if err != nil {
+				return err
+			}
+			out.MaterialIDs = slices.DeleteFunc(out.MaterialIDs, func(id uuid.UUID) bool {
+				_, ok := visible[id]
+				return !ok
+			})
+			return nil
+		}
+		if !errors.Is(err, gorm.ErrRecordNotFound) {
+			return err
+		}
+		if registered {
+			if err := resourceregistry.LockActiveSet(tx, resourceregistry.Material, req.MaterialIDs, user); err != nil {
+				if errors.Is(err, gorm.ErrRecordNotFound) {
+					return material.ErrNotFound
+				}
+				return err
+			}
 		}
 		for _, id := range req.MaterialIDs {
 			m, err := materials.GetByID(ctx, user, folder, id)

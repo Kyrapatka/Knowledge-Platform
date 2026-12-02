@@ -44,7 +44,7 @@ type Issue struct {
 type ItemResult struct {
 	ClientID      string    `json:"client_id"`
 	Status        string    `json:"status"`
-	MaterialID    uuid.UUID `json:"material_id,omitempty"`
+	MaterialID    uuid.UUID `json:"material_id,omitzero"`
 	DuplicateOf   string    `json:"duplicate_of,omitempty"`
 	DuplicateKind string    `json:"duplicate_kind,omitempty"`
 }

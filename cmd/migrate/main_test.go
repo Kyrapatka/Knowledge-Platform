@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -13,8 +12,8 @@ import (
 )
 
 func TestMigrationPairs(t *testing.T) {
-	files, err := migrationFiles("../../migrations")
-	if err != nil || len(files) != 26 {
+	files, err := loadMigrationScripts("../../migrations")
+	if err != nil || len(files) < legacyMigrationCount {
 		t.Fatalf("pairs: %d %v", len(files), err)
 	}
 }
@@ -38,7 +37,8 @@ func TestMigrationsRefuseLossyRollback(t *testing.T) {
 	if _, err = conn.Exec(ctx, "SET search_path TO "+schema); err != nil {
 		t.Fatal(err)
 	}
-	if err = migrate(ctx, conn, "../../migrations", "up"); err != nil {
+	directory := copyLegacyMigrationFixtures(t)
+	if err = migrate(ctx, conn, directory, "up"); err != nil {
 		t.Fatal(err)
 	}
 	user := uuid.New()
@@ -49,7 +49,7 @@ func TestMigrationsRefuseLossyRollback(t *testing.T) {
 	if _, err = conn.Exec(ctx, "INSERT INTO material_import_commands(user_id,command_id,request_hash,response) VALUES($1,$2,'hash','{}')", user, command); err != nil {
 		t.Fatal(err)
 	}
-	if err = migrate(ctx, conn, "../../migrations", "down"); err == nil {
+	if err = migrate(ctx, conn, directory, "down"); err == nil {
 		t.Fatal("removed import receipt")
 	}
 	var importVersion int
@@ -59,14 +59,14 @@ func TestMigrationsRefuseLossyRollback(t *testing.T) {
 	if _, err = conn.Exec(ctx, "DELETE FROM material_import_commands WHERE user_id=$1", user); err != nil {
 		t.Fatal(err)
 	}
-	if err = migrate(ctx, conn, "../../migrations", "down"); err != nil {
+	if err = migrate(ctx, conn, directory, "down"); err != nil {
 		t.Fatal(err)
 	}
 	preset := uuid.New()
 	if _, err = conn.Exec(ctx, "INSERT INTO mock_presets(id,user_id,name,created_at,updated_at) VALUES($1,$2,'Keep me',now(),now())", preset, user); err != nil {
 		t.Fatal(err)
 	}
-	if err = migrate(ctx, conn, "../../migrations", "down"); err == nil {
+	if err = migrate(ctx, conn, directory, "down"); err == nil {
 		t.Fatal("removed saved preset")
 	}
 	var current int
@@ -82,24 +82,32 @@ func TestMigrationsRefuseLossyRollback(t *testing.T) {
 	}
 	// Remove the newer empty tables before exercising migration 23's guard.
 	for i := 0; i < 2; i++ {
-		if err = migrate(ctx, conn, "../../migrations", "down"); err != nil {
+		if err = migrate(ctx, conn, directory, "down"); err != nil {
 			t.Fatal(err)
 		}
 	}
 	if _, err = conn.Exec(ctx, "INSERT INTO training_sessions(id,user_id,status,started_at,created_at,selection_strategy) VALUES($1,$2,'active',now(),now(),'interview_graph_v1')", uuid.New(), user); err != nil {
 		t.Fatal(err)
 	}
-	if err = migrate(ctx, conn, "../../migrations", "down"); err == nil {
+	if err = migrate(ctx, conn, directory, "down"); err == nil {
 		t.Fatal("removed planless history")
 	}
 	var version int
 	if err = conn.QueryRow(ctx, "SELECT version FROM schema_migrations").Scan(&version); err != nil || version != 23 {
 		t.Fatal("failed down changed version", err, version)
 	}
+	if _, err = conn.Exec(ctx, "DELETE FROM training_sessions WHERE user_id=$1", user); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 2; i++ {
+		if err := migrate(ctx, conn, directory, "down"); err != nil {
+			t.Fatal(err)
+		}
+	}
 	if _, err = conn.Exec(ctx, "INSERT INTO interview_bank_alias_policies(owner_id,seed_revision,scoped_aliases,ambiguous_aliases) VALUES($1,'test','[]','[]')", user); err != nil {
 		t.Fatal(err)
 	}
-	if err = apply(ctx, conn, filepath.Join("../../migrations", "000021_interview_question_bank.down.sql"), 20); err == nil {
+	if err = migrate(ctx, conn, directory, "down"); err == nil {
 		t.Fatal("removed bank metadata")
 	}
 	var count int

@@ -52,7 +52,7 @@ func RequestID(logger *slog.Logger) gin.HandlerFunc {
 }
 
 // AccessLog must follow RequestID and precede Recovery. Only allowlisted fields
-// are logged. Unmatched paths exclude the query; request data and error text are never serialized.
+// are logged. Unmatched requests have no route template and omit the path.
 func AccessLog(logger *slog.Logger, thresholds ...time.Duration) gin.HandlerFunc {
 	slow := time.Second
 	if len(thresholds) > 0 && thresholds[0] > 0 {
@@ -98,9 +98,6 @@ func AccessLog(logger *slog.Logger, thresholds ...time.Duration) gin.HandlerFunc
 			level, reason = slog.LevelWarn, "api_not_found"
 		case duration >= slow:
 			level, reason = slog.LevelWarn, "slow"
-		}
-		if route == "unmatched" || reason == "api_not_found" {
-			attrs = append(attrs, slog.String("path", c.Request.URL.Path))
 		}
 		if state, ok := c.Request.Context().Value(contextKey{}).(*requestState); ok && state.recovered {
 			level, reason = slog.LevelError, "panic"

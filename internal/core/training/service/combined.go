@@ -473,5 +473,5 @@ func (s *Service) combinedView(ctx context.Context, tx repository.Tx, sessions [
 			result.EmptyReason = "not_due"
 		}
 	}
-	return result, nil
+	return result, projectCombinedSources(tx, result.Sessions)
 }

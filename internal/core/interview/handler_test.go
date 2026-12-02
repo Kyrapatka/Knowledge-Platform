@@ -1,6 +1,7 @@
 package interview
 
 import (
+	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -9,7 +10,15 @@ import (
 )
 
 func TestReadRejectsMalformedImports(t *testing.T) {
-	for _, body := range []string{`{"domains":[],"unknown":true}`, `{"domains":[]} {}`, "{\"domains\":[\"\xff\"]}", strings.Repeat(" ", 2*1024*1024) + `{"domains":[]}`} {
+	for _, tc := range []struct {
+		body string
+		want int
+	}{
+		{`{"domains":[],"unknown":true}`, http.StatusBadRequest},
+		{`{"domains":[]} {}`, http.StatusBadRequest},
+		{"{\"domains\":[\"\xff\"]}", http.StatusBadRequest},
+		{strings.Repeat(" ", 512<<10) + `{"domains":[]}`, http.StatusRequestEntityTooLarge},
+	} {
 		r := gin.New()
 		r.POST("/", func(c *gin.Context) {
 			var value struct {
@@ -20,9 +29,11 @@ func TestReadRejectsMalformedImports(t *testing.T) {
 			}
 		})
 		w := httptest.NewRecorder()
-		r.ServeHTTP(w, httptest.NewRequest("POST", "/", strings.NewReader(body)))
-		if w.Code != 400 {
-			t.Fatalf("invalid import accepted: %d", w.Code)
+		request := httptest.NewRequest("POST", "/", strings.NewReader(tc.body))
+		request.Header.Set("Content-Type", "application/json")
+		r.ServeHTTP(w, request)
+		if w.Code != tc.want {
+			t.Fatalf("invalid import: status %d, want %d", w.Code, tc.want)
 		}
 	}
 }

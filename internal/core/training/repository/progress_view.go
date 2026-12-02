@@ -25,5 +25,5 @@ func (t progressViewTx) GetProgress(ctx context.Context, key ProgressKey) (model
 }
 func ProgressViewsIn(runtime RuntimeStore) ProgressViewStore { return progressViewStore{runtime} }
 func (s progressViewStore) ReadProgress(ctx context.Context, user uuid.UUID, fn func(ProgressViewTx) error) error {
-	return s.runtime.Transact(ctx, user, func(tx Tx) error { return fn(progressViewTx{tx}) })
+	return ReadRuntime(ctx, s.runtime, user, func(tx Tx) error { return fn(progressViewTx{tx}) })
 }

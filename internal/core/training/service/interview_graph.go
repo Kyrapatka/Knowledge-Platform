@@ -53,7 +53,7 @@ func (s *Service) StartGraph(ctx context.Context, user, planID uuid.UUID, req St
 			if receipt.RequestHash != hash {
 				return repository.ErrConflict
 			}
-			return json.Unmarshal(receipt.Response, &out)
+			return readReceipt(tx, receipt.Response, &out)
 		}
 		if !errors.Is(err, repository.ErrNotFound) {
 			return err
@@ -324,7 +324,10 @@ func (s *Service) graphView(ctx context.Context, tx repository.Tx, p model.Train
 		if item.Presentation == nil || item.Presentation.InterviewGraph == nil {
 			return out, repository.ErrConflict
 		}
-		_, err := tx.Material(item.MaterialID)
+		material, err := tx.Material(item.MaterialID)
+		if err == nil && material.FolderID != item.Presentation.FolderID {
+			err = repository.ErrNotFound
+		}
 		if errors.Is(err, repository.ErrNotFound) {
 			current, err := gr.Selection(session.ID, item.Presentation.InterviewGraph.SelectionEventID)
 			if err != nil {
@@ -372,6 +375,9 @@ func (s *Service) graphView(ctx context.Context, tx repository.Tx, p model.Train
 		return out, err
 	}
 	out.Graph = &model.InterviewGraphView{State: state, Selection: event, Statistics: stats}
+	if err := projectGraphContent(tx, &out); err != nil {
+		return out, err
+	}
 	out.Summary, err = tx.Summary(session.ID)
 	if err != nil {
 		return out, err

@@ -3,6 +3,7 @@ package database
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"time"
 
@@ -21,6 +22,7 @@ const (
 type Postgres struct {
 	GORM *gorm.DB
 	SQL  *sql.DB
+	api  *apiPools
 }
 
 func OpenPostgres(databaseURL string) (*Postgres, error) {
@@ -69,5 +71,8 @@ func (p *Postgres) Close() error {
 		return nil
 	}
 
-	return p.SQL.Close()
+	if p.api == nil {
+		return p.SQL.Close()
+	}
+	return errors.Join(p.SQL.Close(), p.api.critical.Close(), p.api.background.Close())
 }

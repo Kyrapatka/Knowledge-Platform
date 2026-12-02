@@ -34,18 +34,18 @@ func (r *fakeRepository) Create(
 	return nil
 }
 
-func (r *fakeRepository) GetByID(
+func (r *fakeRepository) GetByIDForOwner(
 	ctx context.Context,
 	id uuid.UUID,
+	owner uuid.UUID,
 ) (foldermodel.Folder, error) {
 	if r.getByIDFunc != nil {
-		return r.getByIDFunc(
-			ctx,
-			id,
-		)
+		value, err := r.getByIDFunc(ctx, id)
+		if err != nil || value.OwnerID == owner {
+			return value, err
+		}
 	}
-
-	return foldermodel.Folder{}, nil
+	return foldermodel.Folder{}, folder.ErrNotFound
 }
 
 func (r *fakeRepository) ListByOwner(
@@ -134,8 +134,8 @@ func TestService_Create(t *testing.T) {
 		)
 	}
 
-	if createdFolder.ID == uuid.Nil {
-		t.Fatal("expected folder ID")
+	if createdFolder.ID.Version() != 7 {
+		t.Fatalf("expected UUIDv7 for new folder, got %s", createdFolder.ID)
 	}
 
 	if createdFolder.OwnerID != ownerID {

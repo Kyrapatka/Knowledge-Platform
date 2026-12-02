@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import {
   Check,
   Database,
@@ -9,11 +9,18 @@ import {
   RotateCcw,
   Settings,
 } from "lucide-react";
-import { api, errorText } from "../api";
+import {
+  api,
+  errorText,
+  passwordChangeEnabled,
+  passwordRecoveryEnabled,
+} from "../api";
 import { useAuth } from "../auth";
 import { useLibrary } from "../library/context";
 import { useLibraryPreferences } from "../library/preferences-context";
 import { ImportFolder } from "../import-folder";
+import { RecoveryCodes } from "../recovery-codes";
+import { PasswordChange } from "../password-change";
 import type { Folder, Material, MaterialPage } from "../types";
 import { ErrorBox, Modal, Spinner } from "../ui";
 import {
@@ -56,7 +63,14 @@ const settingsNav = [
 export function AppearancePage() {
   const { preferences: p, update, storageFailed } = useAppearance();
   const { data, reload, notify, launch } = useLibrary();
-  const { user, signOut, signOutAll } = useAuth();
+  const {
+    user,
+    signOut,
+    signOutAll,
+    passwordUpdateRecommended,
+    finishPasswordChange,
+  } = useAuth();
+  const { search } = useLocation();
   const { preferences: library } = useLibraryPreferences();
   const dark = useSystemDark(),
     active = resolvePalette(p, dark);
@@ -64,6 +78,10 @@ export function AppearancePage() {
   const [tab, setTab] = useState("Внешний вид"),
     [reset, setReset] = useState(false),
     [importing, setImporting] = useState(false);
+  useEffect(() => {
+    if (new URLSearchParams(search).get("section") === "account")
+      setTab("Общие");
+  }, [search]);
   const [previewQuery, setPreviewQuery] = useState("Текст в выбранной палитре"),
     [previewTab, setPreviewTab] = useState("Материалы");
   const [folderDraft, setFolderDraft] = useState<FolderAppearance>(() =>
@@ -669,7 +687,17 @@ export function AppearancePage() {
                 >
                   Выйти на всех устройствах
                 </button>
+                {passwordRecoveryEnabled() && <RecoveryCodes key={user.id} />}
+                {passwordChangeEnabled() && (
+                  <PasswordChange
+                    key={user.id + "-password"}
+                    onDone={finishPasswordChange}
+                  />
+                )}
               </div>
+              {passwordUpdateRecommended && (
+                <p className="hint">Рекомендуем сменить старый пароль.</p>
+              )}
               <p className="hint">
                 Сессии входа будут отозваны. Уже выданный доступ на других
                 устройствах может действовать до истечения срока.
